@@ -27,7 +27,7 @@ site:
   layout:
     # 首次访问默认布局；访客在导航栏「布局」面板切换后以其选择为准
     navbar: rail        # rail 左侧栏（hover 展开）/ top 顶部胶囊 / dock 底部 Dock
-    posts: magazine     # magazine 杂志流 / grid 双列网格 / list 横向列表
+    posts: magazine-list  # magazine 杂志网格 / magazine-list 杂志列表 / grid 网格 / list 列表
     autohide: false     # 侧边栏一直显示
     railSide: left      # 侧边栏位置：left 左 / right 右
   menu:

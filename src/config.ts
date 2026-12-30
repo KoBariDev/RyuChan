@@ -51,7 +51,7 @@ export const SITE_LAYOUT = {
     : 'rail') as (typeof NAVBAR_MODES)[number],
   posts: (POSTS_MODES.includes(config.site.layout?.posts as any)
     ? config.site.layout?.posts
-    : 'magazine') as (typeof POSTS_MODES)[number],
+    : 'magazine-list') as (typeof POSTS_MODES)[number],
   autohide: config.site.layout?.autohide ?? true,
   railSide: (config.site.layout?.railSide === 'right' ? 'right' : 'left') as 'left' | 'right',
 };
