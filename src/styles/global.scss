@@ -3751,3 +3751,5 @@ details.collapse {
   [data-navbar="rail"] .site-content { padding-left: 84px; }
   [data-navbar="rail"][data-rail-side="right"] .site-content { padding-left: 0; padding-right: 84px; }
 }
+
+[data-navbar="top"] .home-nav-cards { display: none !important; }
