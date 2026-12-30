@@ -175,10 +175,22 @@ document.addEventListener("astro:before-swap", (e) => {
     const curSub = document.querySelector("#banner .subtitle");
     if (curTitle && title) curTitle.textContent = title;
     window.__bannerTypewriterActive = newHasTypewriter;
-    if (curSub && subtitle && !newHasTypewriter) curSub.textContent = subtitle;
-    if (curSub && newHasTypewriter && !document.getElementById("typewriter-text")) {
-      curSub.innerHTML = '<span id="typewriter-text"></span>';
-      location.reload();
+    if (curSub) {
+      let fixed = curSub.querySelector(".banner-fixed-subtitle");
+      if (!fixed) {
+        fixed = document.createElement("span");
+        fixed.className = "banner-fixed-subtitle";
+        curSub.appendChild(fixed);
+      }
+      const tw = document.getElementById("typewriter-text");
+      if (newHasTypewriter) {
+        fixed.style.display = "none";
+        if (tw) tw.style.display = "";
+      } else {
+        fixed.textContent = subtitle || "";
+        fixed.style.display = "";
+        if (tw) tw.style.display = "none";
+      }
     }
   });
 });
