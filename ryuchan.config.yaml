@@ -12,7 +12,7 @@ site:
     dark: night
     code: snazzy-light
     # 首次访问默认模式：light / dark / system（跟随系统）；访客手动切换后以其选择为准
-    default: dark
+    default: system
   date_format: ddd MMM DD YYYY
   banner:
     # 首次访问默认模式：normal / fullscreen / background / hidden；访客手动切换后以其选择为准
