@@ -2899,3 +2899,7 @@ details.collapse {
   border-top: 1px dashed oklch(var(--bc) / 0.14);
   padding-top: 10px; margin: 0;
 }
+
+/* 列表模式左右交错：偶数卡封面在左 */
+[data-posts="list"] .posts-list > .post-card:nth-child(even) .pc-desktop > div:first-child { order: 2; }
+[data-posts="list"] .posts-list > .post-card:nth-child(even) .pc-desktop > a:last-child { order: 1; }
