@@ -37,6 +37,7 @@ const RANDOM_API_URL = BANNER_CONFIG?.randomUrl;
 const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
 ---
 
+<div class="banner-wrap relative">
 <div id="banner" class="banner" data-pagefind-ignore transition:persist="banner">
   <div class="banner-inner h-full w-full relative overflow-hidden">
     <!-- 背景层：当前显示的图片 -->
@@ -55,35 +56,6 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
     <!-- 遮罩层 -->
     <div class="absolute left-0 top-0 z-10 h-full w-full transition-colors duration-300 bg-black/40"></div>
 
-    <!-- 显示标题和副标题 -->
-    {
-      (hasTitle || hasSubtitle) && (
-        <div class="relative z-20 h-[95%] w-full pointer-events-none">
-          <div class="absolute left-1/2 top-1/2 w-4/5 -translate-x-1/2 -translate-y-1/2 lg:w-3/4">
-            <div class="flex flex-col pointer-events-auto">
-              {hasTitle && (
-                <div
-                  class={`title font-banner ${useLargeFont ? "text-4xl md:text-6xl lg:text-8xl" : "text-3xl md:text-4xl lg:text-6xl"}`}
-                >
-                  {displayTitle}
-                </div>
-              )}
-              {hasSubtitle && (
-                <div
-                  class={`subtitle font-banner ${useLargeFont ? "text-xl md:text-2xl lg:text-4xl" : "text-base md:text-lg lg:text-2xl"}`}
-                >
-                  {useTypewriter ? (
-                    <span id="typewriter-text">{displaySubtitle}</span>
-                  ) : (
-                    displaySubtitle
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )
-    }
   </div>
 
   <!-- 波浪动画效果 -->
@@ -130,12 +102,41 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
     </svg>
   </div>
 </div>
+    <!-- 显示标题和副标题 -->
+    {
+      (hasTitle || hasSubtitle) && (
+        <div class="banner-title-layer absolute inset-0 z-20 pointer-events-none">
+          <div class="absolute left-1/2 top-1/2 w-4/5 -translate-x-1/2 -translate-y-1/2 lg:w-3/4">
+            <div class="flex flex-col pointer-events-auto">
+              {hasTitle && (
+                <div
+                  class={`title font-banner ${useLargeFont ? "text-4xl md:text-6xl lg:text-8xl" : "text-3xl md:text-4xl lg:text-6xl"}`}
+                >
+                  {displayTitle}
+                </div>
+              )}
+              {hasSubtitle && (
+                <div
+                  class={`subtitle font-banner ${useLargeFont ? "text-xl md:text-2xl lg:text-4xl" : "text-base md:text-lg lg:text-2xl"}`}
+                >
+                  {useTypewriter ? (
+                    <span id="typewriter-text">{displaySubtitle}</span>
+                  ) : (
+                    displaySubtitle
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )
+    }
+</div>
 
 <!-- 打字机效果脚本 -->
 <script define:vars={{ TYPEWRITER_TEXTS, TYPEWRITER_API, TYPEWRITER_MAX_LENGTH, useTypewriter }} is:inline>
   document.addEventListener("astro:page-load", () => {
-    if (window.__bannerTypewriterInit) return;
-    window.__bannerTypewriterInit = true;
+    const twToken = (window.__bannerTypewriterToken = (window.__bannerTypewriterToken || 0) + 1);
     if (!useTypewriter || !TYPEWRITER_TEXTS || TYPEWRITER_TEXTS.length === 0) {
       return;
     }
@@ -171,7 +172,7 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
     let pauseTime = 2500;
 
     function typewriterTick() {
-      if (window.__bannerTypewriterActive === false) { setTimeout(typewriterTick, 500); return; }
+      if (window.__bannerTypewriterToken !== twToken) return;
       const currentText = apiText || TYPEWRITER_TEXTS[currentTextIndex];
 
       if (isDeleting) {

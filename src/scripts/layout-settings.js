@@ -164,33 +164,3 @@ document.addEventListener("focusin", (e) => {
   else setTimeout(run, 3000);
 })();
 
-// Banner persist：切页只更新标题/副标题，背景图不刷新
-document.addEventListener("astro:before-swap", (e) => {
-  const newDoc = e.newDocument;
-  const title = newDoc.querySelector("#banner .title")?.textContent;
-  const subtitle = newDoc.querySelector("#banner .subtitle")?.textContent;
-  const newHasTypewriter = !!newDoc.getElementById("typewriter-text");
-  requestAnimationFrame(() => {
-    const curTitle = document.querySelector("#banner .title");
-    const curSub = document.querySelector("#banner .subtitle");
-    if (curTitle && title) curTitle.textContent = title;
-    window.__bannerTypewriterActive = newHasTypewriter;
-    if (curSub) {
-      let fixed = curSub.querySelector(".banner-fixed-subtitle");
-      if (!fixed) {
-        fixed = document.createElement("span");
-        fixed.className = "banner-fixed-subtitle";
-        curSub.appendChild(fixed);
-      }
-      const tw = document.getElementById("typewriter-text");
-      if (newHasTypewriter) {
-        fixed.style.display = "none";
-        if (tw) tw.style.display = "";
-      } else {
-        fixed.textContent = subtitle || "";
-        fixed.style.display = "";
-        if (tw) tw.style.display = "none";
-      }
-    }
-  });
-});
