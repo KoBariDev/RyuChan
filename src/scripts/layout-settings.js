@@ -163,3 +163,16 @@ document.addEventListener("focusin", (e) => {
   if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 5000 });
   else setTimeout(run, 3000);
 })();
+
+// Banner persist：切页只更新标题/副标题，背景图不刷新
+document.addEventListener("astro:before-swap", (e) => {
+  const newDoc = e.newDocument;
+  const title = newDoc.querySelector("#banner .title")?.textContent;
+  const subtitle = newDoc.querySelector("#banner .subtitle")?.textContent;
+  requestAnimationFrame(() => {
+    const curTitle = document.querySelector("#banner .title");
+    const curSub = document.querySelector("#banner .subtitle");
+    if (curTitle && title) curTitle.textContent = title;
+    if (curSub && subtitle && !document.getElementById("typewriter-text")) curSub.textContent = subtitle;
+  });
+});
