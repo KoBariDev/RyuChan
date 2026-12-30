@@ -2793,3 +2793,4 @@ details.collapse {
 @media (min-width: 1280px) {
   .rail-nav:not(:hover):not(.open) .rail-stats-btn svg { margin: 0; }
 }
+.rail-stats-btn { border: none; background: transparent; cursor: pointer; font: inherit; text-align: left; }
