@@ -23,6 +23,11 @@ site:
     height: 70vh
     images:
     - https://tc.alcy.cc/q/20250908/b2d656670551cb9ea6eda7b46b6c8ec0.webp
+  layout:
+    # 首次访问默认布局；访客在导航栏「布局」面板切换后以其选择为准
+    navbar: rail        # rail 左侧栏（hover 展开）/ top 顶部胶囊 / dock 底部 Dock
+    posts: magazine     # magazine 杂志流 / grid 双列网格 / list 横向列表
+    autohide: true      # 左侧栏自动隐藏到左边缘，鼠标靠近滑出
   menu:
   - id: write
     text: 写作

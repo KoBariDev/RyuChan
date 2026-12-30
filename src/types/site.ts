@@ -101,6 +101,14 @@ export interface SiteConfig {
     default?: 'light' | 'dark' | 'system';
   };
   date_format: string;
+  layout?: {
+    /** 首次访问默认导航：rail 左侧栏 / top 顶部 / dock 底部，缺省 rail */
+    navbar?: 'rail' | 'top' | 'dock';
+    /** 首次访问默认文章卡片：magazine 杂志流 / grid 网格 / list 列表，缺省 magazine */
+    posts?: 'magazine' | 'grid' | 'list';
+    /** 左侧栏自动隐藏，缺省 true */
+    autohide?: boolean;
+  };
   blog: BlogConfig;
   menu: MenuItem[];
   banner?: {

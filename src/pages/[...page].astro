@@ -123,7 +123,7 @@ const pageLinks = generatePageLinks(totalPages);
   </CardGroup>
 
   <!-- Blog Post List -->
-  <CardGroup cols="1">
+  <CardGroup cols="1" class={`posts-list ${page.currentPage === 1 ? "posts-first" : ""}`}>
     {
       page.data.map((blog: Post) => (
         <PostCard

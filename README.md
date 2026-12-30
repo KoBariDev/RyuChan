@@ -283,6 +283,20 @@ banner:
 - 代码块主题使用 [Shiki](https://shiki.style/themes) 提供的样式
 - `default` / `defaultMode` 仅对首次访问（未手动切换过）的访客生效，访客手动切换后以其选择为准；也可在 `/config` 可视化编辑
 
+### 布局设置 (layout)
+
+```yaml
+site:
+  layout:
+    navbar: rail      # rail 左侧栏（hover 展开）/ top 顶部胶囊 / dock 底部 Dock
+    posts: magazine   # magazine 杂志流 / grid 双列网格 / list 横向列表
+    autohide: true    # 左侧栏自动隐藏到左边缘，鼠标靠近滑出
+```
+
+- 仅首次访问生效，访客可在导航栏「布局」面板切换（面板默认关闭），选择存浏览器本地
+- 左侧栏/Dock 模式下，侧边栏的头像、天气、搜索、标签/分类/归档、主题切换拆进导航，文章目录变右侧悬浮圆点；顶部模式恢复原侧边栏卡片
+- 手机端左侧栏/Dock 模式变底部 Dock；也可在 `/config` 改默认导航与文章布局
+
 ### TMDB 配置 (追番功能)
 
 ```

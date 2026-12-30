@@ -1,0 +1,105 @@
+---
+import { Icon } from "astro-icon/components";
+import { SITE_LAYOUT } from "@config";
+
+// 布局按钮 + 面板：放在导航栏里（顶部/左侧栏/Dock 各一份），面板默认关闭。
+// 访客选择存 localStorage("ryuchan-layout")，未选过用配置默认值。
+const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } = Astro.props;
+---
+
+<div class="layout-settings">
+  <button type="button" class={className} data-layout-toggle title="布局" aria-label="布局设置">
+    <Icon name="material-symbols:dashboard-customize-outline-rounded" class="w-5 h-5" />
+  </button>
+  <div class="layout-panel" data-layout-panel hidden>
+    <h5>布局</h5>
+    <div class="layout-lab">导航栏</div>
+    <div class="layout-seg">
+      <button type="button" data-layout-key="navbar" data-layout-value="rail">左侧栏</button>
+      <button type="button" data-layout-key="navbar" data-layout-value="top">顶部</button>
+      <button type="button" data-layout-key="navbar" data-layout-value="dock">Dock</button>
+    </div>
+    <div class="layout-lab">文章卡片</div>
+    <div class="layout-seg">
+      <button type="button" data-layout-key="posts" data-layout-value="magazine">杂志</button>
+      <button type="button" data-layout-key="posts" data-layout-value="grid">网格</button>
+      <button type="button" data-layout-key="posts" data-layout-value="list">列表</button>
+    </div>
+    <div class="layout-lab">导航自动隐藏</div>
+    <div class="layout-seg">
+      <button type="button" data-layout-key="autohide" data-layout-value="true">开</button>
+      <button type="button" data-layout-key="autohide" data-layout-value="false">关</button>
+    </div>
+    <button type="button" class="layout-reset" data-layout-reset>恢复站点默认</button>
+  </div>
+</div>
+
+<script define:vars={{ SITE_LAYOUT }} is:inline>
+  (function () {
+    if (window.__ryuchanLayoutInit) return;
+    window.__ryuchanLayoutInit = true;
+
+    function currentLayout() {
+      let stored = {};
+      try { stored = JSON.parse(localStorage.getItem("ryuchan-layout") || "{}"); } catch {}
+      return {
+        navbar: ["top", "rail", "dock"].includes(stored.navbar) ? stored.navbar : SITE_LAYOUT.navbar,
+        posts: ["list", "grid", "magazine"].includes(stored.posts) ? stored.posts : SITE_LAYOUT.posts,
+        autohide: typeof stored.autohide === "boolean" ? stored.autohide : SITE_LAYOUT.autohide,
+      };
+    }
+    function apply(layout) {
+      const el = document.documentElement;
+      el.setAttribute("data-navbar", layout.navbar);
+      el.setAttribute("data-posts", layout.posts);
+      el.setAttribute("data-autohide", String(layout.autohide));
+      document.querySelectorAll("[data-layout-key]").forEach((btn) => {
+        const key = btn.getAttribute("data-layout-key");
+        btn.classList.toggle("on", btn.getAttribute("data-layout-value") === String(layout[key]));
+      });
+    }
+    function save(layout) {
+      localStorage.setItem("ryuchan-layout", JSON.stringify(layout));
+      apply(layout);
+    }
+
+    document.addEventListener("astro:page-load", () => {
+      apply(currentLayout());
+      document.querySelectorAll("[data-layout-toggle]").forEach((btn) => {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = "1";
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const panel = btn.closest(".layout-settings")?.querySelector("[data-layout-panel]");
+          const willOpen = panel?.hasAttribute("hidden");
+          document.querySelectorAll("[data-layout-panel]").forEach((p) => p.setAttribute("hidden", ""));
+          if (willOpen) panel?.removeAttribute("hidden");
+        });
+      });
+      document.querySelectorAll("[data-layout-key]").forEach((btn) => {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = "1";
+        btn.addEventListener("click", () => {
+          const layout = currentLayout();
+          const key = btn.getAttribute("data-layout-key");
+          const value = btn.getAttribute("data-layout-value");
+          layout[key] = key === "autohide" ? value === "true" : value;
+          save(layout);
+        });
+      });
+      document.querySelectorAll("[data-layout-reset]").forEach((btn) => {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = "1";
+        btn.addEventListener("click", () => {
+          localStorage.removeItem("ryuchan-layout");
+          apply(currentLayout());
+        });
+      });
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".layout-settings")) {
+        document.querySelectorAll("[data-layout-panel]").forEach((p) => p.setAttribute("hidden", ""));
+      }
+    });
+  })();
+</script>
