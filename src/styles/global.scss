@@ -2779,3 +2779,7 @@ details.collapse {
 .rail-stats-btn { border: none; background: transparent; cursor: pointer; font: inherit; text-align: left; }
 .rail-stats-btn:focus { outline: none; }
 .rail-stats-btn:focus-visible { outline: 2px solid oklch(var(--p) / 0.5); outline-offset: -2px; }
+@media (min-width: 1024px) {
+  [data-navbar="rail"] .post-head,
+  [data-navbar="dock"] .post-head { padding: 1rem 1rem 1.25rem; }
+}

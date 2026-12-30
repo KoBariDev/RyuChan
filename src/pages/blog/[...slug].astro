@@ -69,17 +69,17 @@ const needsKatex = blog.body?.includes("$$") ?? false;
 >
   <div class="post-layout">
   <div class="post-main">
-  <div class="post-head">
-    <h1>{blog.data.title}</h1>
-    <span class="post-head-line"></span>
-    {blog.data.description && <p>“{blog.data.description}”</p>}
-  </div>
   <MainCard
     title={blog.data.title}
     description={blog.data.description}
     image={blog.data.image}
     infoIcon="lucide:info"
   >
+  <div class="post-head">
+    <h1>{blog.data.title}</h1>
+    <span class="post-head-line"></span>
+    {blog.data.description && <p>“{blog.data.description}”</p>}
+  </div>
     <div class="flex justify-end">
       <a href={`/write?slug=${blog.slug}`} class="btn btn-primary btn-sm text-white" aria-label="Edit Article">
         <Icon name="lucide:edit" class="w-4 h-4" />
