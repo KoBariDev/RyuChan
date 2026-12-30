@@ -2768,3 +2768,11 @@ details.collapse {
     padding-right: calc(var(--rail-w-open) + 16px);
   }
 }
+
+/* 首页两卡高度减小 */
+[data-navbar="rail"] .home-profile-card,
+[data-navbar="dock"] .home-profile-card,
+[data-navbar="rail"] .home-side-widgets,
+[data-navbar="dock"] .home-side-widgets { height: 158px; }
+[data-navbar="rail"] .home-clock-time,
+[data-navbar="dock"] .home-clock-time { font-size: 2.1rem; }
