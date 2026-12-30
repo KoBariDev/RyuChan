@@ -53,6 +53,7 @@ export const SITE_LAYOUT = {
     ? config.site.layout?.posts
     : 'magazine') as (typeof POSTS_MODES)[number],
   autohide: config.site.layout?.autohide ?? true,
+  railSide: (config.site.layout?.railSide === 'right' ? 'right' : 'left') as 'left' | 'right',
 };
 export const BANNER_IMAGES = config.site.banner?.images || [];
 export const BANNER_HEIGHT = config.site.banner?.height || "60vh";

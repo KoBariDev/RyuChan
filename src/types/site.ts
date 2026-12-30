@@ -108,6 +108,8 @@ export interface SiteConfig {
     posts?: 'magazine' | 'grid' | 'list';
     /** 左侧栏自动隐藏，缺省 true */
     autohide?: boolean;
+    /** 侧边栏位置：left 左 / right 右，缺省 left */
+    railSide?: 'left' | 'right';
   };
   blog: BlogConfig;
   menu: MenuItem[];

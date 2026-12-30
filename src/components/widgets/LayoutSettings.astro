@@ -36,6 +36,11 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
       <button type="button" data-layout-key="navbar" data-layout-value="top">顶部</button>
       <button type="button" data-layout-key="navbar" data-layout-value="dock">Dock</button>
     </div>
+    <div class="layout-lab">侧边栏位置</div>
+    <div class="layout-seg">
+      <button type="button" data-layout-key="railSide" data-layout-value="left">左侧</button>
+      <button type="button" data-layout-key="railSide" data-layout-value="right">右侧</button>
+    </div>
     <div class="layout-lab">文章卡片</div>
     <div class="layout-seg">
       <button type="button" data-layout-key="posts" data-layout-value="magazine">杂志</button>
@@ -76,6 +81,7 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
         navbar: ["top", "rail", "dock"].includes(stored.navbar) ? stored.navbar : SITE_LAYOUT.navbar,
         posts: ["list", "grid", "magazine"].includes(stored.posts) ? stored.posts : SITE_LAYOUT.posts,
         autohide: typeof stored.autohide === "boolean" ? stored.autohide : SITE_LAYOUT.autohide,
+        railSide: ["left", "right"].includes(stored.railSide) ? stored.railSide : SITE_LAYOUT.railSide,
       };
     }
     function apply(layout) {
@@ -83,6 +89,7 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
       el.setAttribute("data-navbar", layout.navbar);
       el.setAttribute("data-posts", layout.posts);
       el.setAttribute("data-autohide", String(layout.autohide));
+      el.setAttribute("data-rail-side", layout.railSide);
       document.querySelectorAll("[data-layout-key]").forEach((btn) => {
         const key = btn.getAttribute("data-layout-key");
         btn.classList.toggle("on", btn.getAttribute("data-layout-value") === String(layout[key]));

@@ -2441,3 +2441,25 @@ details.collapse {
   font-size: 0.9rem; font-weight: 600;
   color: oklch(var(--bc) / 0.65);
 }
+
+/* --- 侧边栏放右侧 --- */
+@media (min-width: 768px) {
+  [data-rail-side="right"] .rail-nav { left: auto; right: 14px; }
+  [data-navbar="rail"][data-rail-side="right"] .site-content {
+    padding-left: 0;
+    padding-right: calc(var(--rail-w) + 16px);
+  }
+  [data-navbar="rail"][data-rail-side="right"] .layout-panel {
+    left: auto; right: calc(var(--rail-w-open) + 26px);
+  }
+  [data-rail-side="right"] .rail-nav .dropdown-content {
+    left: auto; right: calc(var(--rail-w-open) + 12px);
+  }
+  /* 目录让到左边，避免和右栏重叠 */
+  [data-navbar="rail"][data-rail-side="right"] .floating-toc {
+    right: auto; left: 14px;
+  }
+  [data-navbar="rail"][data-rail-side="right"] #mini-player-container {
+    right: auto; left: 24px; align-items: flex-start;
+  }
+}
