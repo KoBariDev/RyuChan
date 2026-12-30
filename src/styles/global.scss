@@ -2776,3 +2776,13 @@ details.collapse {
   [data-navbar="rail"] .post-head,
   [data-navbar="dock"] .post-head { padding: 1rem 1rem 1.25rem; }
 }
+
+/* 顶部/Dock 当前页高亮 */
+#navbar-desktop .nav-item.nav-on {
+  background: oklch(var(--p));
+  color: oklch(var(--pc)) !important;
+}
+.dock-item.on {
+  background: oklch(var(--p) / 0.14);
+  border-radius: 16px;
+}
