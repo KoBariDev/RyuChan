@@ -3786,3 +3786,9 @@ details.collapse {
 @media (min-width: 768px) {
   [data-navbar="rail"] .rail-item::after { content: ""; position: absolute; inset: 0 -34px; }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-item > button, [data-navbar="rail"] .rail-item .layout-settings { position: relative; z-index: 2; }
+  [data-navbar="rail"] .rail-toolrow { cursor: pointer; }
+  [data-navbar="rail"] .rail-toolrow > button, [data-navbar="rail"] .rail-toolrow .layout-settings > button { width: 48px; height: 38px; }
+}
