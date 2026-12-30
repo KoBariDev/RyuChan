@@ -3778,3 +3778,7 @@ details.collapse {
     left: 0 !important; right: auto !important; transform-origin: bottom left !important;
   }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-sep { width: 28px; height: 2px; margin: 8px auto; border-radius: 999px; background: oklch(var(--p) / 0.55); }
+}
