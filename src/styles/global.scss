@@ -3770,3 +3770,9 @@ details.collapse {
   [data-navbar="rail"] .rail-trio { display: none !important; }
   [data-navbar="rail"] .rail-trio-one { display: flex !important; }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-nav { overflow: visible !important; }
+  [data-navbar="rail"] .rail-item { width: 100%; box-sizing: border-box; }
+  [data-navbar="rail"] .rail-nav .rail-lab { width: max-content !important; }
+}
