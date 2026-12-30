@@ -149,10 +149,6 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
     // 一言 API：诗词(i)/文学(d)短句，限长；失败回退本地句子
     const fetchApiText = () => {
       if (!TYPEWRITER_API || apiPending) return;
-      try {
-        const cached = sessionStorage.getItem("ryuchan-hitokoto");
-        if (cached) { apiText = cached; return; }
-      } catch {}
       apiPending = fetch(
         `https://v1.hitokoto.cn/?c=i&c=d&max_length=${TYPEWRITER_MAX_LENGTH}&_=${Date.now()}`,
       )
@@ -161,7 +157,6 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
           const t = (d.hitokoto || "").trim();
           if (t && t.length <= TYPEWRITER_MAX_LENGTH) {
             apiText = t;
-            try { sessionStorage.setItem("ryuchan-hitokoto", t); } catch {}
           }
         })
         .catch(() => {})
