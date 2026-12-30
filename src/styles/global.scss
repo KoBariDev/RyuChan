@@ -3902,3 +3902,9 @@ details.collapse {
 @media (min-width: 768px) {
   [data-navbar="rail"] .rail-item:hover, [data-navbar="rail"] .rail-item:hover svg, [data-navbar="rail"] .rail-item:hover .rail-lab { color: oklch(var(--p)) !important; }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-nav { transform: translateY(-50%) !important; }
+  [data-navbar="rail"] .rail-item { transform: none; }
+  [data-navbar="rail"] .rail-item:hover, [data-navbar="rail"] .rail-item:active { transform: translateX(14px); }
+}
