@@ -3123,3 +3123,9 @@ details.collapse {
   }
   .is-post-page .main-card-head { display: none; }
 }
+
+/* hover 动画收敛：去箭头圆钮、去光泽 */
+.post-card .pc-mobile > a:first-child > div,
+.post-card .pc-desktop > a:last-child > div { display: none !important; }
+.post-card .pc-mobile > a:first-child::after,
+.post-card .pc-desktop > a:last-child::after { display: none !important; }
