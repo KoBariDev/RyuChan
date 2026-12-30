@@ -55,6 +55,7 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
       {themes.map((theme) => (
         <button type="button" data-panel-theme={theme.name} title={theme.name} aria-label={theme.name}>
           <span style={`background-color: ${theme.color};`}></span>
+          <em>{theme.name}</em>
         </button>
       ))}
     </div>

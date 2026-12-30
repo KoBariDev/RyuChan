@@ -2494,3 +2494,18 @@ details.collapse {
   [data-navbar="dock"] .home-rail-widgets { grid-template-columns: minmax(0, 1fr); }
   .home-profile-stats { gap: 1rem; }
 }
+
+/* 色板带主题名、不溢出 */
+.layout-panel { width: min(308px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; }
+.layout-themes { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.layout-themes button {
+  flex-direction: column; align-items: center; gap: 3px;
+  padding: 6px 2px; border-radius: 12px; min-width: 0;
+}
+.layout-themes button em {
+  font-style: normal; font-size: 10px; line-height: 1.1;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: oklch(var(--bc) / 0.65);
+}
+.layout-themes button.on { outline: none; background: oklch(var(--p) / 0.12); }
+.layout-themes button.on em { color: oklch(var(--p)); font-weight: 700; }
