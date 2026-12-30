@@ -119,12 +119,14 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
     <!-- 主题管理脚本 -->
     <script define:vars={{ SITE_THEME, BANNER_DEFAULT_MODE, SITE_LAYOUT }} is:inline>
       (function () {
+        window.__SITE_LAYOUT = SITE_LAYOUT;
+        window.__SITE_THEME = SITE_THEME;
         // 布局：访客切换过以其选择为准，否则用配置默认（不写入 localStorage）
         try {
           const storedLayout = JSON.parse(localStorage.getItem("ryuchan-layout") || "{}");
           const el = document.documentElement;
           if (["top", "rail", "dock"].includes(storedLayout.navbar)) el.setAttribute("data-navbar", storedLayout.navbar);
-          if (["list", "grid", "magazine"].includes(storedLayout.posts)) el.setAttribute("data-posts", storedLayout.posts);
+          if (["list", "grid", "magazine", "magazine-list"].includes(storedLayout.posts)) el.setAttribute("data-posts", storedLayout.posts);
           if (typeof storedLayout.autohide === "boolean") el.setAttribute("data-autohide", String(storedLayout.autohide));
           if (["left", "right"].includes(storedLayout.railSide)) el.setAttribute("data-rail-side", storedLayout.railSide);
         } catch {}
@@ -210,7 +212,7 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
           const storedLayout = JSON.parse(localStorage.getItem("ryuchan-layout") || "{}");
           const el = document.documentElement;
           el.setAttribute("data-navbar", ["top", "rail", "dock"].includes(storedLayout.navbar) ? storedLayout.navbar : SITE_LAYOUT.navbar);
-          el.setAttribute("data-posts", ["list", "grid", "magazine"].includes(storedLayout.posts) ? storedLayout.posts : SITE_LAYOUT.posts);
+          el.setAttribute("data-posts", ["list", "grid", "magazine", "magazine-list"].includes(storedLayout.posts) ? storedLayout.posts : SITE_LAYOUT.posts);
           el.setAttribute("data-autohide", String(typeof storedLayout.autohide === "boolean" ? storedLayout.autohide : SITE_LAYOUT.autohide));
           el.setAttribute("data-rail-side", ["left", "right"].includes(storedLayout.railSide) ? storedLayout.railSide : SITE_LAYOUT.railSide);
         } catch {}
@@ -335,5 +337,7 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
         }
       }
     </style>
+      <script>import "@/scripts/layout-settings.js";
+      import "@/scripts/theme-toggle.js";</script>
   </body>
 </html>
