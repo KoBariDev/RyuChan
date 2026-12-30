@@ -27,9 +27,13 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
         setMounted(true)
     }, [])
 
-    // Estimate reading time and word count
-    const wordCount = form.md.length
-    const readTime = Math.ceil(wordCount / 400) + ' min'
+    // 与正文一致：去掉 MDX import/组件标签后计字数
+    const cleanMd = form.md
+        .replace(/^import\s+.*$/gm, '')
+        .replace(/<(Info|Success|Warning|Error|Collapse)(\s[^>]*)?>/g, '\n> **$1** ')
+        .replace(/<\/(Info|Success|Warning|Error|Collapse)>/g, '\n')
+    const wordCount = cleanMd.replace(/[#>*`\[\]()!|-]/g, '').replace(/\s/g, '').length
+    const readTime = Math.max(1, Math.ceil(wordCount / 400)) + ' 分钟'
 
     if (!mounted) return null
 
@@ -150,7 +154,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                                             )
                                         }}
                                     >
-                                        {form.md}
+                                        {cleanMd}
                                     </ReactMarkdown>
                                 </article>
                             </div>
