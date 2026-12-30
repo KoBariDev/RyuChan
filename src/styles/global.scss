@@ -3836,3 +3836,30 @@ details.collapse {
   [data-navbar="rail"][data-rail-side="right"] .rail-item::after { left: auto; right: calc(100% + 10px); border-radius: 999px 0 0 999px; }
   [data-navbar="rail"] .rail-item:hover::after, [data-navbar="rail"] .rail-item:active::after { opacity: 1; }
 }
+
+/* 连体胶囊延伸（方案A） */
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-item { overflow: visible; width: 100% !important; }
+  [data-navbar="rail"] .rail-item::after { display: none; }
+  [data-navbar="rail"] .rail-nav .rail-lab {
+    position: absolute; left: -10px; top: 0; height: 100%;
+    display: inline-flex; align-items: center;
+    padding: 0 18px 0 58px; white-space: nowrap;
+    background: oklch(var(--b1) / 0.94);
+    border: 1px solid oklch(var(--bc) / 0.12); border-left: 0;
+    border-radius: 0 999px 999px 0;
+    opacity: 0 !important; pointer-events: none; z-index: -1;
+    clip-path: inset(0 100% 0 0 round 0 999px 999px 0);
+    transition: opacity .18s ease, clip-path .28s cubic-bezier(.22, 1, .36, 1);
+  }
+  [data-navbar="rail"][data-rail-side="right"] .rail-lab {
+    left: auto; right: -10px; padding: 0 58px 0 18px;
+    border-left: 1px solid oklch(var(--bc) / 0.12); border-right: 0;
+    border-radius: 999px 0 0 999px;
+    clip-path: inset(0 0 0 100% round 999px 0 0 999px);
+  }
+  [data-navbar="rail"] .rail-item:hover .rail-lab, [data-navbar="rail"] .rail-item:active .rail-lab {
+    opacity: 1 !important; clip-path: inset(0 0 0 0 round 0 999px 999px 0);
+  }
+  [data-navbar="rail"][data-rail-side="right"] .rail-item:hover .rail-lab { clip-path: inset(0 0 0 0 round 999px 0 0 999px); }
+}
