@@ -3887,3 +3887,14 @@ details.collapse {
   [data-navbar="rail"] .rail-item:hover, [data-navbar="rail"] .rail-item:active { transform: translateX(6px); }
   [data-navbar="rail"][data-rail-side="right"] .rail-item:hover { transform: translateX(-6px); }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-item:hover, [data-navbar="rail"] .rail-item:active {
+    width: calc(100% + 56px) !important;
+    transform: translateX(14px);
+    color: oklch(var(--p));
+  }
+  [data-navbar="rail"][data-rail-side="right"] .rail-item:hover { transform: translateX(-14px); }
+  [data-navbar="rail"] .rail-item.on { background: transparent; color: oklch(var(--p)); }
+  [data-navbar="rail"] .rail-item:hover .rail-lab { color: oklch(var(--p)); }
+}
