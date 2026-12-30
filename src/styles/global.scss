@@ -3579,3 +3579,11 @@ details.collapse {
     transform-origin: bottom left !important;
   }
 }
+
+#mini-player-card.opacity-0 { pointer-events: none !important; }
+#mini-fab { position: relative; z-index: 2; }
+@media (hover: none) {
+  #mini-player-container:hover #mini-fab {
+    opacity: 1; transform: none; pointer-events: auto;
+  }
+}
