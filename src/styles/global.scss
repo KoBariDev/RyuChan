@@ -2790,3 +2790,57 @@ details.collapse {
 /* 首页两卡与文章间距收紧 */
 [data-navbar="rail"] .home-rail-widgets,
 [data-navbar="dock"] .home-rail-widgets { margin-bottom: 0; }
+
+/* --- 文章卡片设计刷新 + 间距减半 --- */
+.card-group.posts-list { gap: 0.5rem !important; }
+.post-card {
+  border-radius: 24px !important;
+  border: 1px solid oklch(var(--bc) / 0.08);
+  box-shadow: 0 6px 20px rgba(35, 70, 130, 0.07);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+@media (hover: hover) {
+  .post-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 38px rgba(35, 70, 130, 0.16);
+  }
+}
+/* 网格/杂志：封面内嵌留边、大圆角 */
+[data-posts="grid"] .post-card .pc-mobile,
+[data-posts="magazine"] .post-card .pc-mobile { padding: 10px 10px 4px; }
+[data-posts="grid"] .post-card .pc-mobile > a:first-child,
+[data-posts="magazine"] .post-card .pc-mobile > a:first-child {
+  border-radius: 17px;
+}
+[data-posts="magazine"] .posts-first > .post-card:first-child .pc-mobile { padding: 0; }
+[data-posts="magazine"] .posts-first > .post-card:first-child .pc-mobile > a:first-child {
+  border-radius: 0;
+}
+[data-posts="grid"] .post-card .pc-mobile > div:last-child,
+[data-posts="magazine"] .post-card .pc-mobile > div:last-child {
+  padding: 14px 8px 12px;
+}
+[data-posts="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child {
+  padding: 64px 22px 20px;
+}
+/* 标题两行截断、悬停变主题色 */
+.post-card h2, .post-card h3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.35;
+  transition: color 0.25s ease;
+}
+@media (hover: hover) {
+  .post-card:hover h2, .post-card:hover h3 { color: oklch(var(--p)); }
+  [data-posts="magazine"] .posts-first > .post-card:first-child:hover h2,
+  [data-posts="magazine"] .posts-first > .post-card:first-child:hover h3 { color: #fff; }
+}
+/* 描述两行截断 */
+.post-card .pc-mobile > div:last-child > p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
