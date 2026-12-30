@@ -189,13 +189,13 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
         });
       });
     });
-    document.addEventListener("astro:before-swap", () => {
+    const closePanels = () => {
       document.querySelectorAll("[data-layout-panel]").forEach((p) => p.setAttribute("hidden", ""));
-    });
+      document.querySelectorAll("[data-layout-toggle]").forEach((b) => b.classList.remove("layout-open"));
+    };
+    document.addEventListener("astro:before-swap", closePanels);
     document.addEventListener("click", (e) => {
-      if (!e.target.closest(".layout-settings, [data-layout-panel]")) {
-        document.querySelectorAll("[data-layout-panel]").forEach((p) => p.setAttribute("hidden", ""));
-      }
+      if (!e.target.closest(".layout-settings, [data-layout-panel]")) closePanels();
     });
   })();
 </script>
