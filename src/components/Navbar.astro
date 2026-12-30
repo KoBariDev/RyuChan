@@ -223,6 +223,9 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
       </>
     ))}
     <div class="rail-sep"></div>
+    <div class="rail-trio-one" title="标签 / 分类 / 归档" aria-hidden="true">
+      <Icon name="lucide:library" class="w-5 h-5" />
+    </div>
     <div class="rail-trio">
       <a href="/blog/tags" class:list={[isActivePath("/blog/tags") && "on"]} title="标签" aria-label="标签">
         <Icon name="lucide:tag" class="w-5 h-5" /><span>标签</span>
