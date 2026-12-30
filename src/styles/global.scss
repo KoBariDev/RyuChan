@@ -3753,3 +3753,15 @@ details.collapse {
 }
 
 [data-navbar="top"] .home-nav-cards { display: none !important; }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-stats-btn { color: oklch(var(--p)); }
+  [data-navbar="rail"][data-rail-side="right"] .rail-item:hover, [data-navbar="rail"][data-rail-side="right"] .rail-item:active {
+    transform: translateX(-14px) !important; border-radius: 0 999px 999px 0;
+  }
+  [data-navbar="rail"][data-rail-side="right"] .rail-item .rail-lab {
+    left: auto; right: 100%; transform: translate(8px,-50%);
+    padding: 0 10px 0 18px; border-radius: 999px 0 0 999px;
+  }
+  [data-navbar="rail"][data-rail-side="right"] .rail-item:hover .rail-lab { transform: translate(0,-50%); }
+}
