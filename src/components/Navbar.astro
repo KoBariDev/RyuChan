@@ -261,6 +261,30 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
   </div>
 </nav>
 
+<script>
+  // 触屏（iPad 等无 hover）：点把手/感应带唤出左栏并展开，点外面收回
+  document.addEventListener("astro:page-load", () => {
+    const rail = document.getElementById("navbar-rail");
+    if (!rail || rail.dataset.touchBound) return;
+    rail.dataset.touchBound = "1";
+    const isTouch = window.matchMedia("(hover: none)").matches;
+    if (!isTouch) return;
+    const openRail = () => rail.classList.add("open");
+    const closeRail = () => rail.classList.remove("open");
+    document.querySelector(".rail-handle")?.addEventListener("click", openRail);
+    document.querySelector(".rail-zone")?.addEventListener("click", openRail);
+    rail.addEventListener("click", (e) => {
+      if (!rail.classList.contains("open")) {
+        e.preventDefault();
+        openRail();
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#navbar-rail, .rail-handle, .rail-zone, .layout-panel")) closeRail();
+    });
+  });
+</script>
+
 <script>      
   document.addEventListener("astro:page-load", () => {
     // 导航栏淡入淡出逻辑

@@ -1939,6 +1939,7 @@ details.collapse {
   position: fixed; left: 0; top: 0; bottom: 0; width: 26px; z-index: 49;
 }
 .rail-handle {
+  cursor: pointer;
   position: fixed; left: 6px; top: 50%; transform: translateY(-50%);
   width: 20px; height: 76px; border-radius: 99px; z-index: 49;
   flex-direction: column; align-items: center; justify-content: center; gap: 5px;
@@ -2114,4 +2115,9 @@ details.collapse {
 @media (prefers-reduced-motion: reduce) {
   .rail-nav, .rail-lab, .dock-item { transition: none; }
   .rail-handle { animation: none; }
+}
+
+@media (hover: none) {
+  .rail-handle { width: 28px; height: 92px; left: 4px; }
+  .rail-zone { width: 34px; }
 }
