@@ -144,9 +144,10 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
     const typewriterElement = document.getElementById("typewriter-text");
     if (!typewriterElement) return;
 
-    let currentTextIndex = 0;
-    let apiText = null;
-    let nextApiText = null;
+    const saved = window.__twState || {};
+    let currentTextIndex = saved.currentTextIndex || 0;
+    let apiText = saved.apiText || null;
+    let nextApiText = saved.nextApiText || null;
     let apiPending = null;
     // 一言 API：诗词(i)/文学(d)短句，限长；失败回退本地句子
     const fetchApiText = () => {
@@ -165,14 +166,15 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
         .finally(() => { apiPending = null; });
     };
     fetchApiText();
-    let currentCharIndex = 0;
-    let isDeleting = false;
+    let currentCharIndex = saved.currentCharIndex || 0;
+    let isDeleting = saved.isDeleting || false;
     let typeSpeed = 150;
     let deleteSpeed = 50;
     let pauseTime = 2500;
 
     function typewriterTick() {
       if (window.__bannerTypewriterToken !== twToken) return;
+      window.__twState = { currentTextIndex, apiText, nextApiText, currentCharIndex, isDeleting };
       const currentText = apiText || TYPEWRITER_TEXTS[currentTextIndex];
 
       if (isDeleting) {
