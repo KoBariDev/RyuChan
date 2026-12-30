@@ -3571,3 +3571,11 @@ details.collapse {
     background: oklch(var(--p) / 0.12);
   }
 }
+
+@media (max-width: 767px) {
+  html #mini-player-container { left: 16px !important; right: auto !important; }
+  html #mini-player-card {
+    left: 0 !important; right: auto !important;
+    transform-origin: bottom left !important;
+  }
+}
