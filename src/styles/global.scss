@@ -2931,3 +2931,26 @@ details.collapse {
 [data-posts="list"] .post-card .pc-desktop > a:last-child img {
   width: 100%; height: 100%; object-fit: cover; display: block;
 }
+
+/* 列表封面四角圆角 + 边距，去斜切 */
+[data-posts="list"] .post-card .pc-desktop > a:last-child {
+  clip-path: none;
+  border-radius: 18px;
+  margin: 14px 14px 14px 0;
+}
+[data-posts="list"] .posts-list > .post-card:nth-child(even) .pc-desktop > a:last-child {
+  clip-path: none;
+  margin: 14px 0 14px 14px;
+}
+/* 元信息移到标题上方小字，标签贴底 */
+[data-posts="list"] .post-card .pc-meta,
+[data-posts="grid"] .post-card .pc-meta,
+[data-posts="magazine"] .post-card .pc-meta {
+  order: 0;
+  border-top: none;
+  padding-top: 0;
+  margin: 0 0 8px;
+  font-size: 12px;
+  opacity: 0.65;
+}
+[data-posts="magazine"] .posts-first > .post-card:first-child .pc-meta { order: 3; }
