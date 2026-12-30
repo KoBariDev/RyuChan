@@ -314,6 +314,8 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
         const u = document.getElementById("site-visitors")?.textContent;
         if (v) pop.querySelector("[data-rail-views]").textContent = v;
         if (u) pop.querySelector("[data-rail-visitors]").textContent = u;
+        const r = e.currentTarget.getBoundingClientRect();
+        pop.style.top = `${r.top + r.height / 2}px`;
         pop.removeAttribute("hidden");
       } else pop.setAttribute("hidden", "");
     });
