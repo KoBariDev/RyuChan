@@ -3765,3 +3765,10 @@ details.collapse {
   }
   [data-navbar="rail"][data-rail-side="right"] .rail-item:hover .rail-lab { transform: translate(0,-50%); }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .layout-panel { left: 94px; }
+  [data-navbar="rail"][data-rail-side="right"] .layout-panel { left: auto; right: 94px; }
+  [data-navbar="rail"] .rail-stats-pop { left: 94px; }
+  [data-navbar="rail"][data-rail-side="right"] .rail-stats-pop { left: auto; right: 94px; }
+}
