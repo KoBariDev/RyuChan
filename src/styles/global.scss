@@ -3908,3 +3908,7 @@ details.collapse {
   [data-navbar="rail"] .rail-item { transform: none; }
   [data-navbar="rail"] .rail-item:hover, [data-navbar="rail"] .rail-item:active { transform: translateX(14px); }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-item:not(:hover):not(:active) { transform: none !important; }
+}
