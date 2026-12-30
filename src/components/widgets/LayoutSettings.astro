@@ -147,7 +147,7 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
           const layout = currentLayout();
           const key = btn.getAttribute("data-layout-key");
           const value = btn.getAttribute("data-layout-value");
-          layout[key] = key === "autohide" ? value === "true" : value;
+          layout[key] = (key === "autohide" || key === "showStats") ? value === "true" : value;
           save(layout);
         });
       });
