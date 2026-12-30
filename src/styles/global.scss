@@ -3219,3 +3219,73 @@ details.collapse {
   }
   [data-posts="magazine-list"] .posts-first > .post-card:first-child .pc-mobile > div:last-child * { color: #fff; }
 }
+
+/* --- 移动端：隐藏头像/天气卡，文章统一横向列表（网格除外） --- */
+@media (max-width: 767px) {
+  .home-rail-widgets { display: none !important; }
+  [data-posts="magazine"] .card-group.posts-list,
+  [data-posts="magazine-list"] .card-group.posts-list,
+  [data-posts="list"] .card-group.posts-list {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  [data-posts="magazine"] .post-card .pc-mobile,
+  [data-posts="magazine-list"] .post-card .pc-mobile,
+  [data-posts="list"] .post-card .pc-mobile {
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    padding: 8px;
+    gap: 12px;
+    min-height: 0 !important;
+  }
+  [data-posts="magazine"] .posts-list > .post-card:nth-child(even) .pc-mobile,
+  [data-posts="magazine-list"] .posts-list > .post-card:nth-child(even) .pc-mobile,
+  [data-posts="list"] .posts-list > .post-card:nth-child(even) .pc-mobile {
+    flex-direction: row-reverse;
+  }
+  [data-posts="magazine"] .post-card .pc-mobile > a:first-child,
+  [data-posts="magazine-list"] .post-card .pc-mobile > a:first-child,
+  [data-posts="list"] .post-card .pc-mobile > a:first-child {
+    position: relative !important;
+    inset: auto !important;
+    width: 38% !important;
+    flex: none;
+    aspect-ratio: 16 / 9;
+    max-height: none;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  [data-posts="magazine"] .post-card .pc-mobile > div:last-child,
+  [data-posts="magazine-list"] .post-card .pc-mobile > div:last-child,
+  [data-posts="list"] .post-card .pc-mobile > div:last-child {
+    position: static !important;
+    flex: 1; min-width: 0;
+    padding: 2px 4px !important;
+    background: none !important;
+    color: inherit !important;
+    display: flex; flex-direction: column;
+  }
+  [data-posts="magazine"] .post-card .pc-mobile > div:last-child *,
+  [data-posts="magazine-list"] .post-card .pc-mobile > div:last-child *,
+  [data-posts="list"] .post-card .pc-mobile > div:last-child * {
+    color: inherit !important;
+  }
+  [data-posts="magazine"] .post-card h2, [data-posts="magazine"] .post-card h3,
+  [data-posts="magazine-list"] .post-card h2, [data-posts="magazine-list"] .post-card h3,
+  [data-posts="list"] .post-card h2, [data-posts="list"] .post-card h3 {
+    font-size: 1rem; line-height: 1.35;
+  }
+  [data-posts="magazine"] .post-card .pc-meta,
+  [data-posts="magazine-list"] .post-card .pc-meta,
+  [data-posts="list"] .post-card .pc-meta {
+    order: 0; display: flex; flex-wrap: wrap; gap: 2px 10px;
+    font-size: 11px; opacity: 0.65; margin: 4px 0 0;
+  }
+  [data-posts="magazine"] .post-card .pc-desc,
+  [data-posts="magazine-list"] .post-card .pc-desc,
+  [data-posts="list"] .post-card .pc-desc {
+    order: 2; font-size: 12.5px; margin: 4px 0 6px;
+    display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+  }
+}
