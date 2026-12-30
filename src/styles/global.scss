@@ -3092,3 +3092,34 @@ details.collapse {
   font-weight: var(--shiki-dark-font-weight);
   text-decoration: var(--shiki-dark-text-decoration);
 }
+
+/* 当前页高亮：无填充，图标文字主题色 */
+.rail-item.on, #navbar-desktop .nav-item.nav-on, .dock-item.on {
+  background: transparent !important;
+  color: oklch(var(--p)) !important;
+  font-weight: 700;
+}
+.rail-item.on svg, #navbar-desktop .nav-item.nav-on svg, .dock-item.on svg {
+  color: oklch(var(--p));
+}
+/* 文章页统一布局（所有导航模式，≥1024）：去侧边栏，正文卡 + 右封面/目录 */
+@media (min-width: 1024px) {
+  .layout-grid.is-post-page { grid-template-columns: minmax(0, 1fr) !important; }
+  .layout-grid.is-post-page .layout-aside { display: none !important; }
+  .layout-grid.is-post-page .layout-main { grid-column: auto !important; }
+  .is-post-page .post-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .is-post-page .post-head {
+    display: block; text-align: center;
+    padding: 2rem 1rem 0.5rem;
+  }
+  .is-post-page .post-side {
+    display: flex; flex-direction: column; gap: 1rem;
+    position: sticky; top: 24px;
+  }
+  .is-post-page .main-card-head { display: none; }
+}
