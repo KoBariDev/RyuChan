@@ -454,14 +454,6 @@ export function WriteEditor() {
 					</div>
 				}
 			/>
-			<input
-				type='text'
-				placeholder='标题'
-				aria-label='标题'
-				className='mb-2 w-full shrink-0 bg-transparent text-center text-3xl font-bold outline-none placeholder:opacity-30 md:text-4xl'
-				value={form.title}
-				onChange={e => updateForm({ title: e.target.value })}
-			/>
 			<div className='relative h-[650px] w-full flex-1 text-sm'>
 				<div ref={scrollRef} className={mode === 'rich' ? 'scrollbar-none h-full overflow-y-auto rounded-xl' : 'hidden'}>
 					<EditorContent editor={editor} />

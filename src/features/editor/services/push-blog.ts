@@ -6,6 +6,7 @@ import type { ImageItem, PublishForm } from '../types'
 import { getFileExt, formatDateTimeLocal } from '@/lib/utils'
 import { toast } from 'sonner'
 import { stringifyFrontmatter } from '@/lib/frontmatter'
+import { extractFirstH1, stripFirstH1, stripInlineMarkdown } from '../lib/md-title'
 
 // MDX 组件自动 import：写作时直接用 <Info> 等标签，发布时自动补齐缺失的 import
 const MDX_COMPONENTS = [
@@ -114,7 +115,7 @@ export async function pushBlog(params: PushBlogParams): Promise<void> {
 
         const dateStr = form.date || formatDateTimeLocal()
         const frontmatter = {
-            title: form.title,
+            title: stripInlineMarkdown(extractFirstH1(mdToUpload) || form.title),
             description: form.summary,
             pubDate: dateStr,
             image: coverPath,
@@ -123,7 +124,8 @@ export async function pushBlog(params: PushBlogParams): Promise<void> {
             categories: form.categories,
             badge: form.badge
         }
-        const body = form.fileFormat === 'mdx' ? injectMdxImports(mdToUpload) : mdToUpload
+        const bodyMd = stripFirstH1(mdToUpload)
+        const body = form.fileFormat === 'mdx' ? injectMdxImports(bodyMd) : bodyMd
         const finalContent = stringifyFrontmatter(frontmatter, body)
 
         toast.loading('📝 正在生成文章内容...', { id: toastId })

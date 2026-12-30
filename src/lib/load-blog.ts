@@ -4,6 +4,7 @@ import { GITHUB_CONFIG } from '@/consts'
 import { parseFrontmatter } from './frontmatter'
 import type { PublishForm } from '@/features/editor/types'
 import dayjs from 'dayjs'
+import { ensureLeadingH1 } from '@/features/editor/lib/md-title'
 
 export async function loadBlog(slug: string): Promise<{ form: PublishForm, cover?: string }> {
     let token: string | undefined
@@ -56,7 +57,7 @@ export async function loadBlog(slug: string): Promise<{ form: PublishForm, cover
     const form: PublishForm = {
         slug,
         title: data.title || '',
-        md: md || '',
+        md: ensureLeadingH1(md || '', data.title || ''),
         tags: data.tags || [],
         date: data.pubDate ? dayjs(data.pubDate).format('YYYY-MM-DDTHH:mm') : '',
         summary: data.description || '',
