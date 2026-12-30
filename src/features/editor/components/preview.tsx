@@ -113,7 +113,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                                                         </div>
                                                         <SyntaxHighlighter
                                                             style={oneDark}
-                                                            language={match[1]}
+                                                            language={{ astro: 'tsx', mdx: 'markdown', yaml: 'yaml', yml: 'yaml' }[match[1]] || match[1]}
                                                             PreTag="div"
                                                             customStyle={{ margin: 0, borderRadius: 0, fontSize: '0.875rem', background: '#07090f', padding: '1rem' }}
                                                             {...props}
