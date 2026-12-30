@@ -191,10 +191,10 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
     <img src={USER_AVATAR} alt={USER_NAME} class="rail-ava" />
     <span class="rail-lab"><b>{USER_NAME}</b><small>{USER_DESCRIPTION}</small></span>
   </a>
-  <form action="/blog/search" method="get" class="rail-search">
+  <a href="/blog/search" class="rail-item" title="搜索" aria-label="搜索">
     <Icon name="lucide:search" class="w-5 h-5 flex-none" />
-    <input type="text" name="q" placeholder="搜索文章…" aria-label="搜索" class="rail-lab" />
-  </form>
+    <span class="rail-lab">搜索</span>
+  </a>
   <div class="rail-menu">
     <a href="/" data-astro-prefetch="viewport" class:list={["rail-item", currentPath === "/" && "on"]}>
       <Icon name="lucide:home" class="w-5 h-5 flex-none" />
