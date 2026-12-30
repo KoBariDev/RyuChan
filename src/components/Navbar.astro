@@ -187,18 +187,6 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
     <img src={USER_AVATAR} alt={USER_NAME} class="rail-ava" />
     <span class="rail-lab"><b>{USER_NAME}</b><small>{USER_DESCRIPTION}</small></span>
   </a>
-  <div class="rail-stats rail-lab">
-    <span><b>{postCount}</b>文章</span>
-    <span><b id="rail-site-views">-</b>访问量</span>
-    <span><b id="rail-site-visitors">-</b>访客数</span>
-  </div>
-  <div class="rail-social rail-lab">
-    {USER_SIDEBAR_SOCIAL_ICONS.map((icon) => (
-      <a href={socialHref(icon)} target="_blank" rel="noopener noreferrer" aria-label={icon.ariaLabel} title={icon.title}>
-        <Icon name={icon.svg} class="w-5 h-5" />
-      </a>
-    ))}
-  </div>
   <form action="/blog/search" method="get" class="rail-search">
     <Icon name="lucide:search" class="w-5 h-5 flex-none" />
     <input type="text" name="q" placeholder="搜索文章…" aria-label="搜索" class="rail-lab" />
