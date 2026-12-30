@@ -310,6 +310,21 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
     document.addEventListener("click", (e) => {
       if (!e.target.closest("#navbar-rail, .rail-handle, .rail-zone, .layout-panel")) closeRail();
     });
+    // 触屏下拉（调色/Banner）：daisyUI 靠 focus，iPad 点不开，改点击切换
+    document.querySelectorAll("#navbar-rail .dropdown, #navbar-dock .dropdown").forEach((dd) => {
+      const trigger = dd.querySelector(":scope > div[tabindex]");
+      trigger?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const wasOpen = dd.classList.contains("dropdown-open");
+        document.querySelectorAll(".dropdown-open").forEach((d) => d.classList.remove("dropdown-open"));
+        if (!wasOpen) dd.classList.add("dropdown-open");
+      });
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".dropdown")) {
+        document.querySelectorAll(".dropdown-open").forEach((d) => d.classList.remove("dropdown-open"));
+      }
+    });
   });
 </script>
 

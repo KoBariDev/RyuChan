@@ -2264,3 +2264,31 @@ details.collapse {
     color: #fff !important;
   }
 }
+
+/* --- 左栏紧凑化：iPad 高度内装下全部，不挤菜单滚动 --- */
+.rail-me { padding-bottom: 6px; }
+.rail-stats { padding-bottom: 6px; margin-bottom: 6px; }
+.rail-social { padding-bottom: 6px; }
+.rail-social a { width: 30px; height: 30px; }
+.rail-weather { margin-bottom: 8px; }
+.rail-weather .card-base { padding: 8px 10px; }
+.rail-weather .weather-place { font-size: 13px; }
+.rail-search { padding: 7px 11px; margin-bottom: 8px; }
+.rail-item { padding: 7px 12px; margin-bottom: 2px; }
+.rail-sep { margin: 5px 4px; }
+
+/* --- 网格/杂志列数压过 CardGroup 组件样式 --- */
+@media (min-width: 768px) {
+  [data-posts="grid"] .card-group.posts-list,
+  [data-posts="magazine"] .card-group.posts-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 767px) {
+  [data-posts="grid"] .card-group.posts-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  [data-posts="magazine"] .card-group.posts-list {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
