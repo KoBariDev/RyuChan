@@ -3618,3 +3618,9 @@ details.collapse {
 @media (min-width: 1280px) {
   [data-navbar="rail"] .rail-stats { order: 98; }
 }
+
+/* 性能：屏外卡片不渲染 */
+.post-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}

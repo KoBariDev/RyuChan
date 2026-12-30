@@ -83,7 +83,7 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
 
     <!-- Microsoft Clarity -->
     <script type="text/javascript" is:inline>
-      (function (c, l, a, r, i, t, y) {
+      const clarityInit = function (c, l, a, r, i, t, y) {
         c[a] =
           c[a] ||
           function () {
@@ -94,7 +94,10 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
         t.src = "https://www.clarity.ms/tag/" + i;
         y = l.getElementsByTagName(r)[0];
         y.parentNode.insertBefore(t, y);
-      })(window, document, "clarity", "script", "skz108rus8");
+      })
+      const loadClarity = () => clarityInit(window, document, "clarity", "script", "skz108rus8");
+      if ("requestIdleCallback" in window) requestIdleCallback(loadClarity, { timeout: 4000 });
+      else setTimeout(loadClarity, 2000);
     </script>
 
     <!-- 主题管理脚本 -->
@@ -151,8 +154,8 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
 
   <!-- 移除上边距，让Banner从顶部开始 -->
   <body class="flex flex-col min-h-screen bg-[var(--banner-wave-bg)]">
-    {showBanner && <Banner />}
-    <Navbar />
+    {showBanner && <Banner transition:persist="banner" />}
+    <Navbar transition:persist="navbar" />
     <div class={`site-content max-w-blog mx-auto w-full flex-grow ${showBanner ? 'mt-8' : 'mt-24'}`}>
       <div
         class={`layout-grid ${isPostPage ? "is-post-page" : ""} grid grid-cols-1 ${showSidebar ? "md:grid-cols-5 lg:grid-cols-4" : ""} gap-4 px-4 pb-4 h-full`}
@@ -182,7 +185,7 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
 
     <MobileTOC headings={headings} showTOC={showTOC} />
     <FloatingTOC headings={headings} showTOC={showTOC} />
-    <GlobalAudio />
+    <GlobalAudio transition:persist="global-audio" />
 
     <!-- 其余脚本保持不变 -->
     <script define:vars={{ SITE_THEME, BANNER_DEFAULT_MODE, SITE_LAYOUT }} is:inline>

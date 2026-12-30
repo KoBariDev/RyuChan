@@ -280,6 +280,14 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
 <script>
   // 触屏（iPad 等无 hover）：点把手/感应带唤出左栏并展开，点外面收回
   document.addEventListener("astro:page-load", () => {
+    // persist 后高亮按当前路径同步
+    const path = location.pathname;
+    document.querySelectorAll(".rail-item[href], .rail-trio a[href], .dock-item[href], #navbar-desktop a[href]").forEach((a) => {
+      const href = a.getAttribute("href") || "";
+      const on = href === "/" ? path === "/" : path.startsWith(href);
+      a.classList.toggle("on", on);
+      a.classList.toggle("nav-on", on);
+    });
     const rail = document.getElementById("navbar-rail");
     if (!rail || rail.dataset.touchBound) return;
     rail.dataset.touchBound = "1";
