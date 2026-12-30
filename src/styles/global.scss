@@ -3749,3 +3749,24 @@ details.collapse {
   [data-navbar="rail"] .rail-item svg { transition: transform .25s cubic-bezier(.34, 1.56, .64, 1); }
   [data-navbar="rail"] .rail-item:hover svg { transform: scale(1.15); }
 }
+
+/* iPad同凸出标签，不整栏展开 */
+@media (min-width: 768px) and (max-width: 1279px) {
+  [data-navbar="rail"] .rail-nav, [data-navbar="rail"] .rail-nav:hover, [data-navbar="rail"] .rail-nav.open { width: var(--rail-w, 68px); overflow: visible; }
+  [data-navbar="rail"] .rail-item { position: relative; }
+  [data-navbar="rail"] .rail-nav .rail-lab {
+    position: absolute; left: calc(100% + 10px); top: 50%;
+    transform: translate(-10px, -50%) scale(.92);
+    opacity: 0 !important; pointer-events: none;
+    padding: 6px 14px; border-radius: 999px; white-space: nowrap;
+    background: oklch(var(--b1) / 0.92); backdrop-filter: blur(12px);
+    border: 1px solid oklch(var(--p) / 0.45);
+    color: oklch(var(--bc)); font-size: 14px;
+    box-shadow: 0 8px 24px rgba(30,60,110,.18);
+    transition: opacity .22s ease, transform .32s cubic-bezier(.34, 1.56, .64, 1);
+  }
+  [data-navbar="rail"][data-rail-side="right"] .rail-lab { left: auto; right: calc(100% + 10px); transform: translate(10px, -50%) scale(.92); }
+  [data-navbar="rail"] .rail-item:hover .rail-lab, [data-navbar="rail"] .rail-item:active .rail-lab, [data-navbar="rail"] .rail-item:focus-visible .rail-lab { opacity: 1 !important; transform: translate(0, -50%) scale(1); }
+  [data-navbar="rail"] .rail-trio { display: none !important; }
+  [data-navbar="rail"] .rail-trio-one { display: flex !important; }
+}
