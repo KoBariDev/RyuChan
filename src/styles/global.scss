@@ -3624,3 +3624,9 @@ details.collapse {
   content-visibility: auto;
   contain-intrinsic-size: auto 220px;
 }
+
+/* 切页即时化：去掉 View Transition 快照动画（大页面快照贵） */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none !important;
+}

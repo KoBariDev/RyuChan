@@ -196,13 +196,13 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
     <input type="text" name="q" placeholder="搜索文章…" aria-label="搜索" class="rail-lab" />
   </form>
   <div class="rail-menu">
-    <a href="/" class:list={["rail-item", currentPath === "/" && "on"]}>
+    <a href="/" data-astro-prefetch="viewport" class:list={["rail-item", currentPath === "/" && "on"]}>
       <Icon name="lucide:home" class="w-5 h-5 flex-none" />
       <span class="rail-lab">首页</span>
     </a>
     {typedMenu.map((item) => (
       <>
-        <a href={item.href} target={item.target || "_self"} class:list={["rail-item", isActivePath(item.href) && "on"]}>
+        <a href={item.href} data-astro-prefetch="viewport" target={item.target || "_self"} class:list={["rail-item", isActivePath(item.href) && "on"]}>
           <Icon name={item.svg} class="w-5 h-5 flex-none" />
           <span class="rail-lab">{item.text}</span>
         </a>
