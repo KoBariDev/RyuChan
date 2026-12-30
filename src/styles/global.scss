@@ -2909,3 +2909,19 @@ details.collapse {
   [data-posts="list"] .posts-list > .post-card:nth-child(odd) { margin-right: 56px; }
   [data-posts="list"] .posts-list > .post-card:nth-child(even) { margin-left: 56px; }
 }
+
+/* 列表封面斜切（参考 cosine 博客） */
+[data-posts="list"] .post-card .pc-desktop { padding: 0; gap: 0; }
+[data-posts="list"] .post-card .pc-desktop > div:first-child {
+  padding: 20px 10px 18px 24px;
+}
+[data-posts="list"] .posts-list > .post-card:nth-child(even) .pc-desktop > div:first-child {
+  padding: 20px 24px 18px 10px;
+}
+[data-posts="list"] .post-card .pc-desktop > a:last-child {
+  border-radius: 0; flex: none; width: 42%;
+  clip-path: polygon(9% 0, 100% 0, 100% 100%, 0 100%);
+}
+[data-posts="list"] .posts-list > .post-card:nth-child(even) .pc-desktop > a:last-child {
+  clip-path: polygon(0 0, 100% 0, 91% 100%, 0 100%);
+}
