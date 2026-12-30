@@ -2787,3 +2787,9 @@ details.collapse {
     justify-content: flex-start; padding-left: 12px; padding-right: 12px;
   }
 }
+
+.rail-stats-btn { width: 100%; margin-left: 0; margin-right: 0; box-sizing: border-box; }
+.rail-nav:not(:hover):not(.open) .rail-stats-btn svg { margin: 0 auto; }
+@media (min-width: 1280px) {
+  .rail-nav:not(:hover):not(.open) .rail-stats-btn svg { margin: 0; }
+}
