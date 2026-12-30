@@ -140,3 +140,26 @@ document.addEventListener("focusin", (e) => {
   link.dataset.searchPrefetch = "1";
   document.head.appendChild(link);
 });
+
+// 空闲时逐个预取导航页，切页命中缓存
+(function idlePrefetchNav() {
+  const run = () => {
+    const hrefs = [...new Set(
+      [...document.querySelectorAll(".rail-item[href], .dock-item[href]")]
+        .map((a) => a.getAttribute("href"))
+        .filter((h) => h && h.startsWith("/") && h !== location.pathname)
+    )];
+    let i = 0;
+    const next = () => {
+      if (i >= hrefs.length) return;
+      const link = document.createElement("link");
+      link.rel = "prefetch";
+      link.href = hrefs[i++];
+      link.onload = link.onerror = () => setTimeout(next, 300);
+      document.head.appendChild(link);
+    };
+    next();
+  };
+  if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 5000 });
+  else setTimeout(run, 3000);
+})();
