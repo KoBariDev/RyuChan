@@ -3534,3 +3534,40 @@ details.collapse {
 #mini-fab-visualizer > div {
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
+
+/* --- 侧边栏展开态高级感 --- */
+@media (min-width: 1280px) {
+  [data-navbar="rail"] .rail-trio {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 6px 10px;
+    border-top: 1px solid oklch(var(--bc) / 0.08);
+    margin-top: 6px;
+  }
+  [data-navbar="rail"] .rail-trio a {
+    width: auto; height: 40px;
+    border-radius: 12px;
+    justify-content: flex-start;
+    padding: 0 12px;
+    gap: 12px;
+    font-size: 14px;
+    color: oklch(var(--bc) / 0.85);
+  }
+  [data-navbar="rail"] .rail-trio a span { display: inline; }
+  [data-navbar="rail"] .rail-trio a:hover {
+    background: oklch(var(--p) / 0.09);
+    color: oklch(var(--p));
+  }
+  [data-navbar="rail"] .rail-item {
+    border-radius: 12px;
+    margin: 1px 10px;
+    padding-left: 12px;
+  }
+  [data-navbar="rail"] .rail-item:hover {
+    background: oklch(var(--p) / 0.09);
+  }
+  [data-navbar="rail"] .rail-item.on {
+    background: oklch(var(--p) / 0.12);
+  }
+}
