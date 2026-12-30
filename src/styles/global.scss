@@ -3709,3 +3709,5 @@ details.collapse {
 }
 
 .animate-fade-in-up { animation-fill-mode: both; }
+
+[data-banner-mode="hidden"] .banner-title-layer { display: none; }
