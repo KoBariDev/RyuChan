@@ -199,11 +199,9 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
       </a>
     ))}
   </div>
-  <div class="rail-brand" aria-hidden="true">{SITE_TITLE}</div>
   <form action="/blog/search" method="get" class="rail-search">
     <Icon name="lucide:search" class="w-5 h-5 flex-none" />
     <input type="text" name="q" placeholder="搜索文章…" aria-label="搜索" class="rail-lab" />
-    <kbd class="rail-lab">/</kbd>
   </form>
   <div class="rail-menu">
     <a href="/" class:list={["rail-item", currentPath === "/" && "on"]}>
@@ -284,7 +282,8 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
     document.querySelector(".rail-handle")?.addEventListener("click", openRail);
     document.querySelector(".rail-zone")?.addEventListener("click", openRail);
     rail.addEventListener("click", (e) => {
-      if (!rail.classList.contains("open")) {
+      // 点菜单/按钮直接生效，不拦截成先展开；点空白处才展开
+      if (!rail.classList.contains("open") && !e.target.closest("a, button, input")) {
         e.preventDefault();
         openRail();
       }
