@@ -3898,3 +3898,7 @@ details.collapse {
   [data-navbar="rail"] .rail-item.on { background: transparent; color: oklch(var(--p)); }
   [data-navbar="rail"] .rail-item:hover .rail-lab { color: oklch(var(--p)); }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-item:hover, [data-navbar="rail"] .rail-item:hover svg, [data-navbar="rail"] .rail-item:hover .rail-lab { color: oklch(var(--p)) !important; }
+}
