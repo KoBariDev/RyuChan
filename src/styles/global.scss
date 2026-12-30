@@ -2713,13 +2713,6 @@ details.collapse {
 .rail-nav:hover .rail-trio-one, .rail-nav.open .rail-trio-one { display: none; }
 
 /* 侧边栏统计图标占位 + 弹出卡 */
-.rail-stats-btn {
-  display: flex; align-items: center; gap: 12px;
-  margin: 6px 2px 0; padding: 9px 12px;
-  border: none; border-radius: 16px; cursor: pointer;
-  background: transparent; color: inherit; font-size: 15px;
-  text-align: left;
-}
 .rail-stats-btn:hover { background: oklch(var(--p) / 0.12); color: oklch(var(--p)); }
 .rail-stats-pop {
   position: fixed; left: calc(var(--rail-w-open) + 26px); top: 50%;
