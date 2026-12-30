@@ -2903,3 +2903,9 @@ details.collapse {
 /* 列表模式左右交错：偶数卡封面在左 */
 [data-posts="list"] .posts-list > .post-card:nth-child(even) .pc-desktop > div:first-child { order: 2; }
 [data-posts="list"] .posts-list > .post-card:nth-child(even) .pc-desktop > a:last-child { order: 1; }
+
+/* 列表卡片交错偏移 */
+@media (min-width: 1024px) {
+  [data-posts="list"] .posts-list > .post-card:nth-child(odd) { margin-right: 56px; }
+  [data-posts="list"] .posts-list > .post-card:nth-child(even) { margin-left: 56px; }
+}
