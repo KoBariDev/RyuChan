@@ -3772,3 +3772,9 @@ details.collapse {
   [data-navbar="rail"] .rail-stats-pop { left: 94px; }
   [data-navbar="rail"][data-rail-side="right"] .rail-stats-pop { left: auto; right: 94px; }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"][data-rail-side="right"] #mini-player-card {
+    left: 0 !important; right: auto !important; transform-origin: bottom left !important;
+  }
+}
