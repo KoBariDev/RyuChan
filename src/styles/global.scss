@@ -3707,3 +3707,5 @@ details.collapse {
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
+
+.animate-fade-in-up { animation-fill-mode: both; }
