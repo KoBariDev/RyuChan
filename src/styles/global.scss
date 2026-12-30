@@ -3723,11 +3723,11 @@ details.collapse {
   [data-navbar="rail"] .rail-search { position: relative; justify-content: center; padding: 9px 0; width: 48px; cursor: pointer; }
   [data-navbar="rail"] .rail-search input {
     position: absolute; left: calc(100% + 22px); top: 50%; transform: translateY(-50%);
-    width: 0; opacity: 0; pointer-events: none; padding: 10px 14px; border-radius: 999px;
+    width: 0; opacity: 0; visibility: hidden; pointer-events: none; padding: 10px 0; border-radius: 999px;
     background: oklch(var(--b1) / 0.94); border: 1px solid oklch(var(--bc) / 0.12);
     transition: width .28s cubic-bezier(.22,1,.36,1), opacity .18s ease;
   }
-  [data-navbar="rail"] .rail-search:hover input, [data-navbar="rail"] .rail-search:focus-within input { width: 190px; opacity: 1; pointer-events: auto; }
+  [data-navbar="rail"] .rail-search:hover input, [data-navbar="rail"] .rail-search:focus-within input { width: 190px; opacity: 1; visibility: visible; pointer-events: auto; padding: 10px 14px; }
   [data-navbar="rail"] .rail-item {
     position: relative; width: 48px !important; height: 42px; box-sizing: border-box;
     display: flex; align-items: center; justify-content: center;
