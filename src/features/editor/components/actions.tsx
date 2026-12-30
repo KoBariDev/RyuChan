@@ -93,6 +93,21 @@ export function WriteActions() {
 
 			<ul className='flex items-center gap-2 px-4 md:px-6 pt-1 pb-2 max-w-[1400px] mx-auto w-full'>
 				<li className='mr-auto flex items-center gap-2 text-sm opacity-70 min-h-8'>
+					{!isAuth && (
+						<div className='dropdown dropdown-bottom'>
+							<div tabIndex={0} role='button' className='btn btn-xs btn-ghost rounded-full'>GitHub App 密钥？</div>
+							<div tabIndex={0} className='dropdown-content z-50 w-80 rounded-2xl bg-base-100 p-4 shadow-xl text-sm leading-relaxed opacity-100'>
+								<p className='font-bold mb-2'>如何获取 .pem 私钥</p>
+								<ol className='list-decimal pl-5 space-y-1'>
+									<li>GitHub → Settings → Developer settings → GitHub Apps → New GitHub App</li>
+									<li>Repository permissions 里 Contents 设为 Read and write</li>
+									<li>创建后在 Private keys 处 Generate a private key，下载 .pem</li>
+									<li>把 App 安装到博客仓库（Install App）</li>
+									<li>回到这里点「导入密钥」选择 .pem，密钥只存浏览器本地</li>
+								</ol>
+							</div>
+						</div>
+					)}
 					{loading && (
 						<>
 							<span className='loading loading-spinner loading-sm text-primary' />
