@@ -30,6 +30,9 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
   </button>
   <div class="layout-panel" data-layout-panel hidden>
     <h5>外观</h5>
+    <a href="/config" class="layout-config-link">
+      <Icon name="material-symbols:settings-outline" class="w-4 h-4" /> 站点配置
+    </a>
     <div class="layout-lab">导航位置</div>
     <div class="layout-seg">
       <button type="button" data-navpos="top">上</button>
@@ -59,9 +62,6 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
         </button>
       ))}
     </div>
-    <a href="/config" class="layout-config-link">
-      <Icon name="material-symbols:settings-outline" class="w-4 h-4" /> 站点配置
-    </a>
     <button type="button" class="layout-reset" data-layout-reset>恢复站点默认</button>
   </div>
 </div>
