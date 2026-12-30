@@ -3446,3 +3446,12 @@ details.collapse {
   html .site-content { padding-bottom: 0 !important; }
   html #mini-player-container { bottom: 24px !important; }
 }
+
+@media (hover: hover) {
+  html[data-posts^="magazine"] .posts-first > .post-card:first-child:hover .pc-mobile > div:last-child h2,
+  html[data-posts^="magazine"] .posts-first > .post-card:first-child:hover .pc-mobile > div:last-child h3,
+  html[data-posts^="magazine"] .posts-first > .post-card:first-child:hover .pc-mobile > div:last-child h2 a,
+  html[data-posts^="magazine"] .posts-first > .post-card:first-child:hover .pc-mobile > div:last-child h3 a {
+    color: oklch(var(--p)) !important;
+  }
+}
