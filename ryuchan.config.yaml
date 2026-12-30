@@ -3,7 +3,7 @@ site:
   tab: RyuChan
   title: RyuChan
   title_type: image
-  title_image: /logo.png
+  title_image: /logo.webp
   description: 🌸 轻盈、优雅、纯净 —— 用文字与图片记录生活与创意
   language: zh
   favicon: /favicon.ico
@@ -11,7 +11,7 @@ site:
     light: cmyk
     dark: night
     code: snazzy-light      # 代码块浅色主题（Shiki）
-    codeDark: tokyo-night   # 代码块深色主题（Shiki），跟随站点明暗自动切换
+    codeDark: aurora-x   # 代码块深色主题（Shiki），跟随站点明暗自动切换
     # 首次访问默认模式：light / dark / system（跟随系统）；访客手动切换后以其选择为准
     default: system
   date_format: ddd MMM DD YYYY
@@ -107,7 +107,7 @@ user:
   name: KoBariDev
   description: Ciallo～(∠・ω<)⌒★
   site: https://hub.131714.xyz
-  avatar: /profile.png
+  avatar: /profile.webp
   qr_wechat: /WeChat.jpg
   qr_alipay: /Alipay.jpg
   sidebar:
@@ -128,7 +128,7 @@ user:
       title: Weibo
       ariaLabel: Weibo
       svg: ri:weibo-fill
-  title_image: /logo.png
+  title_image: /logo.webp
   footer:
     social:
     - href: https://github.com/kobaridev
