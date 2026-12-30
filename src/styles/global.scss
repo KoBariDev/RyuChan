@@ -3863,3 +3863,21 @@ details.collapse {
   }
   [data-navbar="rail"][data-rail-side="right"] .rail-item:hover .rail-lab { clip-path: inset(0 0 0 0 round 999px 0 0 999px); }
 }
+
+/* Gooey液态延伸（方案B） */
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-nav .rail-lab {
+    background: transparent; border: none; clip-path: none;
+    transform: translateX(-14px) scaleX(.6); transform-origin: left center;
+    transition: opacity .18s ease, transform .38s cubic-bezier(.34, 1.4, .64, 1);
+  }
+  [data-navbar="rail"] .rail-nav .rail-lab::before {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background: oklch(var(--b1) / 0.94);
+    border-radius: 0 999px 999px 0;
+    filter: url(#dock-goo);
+  }
+  [data-navbar="rail"] .rail-item:hover .rail-lab, [data-navbar="rail"] .rail-item:active .rail-lab {
+    transform: translateX(0) scaleX(1);
+  }
+}
