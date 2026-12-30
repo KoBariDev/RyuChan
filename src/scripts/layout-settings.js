@@ -169,10 +169,16 @@ document.addEventListener("astro:before-swap", (e) => {
   const newDoc = e.newDocument;
   const title = newDoc.querySelector("#banner .title")?.textContent;
   const subtitle = newDoc.querySelector("#banner .subtitle")?.textContent;
+  const newHasTypewriter = !!newDoc.getElementById("typewriter-text");
   requestAnimationFrame(() => {
     const curTitle = document.querySelector("#banner .title");
     const curSub = document.querySelector("#banner .subtitle");
     if (curTitle && title) curTitle.textContent = title;
-    if (curSub && subtitle && !document.getElementById("typewriter-text")) curSub.textContent = subtitle;
+    window.__bannerTypewriterActive = newHasTypewriter;
+    if (curSub && subtitle && !newHasTypewriter) curSub.textContent = subtitle;
+    if (curSub && newHasTypewriter && !document.getElementById("typewriter-text")) {
+      curSub.innerHTML = '<span id="typewriter-text"></span>';
+      location.reload();
+    }
   });
 });
