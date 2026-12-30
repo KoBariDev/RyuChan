@@ -3005,3 +3005,73 @@ details.collapse {
 [data-posts="magazine"] .posts-first > .post-card:first-child .pc-mobile > a:first-child > div {
   display: none;
 }
+
+/* --- 文章卡片 hover 动画 --- */
+.post-card .pc-mobile > a:first-child,
+.post-card .pc-desktop > a:last-child { position: relative; }
+.post-card .pc-mobile > a:first-child img,
+.post-card .pc-desktop > a:last-child img {
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .post-card:hover .pc-mobile > a:first-child img,
+  .post-card:hover .pc-desktop > a:last-child img { transform: scale(1.06); }
+}
+/* 光泽扫过 */
+.post-card .pc-mobile > a:first-child::after,
+.post-card .pc-desktop > a:last-child::after {
+  content: "";
+  position: absolute; inset: 0; z-index: 5;
+  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.22) 50%, transparent 60%);
+  transform: translateX(-120%);
+  transition: transform 0.9s ease;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .post-card:hover .pc-mobile > a:first-child::after,
+  .post-card:hover .pc-desktop > a:last-child::after { transform: translateX(120%); }
+}
+/* 原中心箭头遮罩改右下角圆钮 */
+.post-card .pc-mobile > a:first-child > div,
+.post-card .pc-desktop > a:last-child > div {
+  background: transparent !important;
+  align-items: flex-end !important;
+  justify-content: flex-end !important;
+  padding: 14px;
+}
+.post-card .pc-mobile > a:first-child > div svg,
+.post-card .pc-desktop > a:last-child > div svg {
+  width: 38px; height: 38px;
+  padding: 9px;
+  border-radius: 50%;
+  background: oklch(var(--p));
+  color: oklch(var(--pc));
+  opacity: 0;
+  transform: translate(10px, 10px);
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .post-card:hover .pc-mobile > a:first-child > div svg,
+  .post-card:hover .pc-desktop > a:last-child > div svg {
+    opacity: 1; transform: translate(0, 0);
+  }
+}
+/* 杂志首篇恢复箭头圆钮 */
+[data-posts="magazine"] .posts-first > .post-card:first-child .pc-mobile > a:first-child > div {
+  display: flex;
+}
+/* 标题下划线展开 */
+.post-card h2 a, .post-card h3 a {
+  background-image: linear-gradient(oklch(var(--p)), oklch(var(--p)));
+  background-size: 0% 2px;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  transition: background-size 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .post-card:hover h2 a, .post-card:hover h3 a { background-size: 100% 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .post-card .pc-mobile > a:first-child::after,
+  .post-card .pc-desktop > a:last-child::after { display: none; }
+}
