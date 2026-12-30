@@ -3799,3 +3799,9 @@ details.collapse {
   [data-navbar="rail"][data-rail-side="right"] .rail-item:hover { transform: translateX(-84px); }
   [data-navbar="rail"] .rail-item:hover .rail-lab, [data-navbar="rail"] .rail-item:active .rail-lab { opacity: 1 !important; transform: none; }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-nav, [data-navbar="rail"] .rail-menu, [data-navbar="rail"] .rail-tools { overflow: visible !important; }
+  [data-navbar="rail"] .rail-item { position: relative; }
+  [data-navbar="rail"] .rail-item:hover { width: calc(100% + 84px) !important; }
+}
