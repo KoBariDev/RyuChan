@@ -114,7 +114,6 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                                                             style={oneDark}
                                                             language={match[1]}
                                                             PreTag="div"
-                                                            showLineNumbers
                                                             customStyle={{ margin: 0, borderRadius: 0, fontSize: '0.875rem' }}
                                                             {...props}
                                                         >
