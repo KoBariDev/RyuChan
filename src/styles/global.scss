@@ -3587,3 +3587,9 @@ details.collapse {
     opacity: 1; transform: none; pointer-events: auto;
   }
 }
+
+#mini-player-container:has(#mini-player-card.opacity-100) #mini-fab {
+  opacity: 0 !important;
+  transform: scale(0.7);
+  pointer-events: none !important;
+}
