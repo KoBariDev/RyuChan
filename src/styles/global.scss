@@ -2979,3 +2979,13 @@ details.collapse {
   text-align: left;
   max-width: 78%;
 }
+
+/* 外观按钮：默认主题色无填充，打开面板才填充 */
+[data-layout-toggle] {
+  background: transparent !important;
+  color: oklch(var(--p)) !important;
+}
+[data-layout-toggle].layout-open {
+  background: oklch(var(--p)) !important;
+  color: oklch(var(--pc)) !important;
+}
