@@ -3881,3 +3881,9 @@ details.collapse {
     transform: translateX(0) scaleX(1);
   }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-item { transition: width .32s cubic-bezier(.34, 1.4, .64, 1), transform .32s cubic-bezier(.34, 1.4, .64, 1), background .2s ease; }
+  [data-navbar="rail"] .rail-item:hover, [data-navbar="rail"] .rail-item:active { transform: translateX(6px); }
+  [data-navbar="rail"][data-rail-side="right"] .rail-item:hover { transform: translateX(-6px); }
+}
