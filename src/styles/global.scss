@@ -3129,3 +3129,8 @@ details.collapse {
 .post-card .pc-desktop > a:last-child > div { display: none !important; }
 .post-card .pc-mobile > a:first-child::after,
 .post-card .pc-desktop > a:last-child::after { display: none !important; }
+
+/* 杂志首篇封面右侧间距（w-full 覆盖 inset） */
+[data-posts="magazine"] .posts-first > .post-card:first-child .pc-mobile > a:first-child {
+  width: auto !important;
+}
