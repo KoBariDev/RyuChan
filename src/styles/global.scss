@@ -3482,3 +3482,16 @@ details.collapse {
   box-shadow: 0 12px 30px rgba(20, 40, 80, 0.25);
 }
 #mini-fab-visualizer > div { background: oklch(var(--p)) !important; }
+
+/* 迷你播放器进度条 */
+.mini-progress {
+  height: 4px; border-radius: 999px; margin-top: 14px;
+  background: oklch(var(--bc) / 0.14);
+  cursor: pointer; overflow: hidden;
+}
+.mini-progress i {
+  display: block; height: 100%; width: 0;
+  border-radius: 999px;
+  background: oklch(var(--p));
+  transition: width 0.3s linear;
+}
