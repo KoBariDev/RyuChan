@@ -3614,3 +3614,7 @@ details.collapse {
   }
   [data-navbar="rail"] .rail-trio a span { display: none; }
 }
+
+@media (min-width: 1280px) {
+  [data-navbar="rail"] .rail-stats { order: 98; }
+}
