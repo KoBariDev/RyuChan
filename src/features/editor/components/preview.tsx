@@ -3,12 +3,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PublishForm } from '../types'
 import { Calendar, Bookmark, BookOpen, Folder, Tag, Info, X } from 'lucide-react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import remarkMath from 'remark-math'
-import rehypeKatex from 'rehype-katex'
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
-import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism'
+import { renderMarkdown } from '../markdown-renderer'
 
 // Import styles
 import 'katex/dist/katex.min.css'
@@ -22,6 +17,7 @@ type WritePreviewProps = {
 
 export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewProps) {
     const [mounted, setMounted] = useState(false)
+    const [html, setHtml] = useState('')
 
     useEffect(() => {
         setMounted(true)
@@ -34,6 +30,12 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
         .replace(/<\/(Info|Success|Warning|Error|Collapse)>/g, '\n')
     const wordCount = cleanMd.replace(/[#>*`\[\]()!|-]/g, '').replace(/\s/g, '').length
     const readTime = Math.max(1, Math.ceil(wordCount / 400)) + ' 分钟'
+
+    useEffect(() => {
+        let cancelled = false
+        renderMarkdown(cleanMd).then(({ html }) => { if (!cancelled) setHtml(html) }).catch(() => {})
+        return () => { cancelled = true }
+    }, [cleanMd])
 
     const toc = [...cleanMd.matchAll(/^#{1,3}\s+(.+)$/gm)].map(m => m[1].trim())
     const dateText = form.date ? new Date(form.date).toLocaleDateString('zh-CN', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : ''
@@ -97,43 +99,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                                     id="content"
                                     className="prose prose-sm md:prose-base prose-code:text-base max-w-none text-justify prose-headings:scroll-mt-20 prose-h1:text-2xl md:prose-h1:text-3xl prose-h2:text-xl md:prose-h2:text-2xl prose-h3:text-lg md:prose-h3:text-xl prose-img:rounded-2xl prose-img:mx-auto prose-img:cursor-pointer"
                                 >
-                                    <ReactMarkdown
-                                        remarkPlugins={[remarkGfm, remarkMath]}
-                                        rehypePlugins={[rehypeKatex]}
-                                        components={{
-                                            pre: ({children}: any) => <>{children}</>,
-                                            code({node, inline, className, children, ...props}: any) {
-                                                const match = /language-(\w+)/.exec(className || '')
-                                                const codeText = String(children).replace(/\n$/, '')
-                                                return !inline && match ? (
-                                                    <div className="ryuchan-code-block rounded-2xl overflow-hidden my-4 border border-base-content/10">
-                                                        <div className="flex items-center justify-between px-4 py-2 bg-base-200/60 text-xs uppercase tracking-wide opacity-80">
-                                                            <span>{match[1]}</span>
-                                                            <button type="button" className="btn btn-ghost btn-xs normal-case" onClick={() => navigator.clipboard?.writeText(codeText)}>复制</button>
-                                                        </div>
-                                                        <SyntaxHighlighter
-                                                            style={oneDark}
-                                                            language={{ astro: 'tsx', mdx: 'markdown', yaml: 'yaml', yml: 'yaml' }[match[1]] || match[1]}
-                                                            PreTag="div"
-                                                            customStyle={{ margin: 0, borderRadius: 0, fontSize: '0.875rem', background: '#07090f', padding: '1rem' }}
-                                                            {...props}
-                                                        >
-                                                            {codeText}
-                                                        </SyntaxHighlighter>
-                                                    </div>
-                                                ) : (
-                                                    <code className={className} {...props}>
-                                                        {children}
-                                                    </code>
-                                                )
-                                            },
-                                            img: (props: any) => (
-                                                <img {...props} className="rounded-xl shadow-lg mx-auto" loading="lazy" />
-                                            )
-                                        }}
-                                    >
-                                        {cleanMd}
-                                    </ReactMarkdown>
+                                    <div dangerouslySetInnerHTML={{ __html: html }} />
                                 </article>
                             </div>
 
