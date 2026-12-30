@@ -2964,3 +2964,18 @@ details.collapse {
 [data-posts="magazine"] .posts-first > .post-card:first-child .pc-mobile > a:first-child {
   aspect-ratio: auto;
 }
+
+/* 杂志首篇大图四边间距 + 文字左下 */
+[data-posts="magazine"] .posts-first > .post-card:first-child .pc-mobile {
+  padding: 10px;
+}
+[data-posts="magazine"] .posts-first > .post-card:first-child .pc-mobile > a:first-child {
+  inset: 10px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+[data-posts="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child {
+  padding: 72px 30px 28px;
+  text-align: left;
+  max-width: 78%;
+}
