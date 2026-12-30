@@ -242,7 +242,7 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
   <div class="rail-tools">
     <div class="rail-item rail-toolrow">
       <ThemeToggle className="btn btn-ghost btn-circle btn-sm text-primary" />
-      <span class="rail-lab">深色模式</span>
+      <span class="rail-lab" data-rail-theme-label>深色模式</span>
     </div>
     <div class="rail-item rail-toolrow">
       <LayoutSettings className="btn btn-ghost btn-circle btn-sm bg-primary text-primary-content hover:bg-primary" />
@@ -304,6 +304,16 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
         document.querySelectorAll(".dropdown-open").forEach((d) => d.classList.remove("dropdown-open"));
         if (!wasOpen) dd.classList.add("dropdown-open");
       });
+    });
+    const syncThemeLabel = () => {
+      const dark = document.documentElement.getAttribute("data-theme-type") === "dark";
+      document.querySelectorAll("[data-rail-theme-label]").forEach((el) => {
+        el.textContent = dark ? "浅色模式" : "深色模式";
+      });
+    };
+    syncThemeLabel();
+    new MutationObserver(syncThemeLabel).observe(document.documentElement, {
+      attributes: true, attributeFilter: ["data-theme-type"],
     });
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".dropdown")) {

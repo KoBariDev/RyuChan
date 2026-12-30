@@ -2575,3 +2575,17 @@ details.collapse {
 }
 .post-toc-d3 .post-toc-link { padding-left: 22px; font-size: 0.86rem; }
 .post-toc-d4 .post-toc-link { padding-left: 36px; font-size: 0.82rem; }
+
+/* 首页卡片平分宽度 + 统计可隐藏 */
+[data-navbar="rail"] .home-rail-widgets,
+[data-navbar="dock"] .home-rail-widgets {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+[data-show-stats="false"] .home-profile-stats { display: none; }
+/* 左栏天气紧凑不溢出 */
+.rail-weather { overflow: hidden; }
+.rail-weather .card-base { padding: 8px 10px; overflow: hidden; }
+.rail-weather .weather-temp { font-size: 1.7rem; }
+.rail-weather .weather-place { font-size: 13px; }
+.rail-weather .weather-locate span { display: none; }
+.rail-weather .weather-meta { font-size: 12px; white-space: nowrap; }

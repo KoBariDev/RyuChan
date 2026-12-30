@@ -50,6 +50,11 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
       <button type="button" data-banner-seg="background">背景</button>
       <button type="button" data-banner-seg="hidden">隐藏</button>
     </div>
+    <div class="layout-lab">首页统计</div>
+    <div class="layout-seg">
+      <button type="button" data-layout-key="showStats" data-layout-value="true">显示</button>
+      <button type="button" data-layout-key="showStats" data-layout-value="false">隐藏</button>
+    </div>
     <div class="layout-lab">主题色板</div>
     <div class="layout-themes">
       {themes.map((theme) => (
@@ -79,6 +84,7 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
         posts: ["list", "grid", "magazine"].includes(stored.posts) ? stored.posts : SITE_LAYOUT.posts,
         autohide: typeof stored.autohide === "boolean" ? stored.autohide : SITE_LAYOUT.autohide,
         railSide: ["left", "right"].includes(stored.railSide) ? stored.railSide : SITE_LAYOUT.railSide,
+        showStats: stored.showStats !== false,
       };
     }
     function apply(layout) {
@@ -87,6 +93,7 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
       el.setAttribute("data-posts", layout.posts);
       el.setAttribute("data-autohide", String(layout.autohide));
       el.setAttribute("data-rail-side", layout.railSide);
+      el.setAttribute("data-show-stats", String(layout.showStats));
       const pos = layout.navbar === "rail" ? layout.railSide : layout.navbar;
       document.querySelectorAll("[data-navpos]").forEach((btn) =>
         btn.classList.toggle("on", btn.getAttribute("data-navpos") === pos));
