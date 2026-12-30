@@ -54,7 +54,9 @@ export interface MenuItem {
 export interface PageConfig {
   title: string;
   subtitle: string;
-  typewriterTexts?: string[]; // 新增打字机文本配置  
+  typewriterTexts?: string[]; // 打字机本地句子（API 关闭/失败时用）
+  typewriterApi?: boolean; // 打字机走一言 API 短句，缺省 true
+  typewriterMaxLength?: number; // API 句子最长字数，缺省 16
 }
 
 export interface SocialIcon {

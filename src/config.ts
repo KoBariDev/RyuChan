@@ -60,6 +60,8 @@ export const BANNER_HEIGHT = config.site.banner?.height || "60vh";
 export const SITE_PAGES = config.site.pages || {};
 // 在现有导出后添加  
 export const TYPEWRITER_TEXTS = config.site.pages?.home?.typewriterTexts || [];
+export const TYPEWRITER_API = config.site.pages?.home?.typewriterApi ?? true;
+export const TYPEWRITER_MAX_LENGTH = config.site.pages?.home?.typewriterMaxLength ?? 16;
 
 // 博客配置
 export const BLOG_CONFIG = config.site.blog;
