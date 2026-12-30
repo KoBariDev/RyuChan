@@ -81,24 +81,6 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
       )
     }
 
-    <!-- Microsoft Clarity -->
-    <script type="text/javascript" is:inline>
-      const clarityInit = function (c, l, a, r, i, t, y) {
-        c[a] =
-          c[a] ||
-          function () {
-            (c[a].q = c[a].q || []).push(arguments);
-          };
-        t = l.createElement(r);
-        t.async = 1;
-        t.src = "https://www.clarity.ms/tag/" + i;
-        y = l.getElementsByTagName(r)[0];
-        y.parentNode.insertBefore(t, y);
-      })
-      const loadClarity = () => clarityInit(window, document, "clarity", "script", "skz108rus8");
-      if ("requestIdleCallback" in window) requestIdleCallback(loadClarity, { timeout: 4000 });
-      else setTimeout(loadClarity, 2000);
-    </script>
 
     <!-- 主题管理脚本 -->
     <script define:vars={{ SITE_THEME, BANNER_DEFAULT_MODE, SITE_LAYOUT }} is:inline>
