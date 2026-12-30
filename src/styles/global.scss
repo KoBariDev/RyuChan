@@ -3805,3 +3805,11 @@ details.collapse {
   [data-navbar="rail"] .rail-item { position: relative; }
   [data-navbar="rail"] .rail-item:hover { width: calc(100% + 84px) !important; }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-item:hover, [data-navbar="rail"] .rail-item:active {
+    background: oklch(var(--b1) / 0.92);
+    backdrop-filter: blur(16px);
+    border-color: oklch(var(--bc) / 0.12);
+  }
+}
