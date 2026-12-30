@@ -3821,3 +3821,18 @@ details.collapse {
   }
   [data-navbar="rail"][data-rail-side="right"] .rail-item:hover { border-radius: 999px 14px 14px 999px; }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-item:hover, [data-navbar="rail"] .rail-item:active {
+    background: transparent; backdrop-filter: none;
+  }
+  [data-navbar="rail"] .rail-item::after {
+    content: ""; position: absolute; top: 0; bottom: 0;
+    left: calc(100% + 10px); width: 74px;
+    background: var(--layout-glass); backdrop-filter: blur(16px);
+    border-radius: 0 999px 999px 0;
+    opacity: 0; transition: opacity .2s ease; pointer-events: none; z-index: -1;
+  }
+  [data-navbar="rail"][data-rail-side="right"] .rail-item::after { left: auto; right: calc(100% + 10px); border-radius: 999px 0 0 999px; }
+  [data-navbar="rail"] .rail-item:hover::after, [data-navbar="rail"] .rail-item:active::after { opacity: 1; }
+}
