@@ -275,12 +275,11 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
     if (!rail || rail.dataset.touchBound) return;
     rail.dataset.touchBound = "1";
     const isTouch = window.matchMedia("(hover: none)").matches;
-    if (!isTouch) return;
     const openRail = () => rail.classList.add("open");
     const closeRail = () => rail.classList.remove("open");
     document.querySelector(".rail-handle")?.addEventListener("click", openRail);
     document.querySelector(".rail-zone")?.addEventListener("click", openRail);
-    rail.addEventListener("click", (e) => {
+    if (isTouch) rail.addEventListener("click", (e) => {
       // 点菜单/按钮直接生效，不拦截成先展开；点空白处才展开
       if (!rail.classList.contains("open") && !e.target.closest("a, button, input")) {
         e.preventDefault();

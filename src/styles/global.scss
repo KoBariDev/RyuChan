@@ -2741,3 +2741,13 @@ details.collapse {
   left: auto; right: calc(var(--rail-w-open) + 26px);
 }
 .layout-panel .layout-config-link { margin: 0 0 4px; }
+
+/* 统计按钮深色可见；三按钮小、无填充 */
+.rail-stats-btn { color: oklch(var(--bc)); }
+.rail-trio a {
+  width: 36px; height: 36px;
+  background: transparent;
+}
+.rail-trio a:hover { background: transparent; }
+.rail-trio a.on { background: transparent; color: oklch(var(--p)); }
+.rail-trio-one { background: transparent; width: 36px; height: 36px; }
