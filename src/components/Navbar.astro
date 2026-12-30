@@ -247,6 +247,11 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
 <div class="rail-handle" aria-hidden="true"><span>›</span><i></i><i></i><i></i></div>
 
 <!-- 底部 Dock 布局（桌面 dock 模式 + 手机 rail/dock 模式） -->
+<div class="rail-stats-pop" data-rail-stats-pop hidden>
+  <div><b>{postCount}</b><span>文章</span></div>
+  <div><b data-rail-views>-</b><span>访问量</span></div>
+  <div><b data-rail-visitors>-</b><span>访客数</span></div>
+</div>
 <nav id="navbar-dock" class="dock-nav" aria-label="底部导航">
   <a href="/" class:list={["dock-item", currentPath === "/" && "on"]}>
     <Icon name="lucide:home" class="w-6 h-6" />
