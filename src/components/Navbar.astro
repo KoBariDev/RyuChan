@@ -105,11 +105,6 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
               
         <!-- 右侧工具栏 -->      
         <div class="flex items-center space-x-2">      
-          <a href="/config" class="btn btn-ghost btn-circle hover:bg-white/10 text-primary" aria-label="Config">
-            <Icon name="material-symbols:settings-outline" class="w-5 h-5" />
-          </a>
-          <ThemeSelector />
-          <BannerSettings />
           <LayoutSettings />
           <!-- 主题切换 -->      
           <ThemeToggle className="btn btn-ghost btn-circle hover:bg-white/10 text-primary" />      
@@ -246,18 +241,13 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
   </div>
   <div class="rail-sp"></div>
   <div class="rail-tools">
-    <a href="/config" class="rail-item" aria-label="Config">
-      <Icon name="material-symbols:settings-outline" class="w-5 h-5 flex-none" />
-      <span class="rail-lab">配置</span>
-    </a>
     <div class="rail-item rail-toolrow">
       <ThemeToggle className="btn btn-ghost btn-circle btn-sm text-primary" />
       <span class="rail-lab">深色模式</span>
-      <span class="rail-lab rail-tool-extra"><ThemeSelector /><BannerSettings /></span>
     </div>
     <div class="rail-item rail-toolrow">
       <LayoutSettings className="btn btn-ghost btn-circle btn-sm bg-primary text-primary-content hover:bg-primary" />
-      <span class="rail-lab">布局</span>
+      <span class="rail-lab">外观</span>
     </div>
   </div>
 </nav>
@@ -280,12 +270,8 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
     <span>主题</span>
   </div>
   <div class="dock-item dock-tool">
-    <ThemeSelector />
-    <span>色板</span>
-  </div>
-  <div class="dock-item dock-tool">
     <LayoutSettings className="btn btn-ghost btn-circle btn-sm bg-primary text-primary-content hover:bg-primary" />
-    <span>布局</span>
+    <span>外观</span>
   </div>
 </nav>
 

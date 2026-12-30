@@ -2292,3 +2292,73 @@ details.collapse {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+/* --- 外观面板：色板 + 站点配置 --- */
+.layout-themes {
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px;
+}
+.layout-themes button {
+  border: none; background: transparent; padding: 2px; cursor: pointer;
+  border-radius: 50%; display: flex;
+}
+.layout-themes button span {
+  width: 20px; height: 20px; border-radius: 50%; display: block;
+  border: 1px solid oklch(var(--bc) / 0.2);
+}
+.layout-themes button.on { outline: 2px solid oklch(var(--p)); outline-offset: 1px; }
+.layout-config-link {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 12px; padding: 8px 10px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  color: inherit; background: oklch(var(--bc) / 0.06);
+}
+.layout-config-link:hover { color: oklch(var(--p)); }
+
+/* --- 工具按钮无动画，只变主题色 --- */
+.dock-tool, .dock-tool:hover { transition: none; transform: none; }
+[data-layout-toggle], [data-theme-toggle] { transition: none !important; }
+[data-layout-toggle]:hover, [data-theme-toggle]:hover { transform: none !important; }
+[data-layout-toggle].layout-open { color: oklch(var(--p)) !important; }
+
+/* --- 悬浮目录重做：圆点线 + 展开卡片 --- */
+@media (min-width: 768px) {
+  .floating-toc {
+    padding: 14px 10px;
+    border-radius: 99px;
+  }
+  .floating-toc-title { display: none; }
+  .floating-toc ul { position: relative; }
+  .floating-toc ul::before {
+    content: ""; position: absolute; left: 50%; top: 8px; bottom: 8px;
+    width: 2px; transform: translateX(-50%);
+    background: oklch(var(--bc) / 0.12); border-radius: 99px;
+  }
+  .floating-toc-link {
+    position: relative; justify-content: center;
+    padding: 6px 4px; border-radius: 12px;
+  }
+  .floating-toc-link i {
+    width: 8px; height: 8px; position: relative; z-index: 1;
+    background: oklch(var(--b1));
+    border: 2px solid oklch(var(--bc) / 0.35);
+  }
+  .floating-toc-link.active i {
+    width: 10px; height: 10px;
+    background: oklch(var(--p)); border-color: oklch(var(--p));
+    box-shadow: 0 0 0 4px oklch(var(--p) / 0.18);
+  }
+  .floating-toc:hover {
+    border-radius: 20px; padding: 14px 12px; width: 228px;
+  }
+  .floating-toc:hover .floating-toc-title {
+    display: block; writing-mode: horizontal-tb;
+    font-size: 12px; font-weight: 700; letter-spacing: 1px;
+    margin: 0 0 8px 4px; text-align: left;
+  }
+  .floating-toc:hover ul::before { display: none; }
+  .floating-toc:hover .floating-toc-link {
+    justify-content: flex-start; padding: 7px 10px;
+  }
+  .floating-toc:hover .floating-toc-link:hover { background: oklch(var(--p) / 0.08); }
+  .floating-toc:hover .floating-toc-link.active { background: oklch(var(--p) / 0.12); }
+}
