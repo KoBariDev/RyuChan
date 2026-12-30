@@ -4,7 +4,7 @@ import ThemeToggle from "./widgets/ThemeToggle.astro";
 import MobileSettings from "./widgets/MobileSettings.astro";
 import LayoutSettings from "./widgets/LayoutSettings.astro";
 import WeatherBar from "./sidebar/WeatherBar.astro";
-import { USER_NAME, USER_DESCRIPTION, WEATHER_CONFIG, USER_SIDEBAR_SOCIAL_ICONS } from "../config";
+import { USER_NAME, USER_DESCRIPTION, WEATHER_CONFIG, USER_SIDEBAR_SOCIAL_ICONS, umamiConfig } from "../config";
 import { getAllPosts } from "@/lib/blogUtils";
 import { SITE_TITLE, SITE_MENU, USER_AVATAR, SITE_TITLE_IMAGE, SITE_TITLE_TYPE } from "../config";      
       
@@ -226,7 +226,7 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
       </a>
     </div>
   </div>
-  {SITE_LAYOUT.stats && (
+  {umamiConfig.enable && (
     <button type="button" class="rail-stats-btn" data-rail-stats title="站点统计" aria-label="站点统计">
       <Icon name="lucide:chart-column" class="w-5 h-5" />
       <span class="rail-lab">统计</span>
