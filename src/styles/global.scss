@@ -3431,3 +3431,10 @@ details.collapse {
     height: 72px !important;
   }
 }
+
+@media (hover: hover) {
+  html .post-card:hover h2, html .post-card:hover h3,
+  html .post-card:hover h2 a, html .post-card:hover h3 a {
+    color: oklch(var(--p)) !important;
+  }
+}
