@@ -2711,3 +2711,32 @@ details.collapse {
   background: oklch(var(--bc) / 0.05);
 }
 .rail-nav:hover .rail-trio-one, .rail-nav.open .rail-trio-one { display: none; }
+
+/* 侧边栏统计图标占位 + 弹出卡 */
+.rail-stats-btn {
+  display: flex; align-items: center; gap: 12px;
+  margin: 6px 2px 0; padding: 9px 12px;
+  border: none; border-radius: 16px; cursor: pointer;
+  background: transparent; color: inherit; font-size: 15px;
+  text-align: left;
+}
+.rail-stats-btn:hover { background: oklch(var(--p) / 0.12); color: oklch(var(--p)); }
+.rail-stats-pop {
+  position: fixed; left: calc(var(--rail-w-open) + 26px); top: 50%;
+  transform: translateY(-50%);
+  z-index: 60; display: flex; gap: 22px;
+  padding: 16px 20px; border-radius: 20px;
+  background: oklch(var(--b1) / 0.88); backdrop-filter: blur(16px);
+  border: 1px solid oklch(var(--bc) / 0.1);
+  box-shadow: 0 16px 40px rgba(30, 60, 110, 0.18);
+  text-align: center;
+}
+.rail-stats-pop[hidden] { display: none; }
+.rail-stats-pop b {
+  display: block; font-size: 1.3rem; font-weight: 800;
+  color: oklch(var(--p)); font-variant-numeric: tabular-nums;
+}
+.rail-stats-pop span { font-size: 12px; color: oklch(var(--bc) / 0.55); }
+[data-rail-side="right"] .rail-stats-pop {
+  left: auto; right: calc(var(--rail-w-open) + 26px);
+}

@@ -226,6 +226,12 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
       </a>
     </div>
   </div>
+  {SITE_LAYOUT.stats && (
+    <button type="button" class="rail-stats-btn" data-rail-stats title="站点统计" aria-label="站点统计">
+      <Icon name="lucide:chart-column" class="w-5 h-5" />
+      <span class="rail-lab">统计</span>
+    </button>
+  )}
   <div class="rail-sp"></div>
   <div class="rail-tools">
     <div class="rail-item rail-toolrow">
@@ -293,6 +299,24 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
         document.querySelectorAll(".dropdown-open").forEach((d) => d.classList.remove("dropdown-open"));
         if (!wasOpen) dd.classList.add("dropdown-open");
       });
+    });
+    document.querySelector("[data-rail-stats]")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const pop = document.querySelector("[data-rail-stats-pop]");
+      if (!pop) return;
+      const willOpen = pop.hasAttribute("hidden");
+      if (willOpen) {
+        const v = document.getElementById("site-views")?.textContent;
+        const u = document.getElementById("site-visitors")?.textContent;
+        if (v) pop.querySelector("[data-rail-views]").textContent = v;
+        if (u) pop.querySelector("[data-rail-visitors]").textContent = u;
+        pop.removeAttribute("hidden");
+      } else pop.setAttribute("hidden", "");
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("[data-rail-stats-pop], [data-rail-stats]")) {
+        document.querySelector("[data-rail-stats-pop]")?.setAttribute("hidden", "");
+      }
     });
     const syncThemeLabel = () => {
       const dark = document.documentElement.getAttribute("data-theme-type") === "dark";

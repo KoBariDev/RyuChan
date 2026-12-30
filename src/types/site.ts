@@ -110,6 +110,8 @@ export interface SiteConfig {
     autohide?: boolean;
     /** 侧边栏位置：left 左 / right 右，缺省 left */
     railSide?: 'left' | 'right';
+    /** 侧边栏统计按钮开关，缺省 true */
+    stats?: boolean;
   };
   blog: BlogConfig;
   menu: MenuItem[];

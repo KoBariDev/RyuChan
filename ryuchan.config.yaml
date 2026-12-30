@@ -29,6 +29,7 @@ site:
     posts: magazine     # magazine 杂志流 / grid 双列网格 / list 横向列表
     autohide: false     # 侧边栏一直显示
     railSide: left      # 侧边栏位置：left 左 / right 右
+    stats: true         # 侧边栏统计按钮：true 显示 / false 隐藏
   menu:
   - id: write
     text: 写作
