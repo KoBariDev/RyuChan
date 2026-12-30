@@ -220,7 +220,7 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
   <div class="rail-tools">
     <div class="rail-item rail-toolrow">
       <ThemeToggle className="btn btn-ghost btn-circle btn-sm text-primary" />
-      <span class="rail-lab" data-rail-theme-label>深色模式</span>
+      <span class="rail-lab" data-rail-theme-label>深色</span>
     </div>
     <div class="rail-item rail-toolrow">
       <LayoutSettings className="btn btn-ghost btn-circle btn-sm text-primary" />
@@ -331,7 +331,7 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
     const syncThemeLabel = () => {
       const dark = document.documentElement.getAttribute("data-theme-type") === "dark";
       document.querySelectorAll("[data-rail-theme-label]").forEach((el) => {
-        el.textContent = dark ? "浅色模式" : "深色模式";
+        el.textContent = dark ? "浅色" : "深色";
       });
     };
     syncThemeLabel();
