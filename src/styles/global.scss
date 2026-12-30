@@ -2904,11 +2904,6 @@ details.collapse {
 [data-posts="list"] .posts-list > .post-card:nth-child(even) .pc-desktop > div:first-child { order: 2; }
 [data-posts="list"] .posts-list > .post-card:nth-child(even) .pc-desktop > a:last-child { order: 1; }
 
-/* 列表卡片交错偏移 */
-@media (min-width: 1024px) {
-  [data-posts="list"] .posts-list > .post-card:nth-child(odd) { margin-right: 56px; }
-  [data-posts="list"] .posts-list > .post-card:nth-child(even) { margin-left: 56px; }
-}
 
 /* 列表封面斜切（参考 cosine 博客） */
 [data-posts="list"] .post-card .pc-desktop { padding: 0; gap: 0; }
