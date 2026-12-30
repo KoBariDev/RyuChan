@@ -145,6 +145,7 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
 
     let currentTextIndex = 0;
     let apiText = null;
+    let nextApiText = null;
     let apiPending = null;
     // 一言 API：诗词(i)/文学(d)短句，限长；失败回退本地句子
     const fetchApiText = () => {
@@ -156,7 +157,7 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
         .then((d) => {
           const t = (d.hitokoto || "").trim();
           if (t && t.length <= TYPEWRITER_MAX_LENGTH) {
-            apiText = t;
+            nextApiText = t;
           }
         })
         .catch(() => {})
@@ -182,7 +183,8 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
         if (currentCharIndex === 0) {
           isDeleting = false;
           currentTextIndex = (currentTextIndex + 1) % TYPEWRITER_TEXTS.length;
-          apiText = null;
+          apiText = nextApiText;
+          nextApiText = null;
           fetchApiText();
           setTimeout(typewriterTick, 300);
           return;
