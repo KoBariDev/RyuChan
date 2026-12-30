@@ -3438,3 +3438,11 @@ details.collapse {
     color: oklch(var(--p)) !important;
   }
 }
+
+/* 移动端导航：顶部原版，不用底部 Dock */
+@media (max-width: 767px) {
+  html .dock-nav { display: none !important; }
+  html #navbar-mobile { display: block !important; }
+  html .site-content { padding-bottom: 0 !important; }
+  html #mini-player-container { bottom: 24px !important; }
+}
