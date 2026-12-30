@@ -283,6 +283,21 @@ banner:
 - 代码块主题使用 [Shiki](https://shiki.style/themes) 提供的样式
 - `default` / `defaultMode` 仅对首次访问（未手动切换过）的访客生效，访客手动切换后以其选择为准；也可在 `/config` 可视化编辑
 
+### 布局设置 (layout)
+
+```yaml
+site:
+  layout:
+    navbar: rail      # rail 侧边栏 / top 顶部胶囊 / dock 底部 Dock
+    posts: magazine   # magazine 杂志流 / grid 双列网格 / list 横向列表
+    railSide: left    # 侧边栏位置：left 左 / right 右
+```
+
+- 仅首次访问生效，访客可在导航栏「外观」面板切换导航位置（上/下/左/右）、文章卡片、Banner 模式与主题色板（面板默认关闭），选择存浏览器本地；站点配置入口也在面板顶部
+- 侧边栏桌面端（≥1280px）一直展开，小屏收起只露图标、hover/点空白展开；标签/分类/归档为一行圆形图标，统计为图标按钮（跟随 `umami.enable` 全局开关）
+- 侧边栏/Dock 模式下首页顶部为头像卡 + 时间天气卡，文章封面与目录移到右侧卡片；顶部模式恢复原侧边栏卡片与悬浮目录
+- 手机端侧边栏/Dock 模式变底部 Dock；也可在 `/config` 改默认导航与文章布局
+
 ### TMDB 配置 (追番功能)
 
 ```

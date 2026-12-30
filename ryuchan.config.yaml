@@ -10,7 +10,8 @@ site:
   theme:
     light: cmyk
     dark: night
-    code: snazzy-light
+    code: snazzy-light      # 代码块浅色主题（Shiki）
+    codeDark: tokyo-night   # 代码块深色主题（Shiki），跟随站点明暗自动切换
     # 首次访问默认模式：light / dark / system（跟随系统）；访客手动切换后以其选择为准
     default: system
   date_format: ddd MMM DD YYYY
@@ -20,9 +21,15 @@ site:
     enableRandom: true
     randomUrl: https://t.alcy.cc/ycy
     randomCount: 5
-    height: 70vh
+    height: 52vh
     images:
     - https://tc.alcy.cc/q/20250908/b2d656670551cb9ea6eda7b46b6c8ec0.webp
+  layout:
+    # 首次访问默认布局；访客在导航栏「布局」面板切换后以其选择为准
+    navbar: rail        # rail 左侧栏（hover 展开）/ top 顶部胶囊 / dock 底部 Dock
+    posts: magazine-list  # magazine 杂志网格 / magazine-list 杂志列表 / grid 网格 / list 列表
+    autohide: false     # 侧边栏一直显示
+    railSide: left      # 侧边栏位置：left 左 / right 右
   menu:
   - id: write
     text: 写作
@@ -64,6 +71,8 @@ site:
     home:
       title: RyuChan's Blog
       subtitle: 欲买桂花同载酒，终不似，少年游！
+      typewriterApi: true   # 打字机句子走一言 API（诗词/文学短句）；false 用下面本地句子，API 失败也自动回退
+      typewriterMaxLength: 16  # API 句子最长字数
       typewriterTexts:
       - 🌸 欲买桂花同载酒，终不似，少年游！
       - 🌸 花有重开日，人无再少年！
