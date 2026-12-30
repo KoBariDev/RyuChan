@@ -2786,3 +2786,7 @@ details.collapse {
   background: oklch(var(--p) / 0.14);
   border-radius: 16px;
 }
+
+/* 首页两卡与文章间距收紧 */
+[data-navbar="rail"] .home-rail-widgets,
+[data-navbar="dock"] .home-rail-widgets { margin-bottom: 0; }
