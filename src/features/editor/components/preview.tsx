@@ -101,6 +101,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                                         remarkPlugins={[remarkGfm, remarkMath]}
                                         rehypePlugins={[rehypeKatex]}
                                         components={{
+                                            pre: ({children}: any) => <>{children}</>,
                                             code({node, inline, className, children, ...props}: any) {
                                                 const match = /language-(\w+)/.exec(className || '')
                                                 const codeText = String(children).replace(/\n$/, '')
@@ -114,7 +115,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                                                             style={oneDark}
                                                             language={match[1]}
                                                             PreTag="div"
-                                                            customStyle={{ margin: 0, borderRadius: 0, fontSize: '0.875rem' }}
+                                                            customStyle={{ margin: 0, borderRadius: 0, fontSize: '0.875rem', background: '#07090f', padding: '1rem' }}
                                                             {...props}
                                                         >
                                                             {codeText}
