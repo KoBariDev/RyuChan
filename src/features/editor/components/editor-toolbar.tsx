@@ -165,16 +165,14 @@ export function EditorToolbar({ editor, mode, onModeChange, extra }: EditorToolb
 			{/* Buttons scroll horizontally if space runs out (e.g. table tools
 			    appear) so the mode switch never wraps to a second row */}
 			<div className='scrollbar-none flex min-w-0 flex-1 flex-nowrap items-center overflow-x-auto'>
-				{mode === 'rich' &&
-					groups.map((group, i) => (
-						<Fragment key={i}>
-							{i > 0 && <div className='mx-1 h-5 w-px shrink-0 bg-black/10' />}
-							{group.map(item => (
-								<ToolbarButton key={item.key} item={item} />
-							))}
-						</Fragment>
-					))}
-				{mode === 'source' && <span className='text-base-content/60 truncate text-xs'>Markdown 源码，直接修改后切回实时即可</span>}
+				{groups.map((group, i) => (
+					<Fragment key={i}>
+						{i > 0 && <div className='mx-1 h-5 w-px shrink-0 bg-black/10' />}
+						{group.map(item => (
+							<ToolbarButton key={item.key} item={mode === 'source' ? { ...item, disabled: true, active: false } : item} />
+						))}
+					</Fragment>
+				))}
 			</div>
 			{extra}
 			<div

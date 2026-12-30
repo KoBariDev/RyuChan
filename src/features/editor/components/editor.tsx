@@ -483,7 +483,7 @@ export function WriteEditor() {
 						autoCapitalize='off'
 						autoCorrect='off'
 						spellCheck={false}
-						className='text-primary scrollbar-none h-full w-full resize-none overflow-y-auto rounded-xl bg-transparent p-4 font-mono text-sm leading-6 outline-none'
+						className='scrollbar-none h-full w-full resize-none overflow-y-auto rounded-xl bg-transparent font-mono text-sm leading-6 outline-none'
 						style={{ caretColor: 'var(--color-brand)' }}
 					/>
 				)}
