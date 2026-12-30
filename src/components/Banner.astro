@@ -379,13 +379,7 @@ const initialRandomImage = `${RANDOM_API_URL}?t=${Date.now()}`;
       attributeFilter: ["data-banner-mode"]
     });
 
-    // 页面卸载时清理
-    document.addEventListener("astro:before-swap", () => {
-      stopCarousel();
-      observer.disconnect();
-      modeObserver.disconnect();
-      if (preloadTimer) clearTimeout(preloadTimer);
-    }, { once: true });
+    // Banner persist：切页不清理，轮播不打断
   });
 </script>
 
