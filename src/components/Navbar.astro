@@ -45,7 +45,7 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
 ---      
       
 <!-- 桌面端透明导航栏 -->      
-<nav class="fixed top-0 left-0 right-0 z-50 hidden md:block transition-opacity duration-300 ease-out opacity-100 pointer-events-auto" id="navbar-desktop" style="will-change: opacity; transform: translateZ(0); backface-visibility: hidden;">      
+<nav class="fixed top-0 left-0 right-0 z-50 hidden md:block transition-opacity duration-300 ease-out opacity-100 pointer-events-auto" id="navbar-desktop" transition:persist="navbar-desktop" style="will-change: opacity; transform: translateZ(0); backface-visibility: hidden;">      
   <div class="max-w-blog mx-auto px-4">      
     <!-- 透明背景，添加毛玻璃效果 -->      
     <div id="navbar-bg" class="bg-base-100/80 backdrop-blur-xl border border-white/20 px-6 py-0 rounded-full shadow-2xl transition-colors duration-300">
@@ -117,7 +117,7 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
 </nav>      
       
 <!-- 移动端顶部悬浮导航栏 -->
-<nav id="navbar-mobile" class="fixed top-0 left-0 right-0 z-50 md:hidden transition-all duration-300 ease-out" style="will-change: transform, opacity; transform: translateZ(0); backface-visibility: hidden;">
+<nav id="navbar-mobile" transition:persist="navbar-mobile" class="fixed top-0 left-0 right-0 z-50 md:hidden transition-all duration-300 ease-out" style="will-change: transform, opacity; transform: translateZ(0); backface-visibility: hidden;">
   <div class="max-w-blog mx-auto px-2 pt-2">
     <div class="flex items-center justify-between px-4 py-3 bg-base-100/80 backdrop-blur-xl rounded-full shadow-2xl border border-white/20 w-full">
       <!-- 移动端头像 - 点击跳到首页 -->
@@ -186,7 +186,7 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
       
 <!-- 左侧栏布局：竖列，hover 展开；autohide 时藏到左边缘，感应带+把手提示 -->
 <div class="rail-zone" aria-hidden="true"></div>
-<nav id="navbar-rail" class="rail-nav" aria-label="左侧导航">
+<nav id="navbar-rail" transition:persist="navbar-rail" class="rail-nav" aria-label="左侧导航">
   <a href="/" class="rail-me" aria-label="首页">
     <img src={USER_AVATAR} alt={USER_NAME} class="rail-ava" />
     <span class="rail-lab"><b>{USER_NAME}</b><small>{USER_DESCRIPTION}</small></span>
@@ -256,7 +256,7 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
   <div><b data-rail-views>-</b><span>访问量</span></div>
   <div><b data-rail-visitors>-</b><span>访客数</span></div>
 </div>
-<nav id="navbar-dock" class="dock-nav" aria-label="底部导航">
+<nav id="navbar-dock" transition:persist="navbar-dock" class="dock-nav" aria-label="底部导航">
   <a href="/" class:list={["dock-item", currentPath === "/" && "on"]}>
     <Icon name="lucide:home" class="w-6 h-6" />
     <span>首页</span>
