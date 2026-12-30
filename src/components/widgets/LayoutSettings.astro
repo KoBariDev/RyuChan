@@ -30,16 +30,12 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
   </button>
   <div class="layout-panel" data-layout-panel hidden>
     <h5>外观</h5>
-    <div class="layout-lab">导航栏</div>
+    <div class="layout-lab">导航位置</div>
     <div class="layout-seg">
-      <button type="button" data-layout-key="navbar" data-layout-value="rail">左侧栏</button>
-      <button type="button" data-layout-key="navbar" data-layout-value="top">顶部</button>
-      <button type="button" data-layout-key="navbar" data-layout-value="dock">Dock</button>
-    </div>
-    <div class="layout-lab">侧边栏位置</div>
-    <div class="layout-seg">
-      <button type="button" data-layout-key="railSide" data-layout-value="left">左侧</button>
-      <button type="button" data-layout-key="railSide" data-layout-value="right">右侧</button>
+      <button type="button" data-navpos="top">上</button>
+      <button type="button" data-navpos="dock">下</button>
+      <button type="button" data-navpos="left">左</button>
+      <button type="button" data-navpos="right">右</button>
     </div>
     <div class="layout-lab">文章卡片</div>
     <div class="layout-seg">
@@ -90,6 +86,9 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
       el.setAttribute("data-posts", layout.posts);
       el.setAttribute("data-autohide", String(layout.autohide));
       el.setAttribute("data-rail-side", layout.railSide);
+      const pos = layout.navbar === "rail" ? layout.railSide : layout.navbar;
+      document.querySelectorAll("[data-navpos]").forEach((btn) =>
+        btn.classList.toggle("on", btn.getAttribute("data-navpos") === pos));
       document.querySelectorAll("[data-layout-key]").forEach((btn) => {
         const key = btn.getAttribute("data-layout-key");
         btn.classList.toggle("on", btn.getAttribute("data-layout-value") === String(layout[key]));
@@ -120,6 +119,17 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
             panel.removeAttribute("hidden");
             btn.classList.add("layout-open");
           }
+        });
+      });
+      document.querySelectorAll("[data-navpos]").forEach((btn) => {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = "1";
+        btn.addEventListener("click", () => {
+          const layout = currentLayout();
+          const pos = btn.getAttribute("data-navpos");
+          if (pos === "left" || pos === "right") { layout.navbar = "rail"; layout.railSide = pos; }
+          else layout.navbar = pos;
+          save(layout);
         });
       });
       document.querySelectorAll("[data-layout-key]").forEach((btn) => {
