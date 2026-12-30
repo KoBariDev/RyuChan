@@ -2743,7 +2743,6 @@ details.collapse {
 .layout-panel .layout-config-link { margin: 0 0 4px; }
 
 /* 统计按钮深色可见；三按钮小、无填充 */
-.rail-stats-btn { color: oklch(var(--bc)); }
 .rail-trio a {
   width: 36px; height: 36px;
   background: transparent;
@@ -2778,3 +2777,5 @@ details.collapse {
 [data-navbar="dock"] .home-clock-time { font-size: 2.1rem; }
 
 .rail-stats-btn { border: none; background: transparent; cursor: pointer; font: inherit; text-align: left; }
+.rail-stats-btn:focus { outline: none; }
+.rail-stats-btn:focus-visible { outline: 2px solid oklch(var(--p) / 0.5); outline-offset: -2px; }
