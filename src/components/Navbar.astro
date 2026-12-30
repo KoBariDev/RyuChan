@@ -6,7 +6,7 @@ import BannerSettings from "./widgets/BannerSettings.astro";
 import MobileSettings from "./widgets/MobileSettings.astro";
 import LayoutSettings from "./widgets/LayoutSettings.astro";
 import WeatherBar from "./sidebar/WeatherBar.astro";
-import { USER_NAME, USER_DESCRIPTION, WEATHER_CONFIG } from "../config";
+import { USER_NAME, USER_DESCRIPTION, WEATHER_CONFIG, USER_SIDEBAR_SOCIAL_ICONS } from "../config";
 import { getAllPosts } from "@/lib/blogUtils";
 import { SITE_TITLE, SITE_MENU, USER_AVATAR, SITE_TITLE_IMAGE, SITE_TITLE_TYPE } from "../config";      
       
@@ -34,6 +34,15 @@ type MenuItem = {
 // Ensure the menu is properly typed      
 const typedMenu = SITE_MENU as MenuItem[];
 const postCount = (await getAllPosts()).length;
+const socialHref = (icon: any) => {
+  let href = icon.href;
+  const isMail = icon.svg.includes("mail") || (icon.svg.includes("at-line") && !icon.svg.includes("wechat"));
+  const isQQ = icon.svg.includes("qq") && /^\d+$/.test(href);
+  if (isMail && !href.startsWith("mailto:")) href = `mailto:${href}`;
+  else if (isQQ) href = `tencent://message/?uin=${href}&Site=&Menu=yes`;
+  else if (!isMail && !isQQ && href && !href.startsWith("http")) href = `https://${href}`;
+  return href;
+};
 const isActivePath = (href: string) => currentPath === href || (href !== "/" && currentPath.startsWith(href));      
 ---      
       
@@ -181,7 +190,7 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
 <!-- 左侧栏布局：竖列，hover 展开；autohide 时藏到左边缘，感应带+把手提示 -->
 <div class="rail-zone" aria-hidden="true"></div>
 <nav id="navbar-rail" class="rail-nav" aria-label="左侧导航">
-  <a href="/about" class="rail-me">
+  <a href="/" class="rail-me" aria-label="首页">
     <img src={USER_AVATAR} alt={USER_NAME} class="rail-ava" />
     <span class="rail-lab"><b>{USER_NAME}</b><small>{USER_DESCRIPTION}</small></span>
   </a>
@@ -189,6 +198,13 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
     <span><b>{postCount}</b>文章</span>
     <span><b id="rail-site-views">-</b>访问量</span>
     <span><b id="rail-site-visitors">-</b>访客数</span>
+  </div>
+  <div class="rail-social rail-lab">
+    {USER_SIDEBAR_SOCIAL_ICONS.map((icon) => (
+      <a href={socialHref(icon)} target="_blank" rel="noopener noreferrer" aria-label={icon.ariaLabel} title={icon.title}>
+        <Icon name={icon.svg} class="w-5 h-5" />
+      </a>
+    ))}
   </div>
   {WEATHER_CONFIG.enable && (
     <div class="rail-weather rail-lab"><WeatherBar /></div>
@@ -199,6 +215,10 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
     <kbd class="rail-lab">/</kbd>
   </form>
   <div class="rail-menu">
+    <a href="/" class:list={["rail-item", currentPath === "/" && "on"]}>
+      <Icon name="lucide:home" class="w-5 h-5 flex-none" />
+      <span class="rail-lab">首页</span>
+    </a>
     {typedMenu.map((item) => (
       <>
         <a href={item.href} target={item.target || "_self"} class:list={["rail-item", isActivePath(item.href) && "on"]}>
@@ -245,6 +265,10 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
 
 <!-- 底部 Dock 布局（桌面 dock 模式 + 手机 rail/dock 模式） -->
 <nav id="navbar-dock" class="dock-nav" aria-label="底部导航">
+  <a href="/" class:list={["dock-item", currentPath === "/" && "on"]}>
+    <Icon name="lucide:home" class="w-6 h-6" />
+    <span>首页</span>
+  </a>
   {typedMenu.map((item) => (
     <a href={item.href} target={item.target || "_self"} class:list={["dock-item", isActivePath(item.href) && "on"]}>
       <Icon name={item.svg} class="w-6 h-6" />

@@ -124,6 +124,9 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
         });
       });
     });
+    document.addEventListener("astro:before-swap", () => {
+      document.querySelectorAll("[data-layout-panel]").forEach((p) => p.setAttribute("hidden", ""));
+    });
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".layout-settings, [data-layout-panel]")) {
         document.querySelectorAll("[data-layout-panel]").forEach((p) => p.setAttribute("hidden", ""));
