@@ -3750,3 +3750,9 @@ details.collapse {
   [data-navbar="rail"] .site-content { padding-left: calc(var(--rail-w, 68px) + 16px); }
   [data-navbar="rail"][data-rail-side="right"] .site-content { padding-left: 0; padding-right: calc(var(--rail-w, 68px) + 16px); }
 }
+
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-menu { margin: 0; padding: 0; align-items: stretch; }
+  [data-navbar="rail"] .rail-item > svg { margin: 0 auto; }
+  [data-navbar="rail"] .rail-item:hover > svg, [data-navbar="rail"] .rail-item:active > svg { margin: 0; }
+}
