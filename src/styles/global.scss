@@ -2665,3 +2665,16 @@ details.collapse {
   transition: opacity .2s ease .05s;
 }
 .rail-menu { flex: none; }
+
+/* 侧边栏上下居中、完整显示（覆盖自动隐藏遗留 transform） */
+[data-navbar="rail"] .rail-nav {
+  top: 50% !important;
+  bottom: auto !important;
+  transform: translateY(-50%) !important;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+[data-navbar="rail"] .rail-nav::-webkit-scrollbar { display: none; }
+.home-side-widgets .weather-locate span { display: none; }
+.home-side-widgets .weather-meta { white-space: nowrap; font-size: 12px; }
