@@ -202,6 +202,7 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
   {WEATHER_CONFIG.enable && (
     <div class="rail-weather rail-lab"><WeatherBar /></div>
   )}
+  <div class="rail-brand" aria-hidden="true">{SITE_TITLE}</div>
   <form action="/blog/search" method="get" class="rail-search">
     <Icon name="lucide:search" class="w-5 h-5 flex-none" />
     <input type="text" name="q" placeholder="搜索文章…" aria-label="搜索" class="rail-lab" />

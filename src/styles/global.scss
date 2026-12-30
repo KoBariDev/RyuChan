@@ -2362,3 +2362,24 @@ details.collapse {
   .floating-toc:hover .floating-toc-link:hover { background: oklch(var(--p) / 0.08); }
   .floating-toc:hover .floating-toc-link.active { background: oklch(var(--p) / 0.12); }
 }
+
+/* --- 左栏收起不留空白：统计/社交/天气整块隐藏，竖排站名补位 --- */
+.rail-stats, .rail-social, .rail-weather { display: none; }
+.rail-nav:hover .rail-stats, .rail-nav.open .rail-stats { display: flex; }
+.rail-nav:hover .rail-social, .rail-nav.open .rail-social { display: flex; }
+.rail-nav:hover .rail-weather, .rail-nav.open .rail-weather { display: block; }
+.rail-brand {
+  writing-mode: vertical-rl;
+  letter-spacing: 4px;
+  font-size: 13px; font-weight: 700;
+  color: oklch(var(--p));
+  margin: 10px auto 14px;
+  opacity: 0.85;
+}
+.rail-nav:hover .rail-brand, .rail-nav.open .rail-brand { display: none; }
+/* 自动隐藏已移除：左栏一直显示，把手/感应带不再出现 */
+.rail-zone, .rail-handle { display: none !important; }
+[data-navbar="rail"] .rail-nav { transform: none !important; }
+@media (min-width: 768px) {
+  [data-navbar="rail"] .site-content { padding-left: calc(var(--rail-w) + 16px); }
+}
