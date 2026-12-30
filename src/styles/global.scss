@@ -2751,3 +2751,20 @@ details.collapse {
 .rail-trio a:hover { background: transparent; }
 .rail-trio a.on { background: transparent; color: oklch(var(--p)); }
 .rail-trio-one { background: transparent; width: 36px; height: 36px; }
+
+/* 桌面端侧边栏一直展开，小屏缩放 */
+@media (min-width: 1280px) {
+  [data-navbar="rail"] .rail-nav { width: var(--rail-w-open); }
+  [data-navbar="rail"] .rail-nav .rail-lab {
+    opacity: 1 !important; width: auto !important;
+  }
+  [data-navbar="rail"] .rail-trio { display: grid; }
+  [data-navbar="rail"] .rail-trio-one { display: none; }
+  [data-navbar="rail"] .site-content {
+    padding-left: calc(var(--rail-w-open) + 16px);
+  }
+  [data-navbar="rail"][data-rail-side="right"] .site-content {
+    padding-left: 0;
+    padding-right: calc(var(--rail-w-open) + 16px);
+  }
+}
