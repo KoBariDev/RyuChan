@@ -3792,3 +3792,5 @@ details.collapse {
   [data-navbar="rail"] .rail-toolrow { cursor: pointer; }
   [data-navbar="rail"] .rail-toolrow > button, [data-navbar="rail"] .rail-toolrow .layout-settings > button { width: 48px; height: 38px; }
 }
+
+[data-navbar="rail"] .layout-open { background: transparent !important; color: oklch(var(--p)) !important; }
