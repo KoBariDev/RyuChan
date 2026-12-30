@@ -2640,3 +2640,16 @@ details.collapse {
   .home-profile-card { height: 180px; }
   .home-profile-stats { display: none; }
 }
+
+/* 时间+天气一行 */
+.home-side-widgets { flex-direction: row; align-items: stretch; }
+.home-clock-card {
+  flex: 1; display: flex; flex-direction: column; justify-content: center;
+  min-width: 0;
+}
+.home-side-widgets .card-base {
+  flex: 1; display: flex; flex-direction: column; justify-content: center;
+  border-left: 1px solid oklch(var(--bc) / 0.08) !important;
+  min-width: 0;
+}
+.home-clock-time { font-size: 2rem; }
