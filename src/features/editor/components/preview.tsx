@@ -103,15 +103,24 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                                         components={{
                                             code({node, inline, className, children, ...props}: any) {
                                                 const match = /language-(\w+)/.exec(className || '')
+                                                const codeText = String(children).replace(/\n$/, '')
                                                 return !inline && match ? (
-                                                    <SyntaxHighlighter
-                                                        style={oneDark}
-                                                        language={match[1]}
-                                                        PreTag="div"
-                                                        {...props}
-                                                    >
-                                                        {String(children).replace(/\n$/, '')}
-                                                    </SyntaxHighlighter>
+                                                    <div className="ryuchan-code-block rounded-2xl overflow-hidden my-4 border border-base-content/10">
+                                                        <div className="flex items-center justify-between px-4 py-2 bg-base-200/60 text-xs uppercase tracking-wide opacity-80">
+                                                            <span>{match[1]}</span>
+                                                            <button type="button" className="btn btn-ghost btn-xs normal-case" onClick={() => navigator.clipboard?.writeText(codeText)}>复制</button>
+                                                        </div>
+                                                        <SyntaxHighlighter
+                                                            style={oneDark}
+                                                            language={match[1]}
+                                                            PreTag="div"
+                                                            showLineNumbers
+                                                            customStyle={{ margin: 0, borderRadius: 0, fontSize: '0.875rem' }}
+                                                            {...props}
+                                                        >
+                                                            {codeText}
+                                                        </SyntaxHighlighter>
+                                                    </div>
                                                 ) : (
                                                     <code className={className} {...props}>
                                                         {children}
