@@ -3713,3 +3713,27 @@ details.collapse {
 [data-banner-mode="hidden"] .banner-title-layer { display: none; }
 
 .ryuchan-code-block code { background: transparent !important; padding: 0 !important; border-radius: 0 !important; }
+
+/* PC侧边栏收起，hover按钮凸出标签 */
+@media (min-width: 1280px) {
+  [data-navbar="rail"] .rail-nav { width: var(--rail-w, 72px); overflow: visible; }
+  [data-navbar="rail"] .rail-nav:hover { width: var(--rail-w, 72px); }
+  [data-navbar="rail"] .rail-item { position: relative; }
+  [data-navbar="rail"] .rail-nav .rail-lab {
+    position: absolute; left: calc(100% + 10px); top: 50%;
+    transform: translate(-6px, -50%);
+    opacity: 0 !important; pointer-events: none;
+    padding: 6px 14px; border-radius: 999px; white-space: nowrap;
+    background: oklch(var(--b1) / 0.92); backdrop-filter: blur(12px);
+    border: 1px solid oklch(var(--p) / 0.45);
+    color: oklch(var(--bc)); font-size: 14px;
+    box-shadow: 0 8px 24px rgba(30,60,110,.18);
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  [data-navbar="rail"][data-rail-side="right"] .rail-lab { left: auto; right: calc(100% + 10px); transform: translate(6px, -50%); }
+  [data-navbar="rail"] .rail-item:hover .rail-lab { opacity: 1 !important; transform: translate(0, -50%); }
+  [data-navbar="rail"] .rail-trio { display: none; }
+  [data-navbar="rail"] .rail-trio-one { display: flex; }
+  [data-navbar="rail"] .site-content { padding-left: calc(var(--rail-w, 72px) + 16px); }
+  [data-navbar="rail"][data-rail-side="right"] .site-content { padding-left: 0; padding-right: calc(var(--rail-w, 72px) + 16px); }
+}
