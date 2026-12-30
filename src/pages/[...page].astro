@@ -88,11 +88,18 @@ const pageLinks = generatePageLinks(totalPages);
           ))}
         </ul>
       </div>
+      <div class="home-profile-stats">
+        <div><b data-stat-posts>0</b><span>文章</span></div>
+        <div><b data-stat-views>0</b><span>访问量</span></div>
+        <div><b data-stat-visitors>0</b><span>访客数</span></div>
+      </div>
     </div>
     <div class="home-side-widgets">
       <div class="home-clock-card">
         <div class="home-clock-time" data-home-clock>--:--</div>
         <div class="home-clock-date" data-home-date></div>
+        <div class="home-clock-greet" data-home-greet></div>
+        <div class="home-year-bar"><i data-home-year></i></div>
       </div>
       <WeatherBar />
     </div>
@@ -107,6 +114,14 @@ const pageLinks = generatePageLinks(totalPages);
         const now = new Date();
         timeEl.textContent = now.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
         dateEl.textContent = now.toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "long" });
+        const h = now.getHours();
+        document.querySelector("[data-home-greet]").textContent =
+          h < 6 ? "夜深了，早点休息" : h < 9 ? "早上好，新的一天" : h < 12 ? "上午好，状态不错" :
+          h < 14 ? "中午好，记得吃饭" : h < 18 ? "下午好，继续加油" : h < 22 ? "晚上好，放松一下" : "夜里好，别熬太晚";
+        const start = new Date(now.getFullYear(), 0, 1);
+        const pct = ((now - start) / (new Date(now.getFullYear() + 1, 0, 1) - start) * 100).toFixed(1);
+        document.querySelector("[data-home-year]").style.width = pct + "%";
+        document.querySelector("[data-home-year]").title = now.getFullYear() + " 年已过 " + pct + "%";
       };
       tick();
       setInterval(tick, 30000);

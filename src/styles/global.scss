@@ -2463,3 +2463,34 @@ details.collapse {
     right: auto; left: 24px; align-items: flex-start;
   }
 }
+
+/* 头像卡统计 + 时钟问候/年度进度；Dock 模式首页同样 */
+.home-profile-stats {
+  margin-left: auto;
+  display: flex; gap: 1.75rem; text-align: center; flex: none;
+  padding-right: .5rem;
+}
+.home-profile-stats b {
+  display: block; font-size: 1.4rem; font-weight: 800;
+  color: oklch(var(--p)); font-variant-numeric: tabular-nums;
+}
+.home-profile-stats span { font-size: .8rem; color: oklch(var(--bc) / 0.55); }
+.home-clock-greet { font-size: .85rem; margin-top: 4px; color: oklch(var(--bc) / 0.6); }
+.home-year-bar {
+  height: 6px; border-radius: 99px; margin-top: 10px;
+  background: oklch(var(--p) / 0.15); overflow: hidden;
+}
+.home-year-bar i {
+  display: block; height: 100%; width: 0;
+  border-radius: 99px; background: oklch(var(--p));
+}
+[data-navbar="dock"] .home-nav-cards { display: none !important; }
+[data-navbar="dock"] .home-rail-widgets {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem; margin-bottom: 1rem;
+}
+@media (max-width: 767px) {
+  [data-navbar="dock"] .home-rail-widgets { grid-template-columns: minmax(0, 1fr); }
+  .home-profile-stats { gap: 1rem; }
+}
