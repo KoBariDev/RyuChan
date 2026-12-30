@@ -3289,3 +3289,41 @@ details.collapse {
     -webkit-box-orient: vertical; overflow: hidden;
   }
 }
+
+/* 移动端外观面板只留主题/站点配置/Banner */
+@media (max-width: 767px) {
+  .layout-sec-desktop { display: none !important; }
+  /* 移动端文章卡紧凑：藏标签与次要元信息 */
+  [data-posts="magazine"] .post-card .pc-mobile,
+  [data-posts="magazine-list"] .post-card .pc-mobile,
+  [data-posts="list"] .post-card .pc-mobile {
+    padding: 6px; gap: 10px; align-items: stretch;
+  }
+  [data-posts="magazine"] .post-card .pc-mobile > a:first-child,
+  [data-posts="magazine-list"] .post-card .pc-mobile > a:first-child,
+  [data-posts="list"] .post-card .pc-mobile > a:first-child {
+    width: 34% !important;
+    aspect-ratio: auto;
+    min-height: 84px;
+  }
+  [data-posts="magazine"] .post-card .pc-mobile > div:last-child > div:last-child,
+  [data-posts="magazine-list"] .post-card .pc-mobile > div:last-child > div:last-child,
+  [data-posts="list"] .post-card .pc-mobile > div:last-child > div:last-child {
+    display: none;
+  }
+  [data-posts="magazine"] .post-card .pc-meta > *:nth-child(n+3),
+  [data-posts="magazine-list"] .post-card .pc-meta > *:nth-child(n+3),
+  [data-posts="list"] .post-card .pc-meta > *:nth-child(n+3) {
+    display: none;
+  }
+  [data-posts="magazine"] .post-card h2, [data-posts="magazine"] .post-card h3,
+  [data-posts="magazine-list"] .post-card h2, [data-posts="magazine-list"] .post-card h3,
+  [data-posts="list"] .post-card h2, [data-posts="list"] .post-card h3 {
+    font-size: 15px;
+  }
+  [data-posts="magazine"] .post-card .pc-desc,
+  [data-posts="magazine-list"] .post-card .pc-desc,
+  [data-posts="list"] .post-card .pc-desc {
+    -webkit-line-clamp: 1; font-size: 12px; margin: 3px 0 0;
+  }
+}
