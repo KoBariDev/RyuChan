@@ -2188,3 +2188,25 @@ details.collapse {
   bottom: 104px; top: auto; right: auto;
   z-index: 70; max-height: 60vh;
 }
+
+/* --- 页顶间距跟随导航位置：不在顶部就不留顶部让位 --- */
+@media (min-width: 768px) {
+  /* 有 Banner：内容与 Banner 间距 2rem -> 1rem */
+  [data-navbar="rail"] .site-content,
+  [data-navbar="dock"] .site-content { margin-top: 1rem; }
+  /* 无 Banner / Banner 隐藏：原 6rem 是给顶部导航让位，rail/dock 只留呼吸感 */
+  [data-navbar="rail"][data-banner-mode="hidden"] .site-content,
+  [data-navbar="dock"][data-banner-mode="hidden"] .site-content {
+    margin-top: 1.5rem !important;
+    min-height: calc(100vh - 1.5rem - 100px);
+  }
+}
+@media (max-width: 767px) {
+  /* 手机 rail/dock 是底部 Dock，顶部只留小间距 */
+  [data-navbar="rail"] .site-content,
+  [data-navbar="dock"] .site-content { margin-top: 1rem; }
+  [data-navbar="rail"][data-banner-mode="hidden"] .site-content,
+  [data-navbar="dock"][data-banner-mode="hidden"] .site-content {
+    margin-top: 1rem !important;
+  }
+}
