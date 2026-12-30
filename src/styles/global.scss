@@ -3720,14 +3720,10 @@ details.collapse {
   [data-navbar="rail"] .rail-menu, [data-navbar="rail"] .rail-tools, [data-navbar="rail"] .rail-trio-rows { width: 100%; margin: 0; padding: 0; overflow: visible !important; align-items: center; display: flex; flex-direction: column; }
   [data-navbar="rail"] .rail-me { justify-content: center; padding: 2px 0 10px; width: 100%; }
   [data-navbar="rail"] .rail-me .rail-lab { display: none !important; }
-  [data-navbar="rail"] .rail-search { position: relative; justify-content: center; padding: 9px 0; width: 48px; cursor: pointer; }
-  [data-navbar="rail"] .rail-search input {
-    position: absolute; left: calc(100% + 22px); top: 50%; transform: translateY(-50%);
-    width: 0; opacity: 0; visibility: hidden; pointer-events: none; padding: 10px 0; border-radius: 999px;
-    background: oklch(var(--b1) / 0.94); border: 1px solid oklch(var(--bc) / 0.12);
-    transition: width .28s cubic-bezier(.22,1,.36,1), opacity .18s ease;
-  }
-  [data-navbar="rail"] .rail-search:hover input, [data-navbar="rail"] .rail-search:focus-within input { width: 190px; opacity: 1; visibility: visible; pointer-events: auto; padding: 10px 14px; }
+  [data-navbar="rail"] .rail-search { position: relative; justify-content: center; padding: 9px 0; width: 48px; cursor: pointer; overflow: hidden; transition: width .32s cubic-bezier(.34,1.4,.64,1), transform .32s cubic-bezier(.34,1.4,.64,1), background .2s ease; }
+  [data-navbar="rail"] .rail-search input { display: none; background: transparent; border: 0; outline: 0; width: 120px; font-size: 13px; color: inherit; }
+  [data-navbar="rail"] .rail-search:hover, [data-navbar="rail"] .rail-search:focus-within { width: 210px; transform: translateX(14px); justify-content: flex-start; padding-left: 14px; gap: 10px; background: oklch(var(--b1) / 0.94); border: 1px solid oklch(var(--p) / 0.45); border-radius: 13px; box-shadow: 0 10px 28px rgba(30,60,110,.22); z-index: 5; }
+  [data-navbar="rail"] .rail-search:hover input, [data-navbar="rail"] .rail-search:focus-within input { display: block; }
   [data-navbar="rail"] .rail-item {
     position: relative; width: 48px !important; height: 42px; box-sizing: border-box;
     display: flex; align-items: center; justify-content: center;
