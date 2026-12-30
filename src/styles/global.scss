@@ -3495,3 +3495,24 @@ details.collapse {
   background: oklch(var(--p));
   transition: width 0.3s linear;
 }
+
+/* 迷你播放器：去光晕、封面清晰、圆球原地展开 */
+#mini-play { box-shadow: none !important; }
+#mini-fab-cover { opacity: 1 !important; }
+#mini-player-container { position: fixed; }
+#mini-player-card {
+  position: absolute;
+  bottom: 0; left: 0;
+  transform-origin: bottom left;
+}
+[data-navbar="rail"] #mini-player-card,
+[data-navbar="dock"] #mini-player-card {
+  left: auto; right: 0;
+  transform-origin: bottom right;
+}
+#mini-fab { transition: opacity 0.25s ease, transform 0.25s ease; }
+#mini-player-container:hover #mini-fab {
+  opacity: 0;
+  transform: scale(0.7);
+  pointer-events: none;
+}
