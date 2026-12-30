@@ -35,53 +35,22 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
     const wordCount = cleanMd.replace(/[#>*`\[\]()!|-]/g, '').replace(/\s/g, '').length
     const readTime = Math.max(1, Math.ceil(wordCount / 400)) + ' 分钟'
 
+    const toc = [...cleanMd.matchAll(/^#{1,3}\s+(.+)$/gm)].map(m => m[1].trim())
+    const dateText = form.date ? new Date(form.date).toLocaleDateString('zh-CN', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : ''
+
     if (!mounted) return null
 
 	return createPortal(
         <>
             <div className="fixed inset-0 z-[100] overflow-y-auto bg-base-200/90 backdrop-blur-sm">
-                <div className="w-full max-w-[900px] mx-auto relative animate-in fade-in zoom-in duration-300 py-12 px-4">
+                <div className="w-full max-w-[1200px] mx-auto relative animate-in fade-in zoom-in duration-300 py-12 px-4">
                     {/* MainCard Structure */}
-                    <div className="bg-base-100 rounded-2xl shadow-lg w-full overflow-hidden">
-                        {coverPreviewUrl ? (
-                            <div className="relative">
-                                <div className="aspect-video w-full overflow-hidden">
-                                    <img 
-                                        src={coverPreviewUrl} 
-                                        alt={form.title} 
-                                        className="w-full h-full object-cover"
-                                    />
-                                </div>
-                                <div className="absolute bottom-4 left-4 right-4 lg:bottom-6 lg:left-6 lg:right-6 flex items-end justify-between gap-4">
-                                    <div className="inline-block bg-black/60 backdrop-blur-md px-4 py-2 rounded-xl border border-white/40 shadow-lg">
-                                        <h1 className="text-xl sm:text-2xl lg:text-4xl font-bold text-white">{form.title}</h1>
-                                    </div>
-                                    {form.summary && (
-                                        <div className="flex-shrink-0 hidden sm:block">
-                                            <div className="group relative">
-                                                <div className="bg-black/60 backdrop-blur-md p-2 rounded-full border border-white/40 text-white shadow-lg cursor-help">
-                                                    <Info className="w-5 h-5" />
-                                                </div>
-                                                <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-black/70 backdrop-blur-md text-white text-sm rounded-xl border border-white/20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                                                    {form.summary}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="relative">
-                                <div className="aspect-video w-full overflow-hidden bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center">
-                                    <h1 className="text-4xl font-bold text-base-content/20">{form.title}</h1>
-                                </div>
-                                <div className="absolute bottom-4 left-4 right-4 lg:bottom-6 lg:left-6 lg:right-6">
-                                    <div className="inline-block bg-white/60 backdrop-blur-md px-4 py-2 rounded-xl border border-white/40 shadow-lg">
-                                        <h1 className="text-xl sm:text-2xl lg:text-4xl font-bold text-base-content">{form.title}</h1>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
+                    <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4 items-start"><div className="bg-base-100 rounded-3xl shadow-lg w-full overflow-hidden">
+                        <div className="pt-10 px-4 md:px-8 text-center">
+                            <h1 className="text-3xl md:text-4xl font-bold">{form.title}</h1>
+                            <div className="mx-auto mt-4 h-0.5 w-16 bg-primary rounded-full" />
+                            {form.summary && <p className="mt-4 opacity-70">“{form.summary}”</p>}
+                        </div>
 
                         <div className="p-4 md:p-8">
                             {/* PostInfo */}
@@ -90,12 +59,12 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                                     {form.date && (
                                         <span className="flex items-center gap-1">
                                             <Calendar className="w-4 h-4 flex-shrink-0" />
-                                            <span className="truncate">{form.date.replace('T', ' ')}</span>
+                                            <span className="truncate">{dateText}</span>
                                         </span>
                                     )}
                                     <span className="flex flex-wrap items-center gap-1">
                                         <Bookmark className="w-4 h-4 flex-shrink-0" />
-                                        <span className="truncate capitalize">Blog</span>
+                                        <span className="truncate">{form.categories?.[0] || "Blog"}</span>
                                     </span>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -166,6 +135,22 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                                 </div>
                             </div>
                         </div>
+                    </div>
+                    <aside className="hidden lg:flex flex-col gap-4 sticky top-6">
+                        {coverPreviewUrl && (
+                            <div className="bg-base-100 rounded-3xl shadow-lg p-3">
+                                <img src={coverPreviewUrl} alt={form.title} className="w-full aspect-video object-cover rounded-2xl" />
+                            </div>
+                        )}
+                        {toc.length > 0 && (
+                            <div className="bg-base-100 rounded-3xl shadow-lg p-5">
+                                <div className="font-bold mb-3">目录</div>
+                                <ul className="space-y-2 text-sm opacity-80">
+                                    {toc.map((t, i) => <li key={i}>{t}</li>)}
+                                </ul>
+                            </div>
+                        )}
+                    </aside>
                     </div>
                 </div>
             </div>
