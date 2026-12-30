@@ -2989,3 +2989,19 @@ details.collapse {
   background: oklch(var(--p)) !important;
   color: oklch(var(--pc)) !important;
 }
+
+/* 杂志首篇修复：文字左下、渐变铺满、无箭头 */
+[data-posts="magazine"] .posts-first > .post-card:first-child .pc-mobile {
+  min-height: 340px;
+}
+[data-posts="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child {
+  position: absolute;
+  left: 10px; right: 10px; bottom: 10px;
+  max-width: none;
+  border-radius: 0 0 18px 18px;
+  padding: 72px 30px 26px;
+  text-align: left;
+}
+[data-posts="magazine"] .posts-first > .post-card:first-child .pc-mobile > a:first-child > div {
+  display: none;
+}
