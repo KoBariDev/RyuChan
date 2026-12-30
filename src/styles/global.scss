@@ -3387,3 +3387,18 @@ details.collapse {
     object-fit: cover !important;
   }
 }
+
+/* 移动端首篇封面显示修复 */
+@media (max-width: 767px) {
+  .posts-first > .post-card:first-child .pc-mobile > a:first-child {
+    display: block !important;
+    position: relative !important;
+    inset: auto !important;
+    width: 34% !important;
+    height: 96px !important;
+    aspect-ratio: 16 / 9;
+    flex: none !important;
+    z-index: 1;
+  }
+  .post-card .pc-mobile > a:first-child { aspect-ratio: 16 / 9; }
+}
