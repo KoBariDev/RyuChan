@@ -45,7 +45,7 @@
           e.stopPropagation();
           const panel = document.getElementById(btn.dataset.panelId);
           const willOpen = panel?.hasAttribute("hidden");
-          document.querySelectorAll("[data-layout-panel]").forEach((p) => p.setAttribute("hidden", ""));
+          document.querySelectorAll("[data-layout-panel], [data-rail-stats-pop]").forEach((p) => p.setAttribute("hidden", ""));
           document.querySelectorAll("[data-layout-toggle]").forEach((b) => b.classList.remove("layout-open"));
           if (willOpen && panel) {
             // 面板移到 body，避免被左栏 overflow/transform 裁剪

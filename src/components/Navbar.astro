@@ -309,6 +309,7 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
     });
     document.querySelector("[data-rail-stats]")?.addEventListener("click", (e) => {
       e.stopPropagation();
+      document.querySelectorAll("[data-layout-panel]").forEach((p) => p.setAttribute("hidden", ""));
       const pop = document.querySelector("[data-rail-stats-pop]");
       if (!pop) return;
       const willOpen = pop.hasAttribute("hidden");
