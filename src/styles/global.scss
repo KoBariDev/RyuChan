@@ -3455,3 +3455,30 @@ details.collapse {
     color: oklch(var(--p)) !important;
   }
 }
+
+/* --- 迷你播放器主题适配 --- */
+#mini-player-card {
+  background: oklch(var(--b1) / 0.86) !important;
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid oklch(var(--bc) / 0.1) !important;
+  border-radius: 24px !important;
+  box-shadow: 0 18px 44px rgba(20, 40, 80, 0.22);
+  color: oklch(var(--bc));
+}
+#mini-title { color: oklch(var(--bc)) !important; }
+#mini-artist { color: oklch(var(--bc) / 0.6) !important; }
+#mini-cover { border-radius: 14px; }
+#mini-play {
+  background: oklch(var(--p)) !important;
+  color: oklch(var(--pc)) !important;
+  box-shadow: 0 8px 20px oklch(var(--p) / 0.4);
+}
+#mini-prev, #mini-next { color: oklch(var(--bc) / 0.65) !important; }
+#mini-prev:hover, #mini-next:hover { color: oklch(var(--p)) !important; }
+#mini-fab {
+  background: oklch(var(--b1) / 0.86) !important;
+  border: 2px solid oklch(var(--p) / 0.55) !important;
+  box-shadow: 0 12px 30px rgba(20, 40, 80, 0.25);
+}
+#mini-fab-visualizer > div { background: oklch(var(--p)) !important; }
