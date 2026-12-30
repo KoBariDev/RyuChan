@@ -3776,3 +3776,26 @@ details.collapse {
   [data-navbar="rail"] .rail-item { width: 100%; box-sizing: border-box; }
   [data-navbar="rail"] .rail-nav .rail-lab { width: max-content !important; }
 }
+
+/* 琴键式凸出：按钮本身伸长 */
+@media (min-width: 768px) {
+  [data-navbar="rail"] .rail-item {
+    width: 100%; overflow: hidden; white-space: nowrap;
+    transition: width .32s cubic-bezier(.34, 1.4, .64, 1), background .2s ease;
+  }
+  [data-navbar="rail"] .rail-nav .rail-lab {
+    position: static; transform: none; width: auto !important;
+    padding: 0; border: none; background: transparent; box-shadow: none;
+    backdrop-filter: none; opacity: 0 !important;
+    transition: opacity .18s ease .06s;
+  }
+  [data-navbar="rail"] .rail-item:hover, [data-navbar="rail"] .rail-item:active {
+    width: calc(100% + 84px);
+    background: oklch(var(--b1) / 0.94);
+    border: 1px solid oklch(var(--p) / 0.45);
+    box-shadow: 0 10px 28px rgba(30,60,110,.22);
+    z-index: 5;
+  }
+  [data-navbar="rail"][data-rail-side="right"] .rail-item:hover { transform: translateX(-84px); }
+  [data-navbar="rail"] .rail-item:hover .rail-lab, [data-navbar="rail"] .rail-item:active .rail-lab { opacity: 1 !important; transform: none; }
+}
