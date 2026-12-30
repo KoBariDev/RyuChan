@@ -3075,3 +3075,20 @@ details.collapse {
   .post-card .pc-mobile > a:first-child::after,
   .post-card .pc-desktop > a:last-child::after { display: none; }
 }
+
+/* Shiki 双主题：跟随站点明暗 */
+.astro-code, .astro-code span {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+  font-style: var(--shiki-light-font-style);
+  font-weight: var(--shiki-light-font-weight);
+  text-decoration: var(--shiki-light-text-decoration);
+}
+[data-theme-type="dark"] .astro-code,
+[data-theme-type="dark"] .astro-code span {
+  color: var(--shiki-dark);
+  background-color: var(--shiki-dark-bg);
+  font-style: var(--shiki-dark-font-style);
+  font-weight: var(--shiki-dark-font-weight);
+  text-decoration: var(--shiki-dark-text-decoration);
+}

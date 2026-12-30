@@ -99,6 +99,7 @@ export interface SiteConfig {
     light: string;
     dark: string;
     code: string;
+    codeDark?: string;
     /** 首次访问默认模式：light / dark / system（跟随系统），缺省 light */
     default?: 'light' | 'dark' | 'system';
   };
