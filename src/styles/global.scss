@@ -3424,3 +3424,10 @@ details.collapse {
     -webkit-box-orient: vertical !important; overflow: hidden !important;
   }
 }
+
+@media (max-width: 767px) {
+  html .posts-list > .post-card .pc-mobile > a:first-child {
+    width: 128px !important;
+    height: 72px !important;
+  }
+}
