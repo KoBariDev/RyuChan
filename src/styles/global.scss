@@ -2776,3 +2776,14 @@ details.collapse {
 [data-navbar="dock"] .home-side-widgets { height: 158px; }
 [data-navbar="rail"] .home-clock-time,
 [data-navbar="dock"] .home-clock-time { font-size: 2.1rem; }
+
+/* 收起时统计图标居中可见 */
+.rail-stats-btn svg { flex: none; }
+.rail-nav:not(:hover):not(.open) .rail-stats-btn {
+  justify-content: center; padding-left: 0; padding-right: 0;
+}
+@media (min-width: 1280px) {
+  .rail-nav:not(:hover):not(.open) .rail-stats-btn {
+    justify-content: flex-start; padding-left: 12px; padding-right: 12px;
+  }
+}
