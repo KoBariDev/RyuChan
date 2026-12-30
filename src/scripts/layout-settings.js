@@ -129,3 +129,14 @@
       if (!e.target.closest(".layout-settings, [data-layout-panel]")) closePanels();
     });
   })();
+
+// 搜索页预热：聚焦搜索框时预取
+document.addEventListener("focusin", (e) => {
+  if (!e.target.closest?.(".rail-search, form[action='/blog/search']")) return;
+  if (document.querySelector('link[data-search-prefetch]')) return;
+  const link = document.createElement("link");
+  link.rel = "prefetch";
+  link.href = "/blog/search";
+  link.dataset.searchPrefetch = "1";
+  document.head.appendChild(link);
+});

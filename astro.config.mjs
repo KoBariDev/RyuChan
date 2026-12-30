@@ -28,6 +28,7 @@ export default defineConfig({
     define: {
       'import.meta.env.YAML_GITHUB_CONFIG': JSON.stringify(GITHUB_CONFIG || null)
     },
+    build: { cssCodeSplit: false },
     css: {
       preprocessorOptions: {
         scss: {

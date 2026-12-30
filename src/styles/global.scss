@@ -3688,3 +3688,5 @@ details.collapse {
 @keyframes spin-once { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .animate-spin-once { animation: spin-once 0.3s ease-in-out; }
 .theme-toggle-icon { transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out; }
+
+.layout-aside { content-visibility: auto; contain-intrinsic-size: auto 600px; }
