@@ -3733,9 +3733,9 @@ details.collapse {
   }
   [data-navbar="rail"] .rail-item > svg { margin: 0; flex: none; }
   [data-navbar="rail"] .rail-item .rail-lab {
-    position: absolute; left: 100%; top: 50%; transform: translate(-8px,-50%);
+    position: absolute; left: calc(100% - 14px); top: 50%; transform: translate(-8px,-50%);
     opacity: 0 !important; pointer-events: none;
-    height: 42px; display: flex; align-items: center; padding: 0 18px 0 10px; border-radius: 0 999px 999px 0;
+    height: 42px; display: flex; align-items: center; padding: 0 18px 0 24px; border-radius: 0 999px 999px 0;
     background: oklch(var(--b1) / 0.94);
     color: oklch(var(--p)); font-size: 14px; font-weight: 600;
     transition: opacity .18s ease, transform .32s cubic-bezier(.34,1.4,.64,1);
@@ -3760,8 +3760,8 @@ details.collapse {
     transform: translateX(-14px) !important; border-radius: 0 999px 999px 0;
   }
   [data-navbar="rail"][data-rail-side="right"] .rail-item .rail-lab {
-    left: auto; right: 100%; transform: translate(8px,-50%);
-    padding: 0 10px 0 18px; border-radius: 999px 0 0 999px;
+    left: auto; right: calc(100% - 14px); transform: translate(8px,-50%);
+    padding: 0 24px 0 18px; border-radius: 999px 0 0 999px;
   }
   [data-navbar="rail"][data-rail-side="right"] .rail-item:hover .rail-lab { transform: translate(0,-50%); }
 }
