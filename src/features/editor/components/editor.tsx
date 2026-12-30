@@ -1,302 +1,513 @@
+
+
 import { motion } from 'motion/react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useEditor, EditorContent, type Editor } from '@tiptap/react'
+import StarterKit from '@tiptap/starter-kit'
+import { Markdown } from '@tiptap/markdown'
+import Link from '@tiptap/extension-link'
+import { Placeholder } from '@tiptap/extensions'
+import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
+import { TextSelection } from '@tiptap/pm/state'
 import { useWriteStore } from '../stores/write-store'
 import { INIT_DELAY } from '@/consts'
-import { useRef, useState } from 'react'
-import {
-	Undo2, Redo2, Heading1, Heading2, Heading3, Heading4,
-	Bold, Italic, Strikethrough, Code, Link,
-	List, ListOrdered, Quote, SquareCode, Minus, Table, Blocks, ChevronDown
-} from 'lucide-react'
+import { ResolvedImage } from '../extensions/resolved-image'
+import { EditorCodeBlock } from '../extensions/code-block'
+import { convertPastedMarkdown, emptyLinkInputRule, pasteIntoMarkdownParens } from '../extensions/markdown-inline'
+import { extractFirstH1, normalizeLeadingH1 } from '../lib/md-title'
+import { filterCodeLanguages, type CodeLanguage } from '../lib/code-languages'
+import type { ImageItem } from '../types'
+import { EditorToolbar, setLink, type EditorMode } from './editor-toolbar'
+import { LanguageSuggestionList } from './language-suggestions'
+import { Blocks, ChevronDown } from 'lucide-react'
 
-const defaultText = 'text'
+const MDX_COMPONENTS: { name: string; label: string; template: string }[] = [
+	{ name: 'Info', label: '信息提示', template: '\n<Info>提示内容</Info>\n' },
+	{ name: 'Warning', label: '警告提示', template: '\n<Warning>警告内容</Warning>\n' },
+	{ name: 'Success', label: '成功提示', template: '\n<Success>成功内容</Success>\n' },
+	{ name: 'Error', label: '错误提示', template: '\n<Error>错误内容</Error>\n' },
+	{ name: 'Collapse', label: '折叠框', template: '\n<Collapse title="展开查看">\n隐藏内容\n</Collapse>\n' },
+	{ name: 'Kbd', label: '键盘按键', template: '<Kbd>Ctrl</Kbd>' },
+	{ name: 'Diff', label: '图片对比', template: '\n<Diff l="/image/before.webp" r="/image/after.webp" />\n' },
+	{ name: 'LinkCard', label: '链接卡片', template: '\n<LinkCard title="标题" desc="简介" url="https://example.com" />\n' },
+	{ name: 'FeatureCard', label: '特性卡片', template: '\n<FeatureCard title="标题" description="简介" icon="lucide:sparkles" />\n' },
+	{ name: 'FriendCard', label: '友链卡片', template: '\n<FriendCard name="名字" avatar="https://example.com/avatar.png" description="简介" url="https://example.com" />\n' },
+	{ name: 'RepositoryCard', label: '仓库卡片', template: '\n<RepositoryCard repo="username/repo" />\n' },
+	{ name: 'Showcase', label: '展示链接', template: '\n<Showcase name="名称" url="https://example.com" />\n' },
+	{ name: 'GitHubStats', label: 'GitHub 统计', template: '\n<GitHubStats username="kobaridev" />\n' },
+	{ name: 'TimeLine', label: '时间线', template: '\n<TimeLine items={[{ year: "2025", event: "事件" }, { year: "2026", event: "事件" }]} />\n' }
+]
+
+function imagesToMarkdown(items: ImageItem[]) {
+	return items.map(item => (item.type === 'url' ? `![](${item.url})` : `![](local-image:${item.id})`)).join('\n')
+}
+
+const MARKDOWN_PATTERN =
+	/^(#{1,6}\s|[-*+]\s|\d+\.\s|>\s|```|\|.*\|\s*$|\s*[-*_]{3,}\s*$)|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|`[^`\n]+`|!?\[[^\]\n]+\]\([^)\n]+\)/m
+
+/** 粗略判断一段文本是否包含 Markdown 语法(用于粘贴时决定是否按 Markdown 解析) */
+function looksLikeMarkdown(text: string) {
+	return MARKDOWN_PATTERN.test(text)
+}
+
+// Link 的 inclusive 默认跟随 autolink(true),转换后继续打字会把新字也带上链接标记;
+// 关掉 inclusive,链接标记不向后延伸(autolink 插件本身不受影响)
+const NonInclusiveLink = Link.extend({
+	inclusive: false,
+	// 内置 markdownLinks 要求链接文字非空,补一条 [](url) 用 URL 作文字的规则
+	addInputRules() {
+		return [...(this.parent?.() ?? []), emptyLinkInputRule(this.type)]
+	}
+})
+
+function insertMarkdownAt(editor: Editor, markdown: string, pos?: number) {
+	const target = pos ?? editor.state.selection.from
+	editor.chain().focus().insertContentAt(target, markdown, { contentType: 'markdown' }).run()
+}
+
+type FenceSuggest = {
+	query: string
+	items: CodeLanguage[]
+	left: number
+	top: number
+}
 
 export function WriteEditor() {
 	const { form, updateForm, addFiles } = useWriteStore()
-	const textareaRef = useRef<HTMLTextAreaElement>(null)
-
-	const insertText = (text: string) => {
-		const textarea = textareaRef.current
-		if (!textarea) return
-
-		textarea.focus()
-		const { selectionStart, selectionEnd } = textarea
-		textarea.setRangeText(text, selectionStart, selectionEnd, 'end')
-		updateForm({ md: textarea.value })
-		setTimeout(() => {
-			textarea.setSelectionRange(selectionStart + text.length, selectionStart + text.length)
-			textarea.focus()
-		}, 0)
-	}
-
-	const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-		const textarea = textareaRef.current
-		if (!textarea) return
-
-		const { selectionStart, selectionEnd, value } = textarea
-		const selectedText = value.substring(selectionStart, selectionEnd)
-
-		// Ctrl/Cmd + B: Toggle Bold
-		if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
-			e.preventDefault()
-			const before = value.substring(0, selectionStart)
-			const after = value.substring(selectionEnd)
-
-			// Check if already bold
-			const isBold = before.endsWith('**') && after.startsWith('**')
-
-			if (isBold && selectedText) {
-				// Remove bold - select including markers and replace
-				textarea.setSelectionRange(selectionStart - 2, selectionEnd + 2)
-				insertText(selectedText)
-			} else {
-				// Add bold
-				const text = selectedText || defaultText
-				insertText(`**${text}**`)
-				if (!selectedText) {
-					setTimeout(() => {
-						textarea.setSelectionRange(selectionStart + 2, selectionStart + 2 + defaultText.length)
-					}, 0)
-				}
-			}
-			return
-		}
-
-		// Ctrl/Cmd + I: Toggle Italic
-		if ((e.ctrlKey || e.metaKey) && e.key === 'i') {
-			e.preventDefault()
-			const before = value.substring(0, selectionStart)
-			const after = value.substring(selectionEnd)
-
-			// Check if already italic
-			const isItalic = before.endsWith('*') && after.startsWith('*') && !(before.endsWith('**') && after.startsWith('**'))
-
-			if (isItalic && selectedText) {
-				// Remove italic and replace
-				textarea.setSelectionRange(selectionStart - 1, selectionEnd + 1)
-				insertText(selectedText)
-			} else {
-				// Add italic
-				const text = selectedText || defaultText
-				insertText(`*${text}*`)
-				if (!selectedText) {
-					// Select the default text
-					setTimeout(() => {
-						textarea.setSelectionRange(selectionStart + 1, selectionStart + 1 + defaultText.length)
-					}, 0)
-				}
-			}
-			return
-		}
-
-		// Ctrl/Cmd + K: Link
-		if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-			e.preventDefault()
-			const text = selectedText || defaultText
-			insertText(`[${text}](url)`)
-			// Select 'url' part
-			setTimeout(() => {
-				const urlStart = selectionStart + text.length + 3
-				textarea.setSelectionRange(urlStart, urlStart + 3)
-			}, 0)
-			return
-		}
-
-		// Tab: Indent
-		if (e.key === 'Tab' && !e.shiftKey) {
-			e.preventDefault()
-			insertText('\t')
-			return
-		}
-
-		// Shift + Tab: Outdent
-		if (e.key === 'Tab' && e.shiftKey) {
-			e.preventDefault()
-			const lineStart = value.lastIndexOf('\n', selectionStart - 1) + 1
-			const line = value.substring(lineStart, value.indexOf('\n', selectionStart))
-
-			if (line.startsWith('\t')) {
-				textarea.setSelectionRange(lineStart, lineStart + 1)
-				insertText('')
-			} else if (line.startsWith('  ')) {
-				textarea.setSelectionRange(lineStart, lineStart + 2)
-				insertText('')
-			}
-			return
-		}
-	}
-
-	const handlePaste = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-		const items = e.clipboardData.items
-		if (!items) return
-
-		const imageFiles: File[] = []
-		for (let i = 0; i < items.length; i++) {
-			const item = items[i]
-			if (item.type.startsWith('image/')) {
-				const file = item.getAsFile()
-				if (file) {
-					imageFiles.push(file)
-				}
-			}
-		}
-
-		if (imageFiles.length > 0) {
-			e.preventDefault()
-
-			const resultImages = await addFiles(imageFiles).catch(() => [])
-
-			if (resultImages && resultImages.length > 0) {
-				// 为所有处理后的图片（包括新添加和已存在的）生成 markdown
-				const markdowns = resultImages.map(item => (item.type === 'url' ? `![](${item.url})` : `![](local-image:${item.id})`)).join('\n')
-				insertText(markdowns)
-			}
-		}
-	}
-
-
-	// 格式工具栏（参考 YYsuni 2025-blog 编辑器）
-	const wrapSelection = (before: string, after = before, placeholder = '文本') => {
-		const textarea = textareaRef.current
-		if (!textarea) return
-		const { selectionStart, selectionEnd, value } = textarea
-		const selected = value.substring(selectionStart, selectionEnd) || placeholder
-		insertText(`${before}${selected}${after}`)
-		setTimeout(() => {
-			textarea.setSelectionRange(selectionStart + before.length, selectionStart + before.length + selected.length)
-			textarea.focus()
-		}, 0)
-	}
-
-	const linePrefix = (prefix: string) => {
-		const textarea = textareaRef.current
-		if (!textarea) return
-		const { selectionStart, value } = textarea
-		const lineStart = value.lastIndexOf('\n', selectionStart - 1) + 1
-		textarea.setSelectionRange(lineStart, lineStart)
-		insertText(prefix)
-	}
-
-
-	// 全部 MDX 组件模板（发布时自动注入 import，编辑框内不写 import）
-	const mdxComponents: { name: string; label: string; template: string }[] = [
-		{ name: 'Info', label: '信息提示', template: '\n<Info>提示内容</Info>\n' },
-		{ name: 'Warning', label: '警告提示', template: '\n<Warning>警告内容</Warning>\n' },
-		{ name: 'Success', label: '成功提示', template: '\n<Success>成功内容</Success>\n' },
-		{ name: 'Error', label: '错误提示', template: '\n<Error>错误内容</Error>\n' },
-		{ name: 'Collapse', label: '折叠框', template: '\n<Collapse title="展开查看">\n隐藏内容\n</Collapse>\n' },
-		{ name: 'TocCollapse', label: '目录折叠', template: '\n<TocCollapse headings={[]} title="目录" />\n' },
-		{ name: 'Kbd', label: '键盘按键', template: '<Kbd>Ctrl</Kbd>' },
-		{ name: 'Diff', label: '图片对比', template: '\n<Diff l="/image/before.webp" r="/image/after.webp" />\n' },
-		{ name: 'LinkCard', label: '链接卡片', template: '\n<LinkCard title="标题" desc="简介" url="https://example.com" />\n' },
-		{ name: 'FeatureCard', label: '特性卡片', template: '\n<FeatureCard title="标题" description="简介" icon="lucide:sparkles" />\n' },
-		{ name: 'FriendCard', label: '友链卡片', template: '\n<FriendCard name="名字" avatar="https://example.com/avatar.png" description="简介" url="https://example.com" />\n' },
-		{ name: 'NavigationCard', label: '导航卡片', template: '\n<NavigationCard name="名字" avatar="https://example.com/avatar.png" description="简介" url="https://example.com" category="分类" />\n' },
-		{ name: 'ProjectCard', label: '项目卡片', template: '\n<ProjectCard name="项目名" avatar="https://example.com/avatar.png" description="简介" url="https://example.com" />\n' },
-		{ name: 'RepositoryCard', label: '仓库卡片', template: '\n<RepositoryCard repo="username/repo" />\n' },
-		{ name: 'Showcase', label: '展示链接', template: '\n<Showcase name="名称" url="https://example.com" />\n' },
-		{ name: 'GitHubStats', label: 'GitHub 统计', template: '\n<GitHubStats username="kobaridev" />\n' },
-		{ name: 'TimeLine', label: '时间线', template: '\n<TimeLine items={[{ year: "2025", event: "事件" }, { year: "2026", event: "事件" }]} />\n' }
-	]
+	const addFilesRef = useRef(addFiles)
+	const editorRef = useRef<Editor | null>(null)
+	const lastEmittedMd = useRef(form.md)
+	const [mode, setMode] = useState<EditorMode>('rich')
+	const modeRef = useRef<EditorMode>('rich')
+	const scrollRef = useRef<HTMLDivElement>(null)
 	const [componentMenuOpen, setComponentMenuOpen] = useState(false)
 	const [componentMenuPos, setComponentMenuPos] = useState({ top: 0, left: 0 })
 
-	const toolbarBtn = 'flex size-8 items-center justify-center rounded-lg transition-colors hover:bg-black/5 dark:hover:bg-white/10'
-	const divider = <span className='mx-1.5 h-5 w-px shrink-0 bg-black/10 dark:bg-white/10' />
-	const iconProps = { size: 18, strokeWidth: 1.8 } as const
+	// Typora-style fence language completion: ```p at paragraph start
+	const [fenceSuggest, setFenceSuggest] = useState<FenceSuggest | null>(null)
+	const [fenceActiveIndex, setFenceActiveIndex] = useState(0)
+	const fenceSuggestRef = useRef<FenceSuggest | null>(null)
+	const fenceActiveIndexRef = useRef(0)
+	const fenceDismissedRef = useRef<string | null>(null)
+
+	addFilesRef.current = addFiles
+
+	const closeFenceSuggest = useCallback(() => {
+		fenceSuggestRef.current = null
+		setFenceSuggest(null)
+	}, [])
+
+	const updateFenceSuggest = useCallback(
+		(editor: Editor) => {
+			if (modeRef.current !== 'rich' || editor.isDestroyed) {
+				closeFenceSuggest()
+				return
+			}
+			const { selection } = editor.state
+			const { $from, empty } = selection
+			const parent = $from.parent
+			// Only where the paragraph can actually become a code block
+			// (listItem requires a leading paragraph, so no dropdown there)
+			const grandparent = $from.depth > 0 ? $from.node($from.depth - 1) : null
+			const replaceable = grandparent?.type.name === 'doc' || grandparent?.type.name === 'blockquote'
+			const match = empty && replaceable && parent.type.name === 'paragraph' ? parent.textContent.match(/^```([a-zA-Z0-9+#-]+)$/) : null
+
+			// Only while the cursor sits right after the typed language
+			if (!match || $from.parentOffset !== parent.textContent.length) {
+				fenceDismissedRef.current = null
+				closeFenceSuggest()
+				return
+			}
+
+			const query = match[1].toLowerCase()
+			if (fenceDismissedRef.current === query) {
+				closeFenceSuggest()
+				return
+			}
+			fenceDismissedRef.current = null
+
+			const items = filterCodeLanguages(query)
+			if (items.length === 0) {
+				closeFenceSuggest()
+				return
+			}
+
+			// Coords after the DOM settles, so the dropdown hugs the cursor
+			requestAnimationFrame(() => {
+				if (editor.isDestroyed || modeRef.current !== 'rich') return
+				const coords = editor.view.coordsAtPos(editor.state.selection.from)
+				// Dropdown is portalled to <body> (see render), so these are
+				// plain viewport coords; flip above the cursor near the bottom
+				const dropdownHeight = 184
+				const next: FenceSuggest = {
+					query,
+					items,
+					left: Math.max(8, Math.min(coords.left, window.innerWidth - 216)),
+					top: coords.bottom + 6 + dropdownHeight > window.innerHeight ? Math.max(8, coords.top - dropdownHeight - 2) : coords.bottom + 6
+				}
+				if (fenceSuggestRef.current?.query !== query) {
+					fenceActiveIndexRef.current = 0
+					setFenceActiveIndex(0)
+				}
+				fenceSuggestRef.current = next
+				setFenceSuggest(next)
+			})
+		},
+		[closeFenceSuggest]
+	)
+
+	const confirmFenceSuggest = useCallback(
+		(language: CodeLanguage) => {
+			const editor = editorRef.current
+			if (!editor) return
+			const { $from } = editor.state.selection
+			const paragraphPos = $from.before()
+			const paragraph = $from.parent
+			const codeBlock = editor.schema.nodes.codeBlock.create({ language: language.name })
+			try {
+				const tr = editor.state.tr.replaceWith(paragraphPos, paragraphPos + paragraph.nodeSize, codeBlock)
+				tr.setSelection(TextSelection.create(tr.doc, paragraphPos + 1))
+				editor.view.dispatch(tr.scrollIntoView())
+			} catch {
+				// Schema rejected the replacement; leave the typed text alone
+				closeFenceSuggest()
+				return
+			}
+			editor.commands.focus()
+			closeFenceSuggest()
+		},
+		[closeFenceSuggest]
+	)
+
+	const editor = useEditor({
+		immediatelyRender: false,
+		extensions: [
+			StarterKit.configure({
+				heading: { levels: [1, 2, 3, 4] },
+				link: false,
+				// Replaced by EditorCodeBlock (lowlight highlight + language box)
+				codeBlock: false
+			}),
+			EditorCodeBlock,
+			NonInclusiveLink.configure({
+				openOnClick: false,
+				autolink: true,
+				// 逐字输入/粘贴 [文字](url) 即时转链接,正文中文紧邻也可
+				markdownLinks: true,
+				HTMLAttributes: {
+					class: 'text-blue-500 underline underline-offset-2'
+				}
+			}),
+			ResolvedImage,
+			Table.configure({ resizable: false }),
+			TableRow,
+			TableHeader,
+			TableCell,
+			Placeholder.configure({
+				placeholder: '用 Markdown 开始写作…（支持粘贴图片）'
+			}),
+			Markdown.configure({
+				indentation: { style: 'space', size: 2 }
+			})
+		],
+		content: form.md,
+		contentType: 'markdown',
+		onCreate: ({ editor: e }) => {
+			editorRef.current = e
+			lastEmittedMd.current = e.getMarkdown()
+		},
+		onDestroy: () => {
+			editorRef.current = null
+		},
+		onUpdate: ({ editor: e }) => {
+			// TipTap keeps bold marks inside h1 as `# **title**` — normalize before storing
+			const md = normalizeLeadingH1(e.getMarkdown())
+			lastEmittedMd.current = md
+			const title = extractFirstH1(md)
+			// Keep existing title if leading h1 is temporarily missing (e.g. mid-edit)
+			updateForm(title ? { md, title } : { md })
+		},
+		onTransaction: ({ editor: e }) => updateFenceSuggest(e),
+		onSelectionUpdate: ({ editor: e }) => updateFenceSuggest(e),
+		editorProps: {
+			attributes: {
+				class: 'prose tiptap-editor min-h-[600px] w-full outline-none'
+			},
+			handleKeyDown: (_view, event) => {
+				const suggest = fenceSuggestRef.current
+				if (suggest) {
+					if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+						event.preventDefault()
+						const next = (fenceActiveIndexRef.current + (event.key === 'ArrowDown' ? 1 : -1) + suggest.items.length) % suggest.items.length
+						fenceActiveIndexRef.current = next
+						setFenceActiveIndex(next)
+						return true
+					}
+					if (event.key === 'Enter' || event.key === 'Tab') {
+						event.preventDefault()
+						confirmFenceSuggest(suggest.items[fenceActiveIndexRef.current] ?? suggest.items[0])
+						return true
+					}
+					if (event.key === 'Escape') {
+						event.preventDefault()
+						fenceDismissedRef.current = suggest.query
+						closeFenceSuggest()
+						return true
+					}
+				}
+				if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
+					event.preventDefault()
+					const current = editorRef.current
+					if (current) setLink(current)
+					return true
+				}
+				return false
+			},
+			handlePaste: (_view, event) => {
+				const items = event.clipboardData?.items
+				if (!items) return false
+
+				const imageFiles: File[] = []
+				for (let i = 0; i < items.length; i++) {
+					const item = items[i]
+					if (item.type.startsWith('image/')) {
+						const file = item.getAsFile()
+						if (file) imageFiles.push(file)
+					}
+				}
+
+				if (imageFiles.length === 0) {
+					const text = event.clipboardData?.getData('text/plain') ?? ''
+					const current = editorRef.current
+					if (!current || current.isActive('codeBlock')) return false
+
+					// 先打 ![]() / [文字]() 再往括号里粘 URL:不 autolink,凑齐立即转图片/链接
+					if (pasteIntoMarkdownParens(current, text)) {
+						event.preventDefault()
+						return true
+					}
+
+					if (!looksLikeMarkdown(text)) {
+						// 分段粘贴:先粘 [文字]( 再粘 url) 时单段都不像完整语法,
+						// 放行默认粘贴,插入后兜底检查光标前是否凑齐链接/图片语法
+						const pasteFrom = current.state.selection.from
+						setTimeout(() => convertPastedMarkdown(current, pasteFrom), 0)
+						return false
+					}
+
+					// 粘贴的纯文本如果是 Markdown 语法,按 Markdown 解析而不是原样插入
+					event.preventDefault()
+					const pasteFrom = current.state.selection.from
+					current.chain().focus().insertContent(text, { contentType: 'markdown' }).run()
+					// 这段可能与光标前的原文凑齐语法(如先粘 [文字]( 再粘含链接的一段)
+					setTimeout(() => convertPastedMarkdown(current, pasteFrom), 0)
+					return true
+				}
+
+				event.preventDefault()
+				addFilesRef.current(imageFiles).then(resultImages => {
+					const current = editorRef.current
+					if (!current || resultImages.length === 0) return
+					insertMarkdownAt(current, imagesToMarkdown(resultImages))
+				})
+				return true
+			},
+			handleDrop: (view, event, _slice, moved) => {
+				if (moved) return false
+
+				const files = event.dataTransfer?.files
+				if (files && files.length > 0) {
+					const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
+					if (imageFiles.length > 0) {
+						event.preventDefault()
+						const coords = view.posAtCoords({ left: event.clientX, top: event.clientY })
+						addFilesRef.current(imageFiles).then(resultImages => {
+							const current = editorRef.current
+							if (!current || resultImages.length === 0) return
+							insertMarkdownAt(current, imagesToMarkdown(resultImages), coords?.pos)
+						})
+						return true
+					}
+				}
+
+				const md = event.dataTransfer?.getData('text/markdown') || event.dataTransfer?.getData('text/plain') || ''
+				const trimmed = md.trim()
+				if (trimmed && /^!\[[^\]]*\]\([^)]+\)/.test(trimmed)) {
+					event.preventDefault()
+					const coords = view.posAtCoords({ left: event.clientX, top: event.clientY })
+					const current = editorRef.current
+					if (current) {
+						insertMarkdownAt(current, trimmed, coords?.pos)
+					}
+					return true
+				}
+
+				return false
+			}
+		}
+	})
+
+	// Sync external markdown changes (import MD / load blog). In source mode the
+	// textarea edits form.md directly, so re-parsing into TipTap on every
+	// keystroke would fight the cursor — switching back re-parses instead.
+	useEffect(() => {
+		if (!editor || mode === 'source') return
+		if (form.md === lastEmittedMd.current) return
+		lastEmittedMd.current = form.md
+		editor.commands.setContent(form.md, { contentType: 'markdown', emitUpdate: false })
+		const title = extractFirstH1(form.md)
+		if (title) updateForm({ title })
+	}, [form.md, editor, updateForm, mode])
+
+	// Keep the fence dropdown glued to the cursor while scrolling/resizing
+	useEffect(() => {
+		if (!fenceSuggest) return
+		const reposition = () => {
+			const current = editorRef.current
+			if (current && !current.isDestroyed) updateFenceSuggest(current)
+		}
+		const scroller = scrollRef.current
+		scroller?.addEventListener('scroll', reposition, { passive: true })
+		window.addEventListener('resize', reposition)
+		window.addEventListener('scroll', reposition, { passive: true, capture: true })
+		return () => {
+			scroller?.removeEventListener('scroll', reposition)
+			window.removeEventListener('resize', reposition)
+			window.removeEventListener('scroll', reposition, { capture: true })
+		}
+	}, [fenceSuggest, updateFenceSuggest])
+
+	const handleModeChange = (next: EditorMode) => {
+		if (next === mode) return
+		modeRef.current = next
+		setMode(next)
+		closeFenceSuggest()
+		if (next === 'rich' && editor) {
+			// Re-parse the source edited in the textarea (normalizing the h1
+			// the same way rich-mode updates do)
+			const md = normalizeLeadingH1(form.md)
+			lastEmittedMd.current = md
+			editor.commands.setContent(md, { contentType: 'markdown', emitUpdate: false })
+			const title = extractFirstH1(md)
+			updateForm(title ? { md, title } : { md })
+			editor.commands.focus()
+		}
+	}
+
+	const handleSourceChange = (md: string) => {
+		const title = extractFirstH1(md)
+		updateForm(title ? { md, title } : { md })
+	}
 
 	return (
 		<motion.div
 			initial={{ opacity: 0, scale: 0.8 }}
 			animate={{ opacity: 1, scale: 1 }}
 			transition={{ delay: INIT_DELAY }}
-			className='bg-base-100 flex h-[calc(100vh-190px)] min-h-[560px] w-full max-w-[800px] flex-col rounded-[40px] border border-base-200 p-8 pb-4 shadow-xl'>
-			<div className='mb-4 flex shrink-0 flex-col md:flex-row gap-4'>
-				<input
-					type='text'
-					placeholder='标题'
-					className='input input-bordered w-full md:flex-1 bg-base-100 focus:input-primary transition-all h-12 p-4 rounded-lg text-base font-medium'
-					value={form.title}
-					onChange={e => updateForm({ title: e.target.value })}
-				/>
-				<input
-					type='text'
-					placeholder='slug（xx-xx）'
-					className='input input-bordered w-full md:w-[200px] bg-base-100 focus:input-primary transition-all h-12 p-4 rounded-lg text-base font-medium'
-					value={form.slug}
-					onChange={e => updateForm({ slug: e.target.value.toLowerCase() })}
-				/>
-			</div>
-			<div className='mb-2 flex shrink-0 flex-nowrap overflow-x-auto items-center gap-0.5 border-b border-base-200 pb-2'>
-				<button type='button' title='撤销' aria-label='撤销' className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => document.execCommand('undo')}><Undo2 {...iconProps} /></button>
-				<button type='button' title='重做' aria-label='重做' className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => document.execCommand('redo')}><Redo2 {...iconProps} /></button>
-				{divider}
-				{[Heading1, Heading2, Heading3, Heading4].map((Icon, i) => (
-					<button key={i} type='button' title={`标题 ${i + 1}`} aria-label={`标题 ${i + 1}`} className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => linePrefix('#'.repeat(i + 1) + ' ')}>
-						<Icon {...iconProps} />
-					</button>
-				))}
-				{divider}
-				<button type='button' title='粗体' aria-label='粗体' className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => wrapSelection('**')}><Bold {...iconProps} /></button>
-				<button type='button' title='斜体' aria-label='斜体' className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => wrapSelection('*')}><Italic {...iconProps} /></button>
-				<button type='button' title='删除线' aria-label='删除线' className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => wrapSelection('~~')}><Strikethrough {...iconProps} /></button>
-				<button type='button' title='行内代码' aria-label='行内代码' className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => wrapSelection('`', '`', 'code')}><Code {...iconProps} /></button>
-				<button type='button' title='链接' aria-label='链接' className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => wrapSelection('[', '](https://)', '链接文字')}><Link {...iconProps} /></button>
-				{divider}
-				<button type='button' title='无序列表' aria-label='无序列表' className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => linePrefix('- ')}><List {...iconProps} /></button>
-				<button type='button' title='有序列表' aria-label='有序列表' className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => linePrefix('1. ')}><ListOrdered {...iconProps} /></button>
-				<button type='button' title='引用' aria-label='引用' className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => linePrefix('> ')}><Quote {...iconProps} /></button>
-				<button type='button' title='代码块' aria-label='代码块' className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => wrapSelection('```\n', '\n```', 'code')}><SquareCode {...iconProps} /></button>
-				<button type='button' title='分隔线' aria-label='分隔线' className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => insertText('\n\n---\n\n')}><Minus {...iconProps} /></button>
-				<button type='button' title='表格' aria-label='表格' className={toolbarBtn} onMouseDown={e => e.preventDefault()} onClick={() => insertText('\n| 列1 | 列2 |\n| --- | --- |\n| 内容 | 内容 |\n')}><Table {...iconProps} /></button>
-				{divider}
-				<div className='relative'>
-					<button
-						type='button'
-						title='插入 MDX 组件'
-						aria-label='插入 MDX 组件'
-						className='flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/10'
-						onMouseDown={e => e.preventDefault()}
-						onClick={e => {
-							const rect = e.currentTarget.getBoundingClientRect()
-							setComponentMenuPos({ top: rect.bottom + 6, left: Math.min(rect.left, window.innerWidth - 300) })
-							setComponentMenuOpen(open => !open)
-						}}>
-						<Blocks {...iconProps} />
-						组件
-						<ChevronDown size={14} strokeWidth={1.8} className={componentMenuOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
-					</button>
-					{componentMenuOpen && (
-						<>
-							<div className='fixed inset-0 z-10' onClick={() => setComponentMenuOpen(false)} />
-							<div style={{ top: componentMenuPos.top, left: componentMenuPos.left }} className='fixed z-50 grid max-h-[420px] w-72 grid-cols-2 gap-0.5 overflow-y-auto rounded-2xl border border-base-200 bg-base-100 p-2 shadow-xl'>
-								{mdxComponents.map(c => (
-									<button
-										key={c.name}
-										type='button'
-										className='flex flex-col items-start rounded-xl px-3 py-2 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/10'
-										onMouseDown={e => e.preventDefault()}
-										onClick={() => {
-											insertText(c.template)
-											setComponentMenuOpen(false)
-										}}>
-										<span className='text-sm font-medium'>{c.label}</span>
-										<span className='text-xs opacity-50'>&lt;{c.name}&gt;</span>
-									</button>
-								))}
-							</div>
-						</>
-					)}
-				</div>
-			</div>
-			<textarea
-				ref={textareaRef}
-				placeholder='用 Markdown 开始写作…（支持粘贴图片）'
-				className='w-full flex-1 resize-none overflow-y-auto bg-transparent p-2 text-base leading-relaxed outline-none'
-				value={form.md}
-				onChange={e => updateForm({ md: e.target.value })}
-				onKeyDown={handleKeyDown}
-				onPaste={handlePaste}
+			className='write-card static flex min-h-[800px] w-full max-w-[800px] flex-col'>
+			<EditorToolbar
+				editor={editor}
+				mode={mode}
+				onModeChange={handleModeChange}
+				extra={
+					<div className='relative shrink-0'>
+						<button
+							type='button'
+							title='插入 MDX 组件'
+							aria-label='插入 MDX 组件'
+							className='flex h-[30px] items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs transition-colors hover:bg-black/5 dark:hover:bg-white/10'
+							onMouseDown={e => e.preventDefault()}
+							onClick={e => {
+								const rect = e.currentTarget.getBoundingClientRect()
+								setComponentMenuPos({ top: rect.bottom + 6, left: Math.min(rect.left, window.innerWidth - 300) })
+								setComponentMenuOpen(open => !open)
+							}}>
+							<Blocks size={16} strokeWidth={1.8} />
+							组件
+							<ChevronDown size={13} strokeWidth={1.8} className={componentMenuOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
+						</button>
+						{componentMenuOpen &&
+							createPortal(
+								<>
+									<div className='fixed inset-0 z-40' onClick={() => setComponentMenuOpen(false)} />
+									<div style={{ top: componentMenuPos.top, left: componentMenuPos.left }} className='fixed z-50 grid max-h-[420px] w-72 grid-cols-2 gap-0.5 overflow-y-auto rounded-2xl border border-base-200 bg-base-100 p-2 shadow-xl'>
+										{MDX_COMPONENTS.map(c => (
+											<button
+												key={c.name}
+												type='button'
+												className='flex flex-col items-start rounded-xl px-3 py-2 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/10'
+												onMouseDown={e => e.preventDefault()}
+												onClick={() => {
+													if (mode === 'rich' && editor) editor.chain().focus().insertContent(c.template).run()
+													else updateForm({ md: form.md + c.template })
+													setComponentMenuOpen(false)
+												}}>
+												<span className='text-sm font-medium'>{c.label}</span>
+												<span className='text-xs opacity-50'>&lt;{c.name}&gt;</span>
+											</button>
+										))}
+									</div>
+								</>,
+								document.body
+							)}
+					</div>
+				}
 			/>
+			<input
+				type='text'
+				placeholder='标题'
+				aria-label='标题'
+				className='mb-2 w-full shrink-0 bg-transparent text-center text-3xl font-bold outline-none placeholder:opacity-30 md:text-4xl'
+				value={form.title}
+				onChange={e => updateForm({ title: e.target.value })}
+			/>
+			<div className='relative h-[650px] w-full flex-1 text-sm'>
+				<div ref={scrollRef} className={mode === 'rich' ? 'scrollbar-none h-full overflow-y-auto rounded-xl' : 'hidden'}>
+					<EditorContent editor={editor} />
+				</div>
+				{mode === 'source' && (
+					<textarea
+						value={form.md}
+						onChange={event => handleSourceChange(event.target.value)}
+						onKeyDown={event => {
+							if (event.key !== 'Tab') return
+							event.preventDefault()
+							const textarea = event.currentTarget
+							const { selectionStart, selectionEnd, value } = textarea
+							handleSourceChange(`${value.slice(0, selectionStart)}  ${value.slice(selectionEnd)}`)
+							requestAnimationFrame(() => textarea.setSelectionRange(selectionStart + 2, selectionStart + 2))
+						}}
+						placeholder={'# 标题\n\n用 Markdown 源码写作…'}
+						aria-label='Markdown 源码'
+						autoCapitalize='off'
+						autoCorrect='off'
+						spellCheck={false}
+						className='text-primary scrollbar-none h-full w-full resize-none overflow-y-auto rounded-xl bg-transparent p-4 font-mono text-sm leading-6 outline-none'
+						style={{ caretColor: 'var(--color-brand)' }}
+					/>
+				)}
+			</div>
+			{mode === 'rich' &&
+				fenceSuggest &&
+				// Portal to <body>: the editor card has backdrop-filter (and a
+				// motion transform), which makes it the containing block for
+				// fixed descendants — viewport coords from coordsAtPos would
+				// be offset by the card's position and land away from the cursor
+				createPortal(
+					<LanguageSuggestionList
+						items={fenceSuggest.items}
+						activeIndex={fenceActiveIndex}
+						onPick={confirmFenceSuggest}
+						onHover={index => {
+							fenceActiveIndexRef.current = index
+							setFenceActiveIndex(index)
+						}}
+						className='fixed z-50'
+						style={{ left: fenceSuggest.left, top: fenceSuggest.top }}
+					/>,
+					document.body
+				)}
 		</motion.div>
 	)
 }

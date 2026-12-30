@@ -1,0 +1,199 @@
+/* 写作页 UI：照搬 2025-blog-public（card / brand-btn / Tiptap），颜色映射 RyuChan daisyUI 主题变量 */
+.write-ui {
+	--color-brand: oklch(var(--p));
+	--color-primary: oklch(var(--bc));
+	--color-secondary: oklch(var(--bc) / 0.6);
+}
+
+.write-ui .write-card {
+	background: oklch(var(--b1) / 0.66);
+	border: 1px solid oklch(var(--b1) / 0.9);
+	border-radius: 40px;
+	padding: 1.5rem;
+	box-shadow:
+		0 40px 50px -32px rgba(0, 0, 0, 0.05),
+		inset 0 0 20px rgba(255, 255, 255, 0.25);
+	backdrop-filter: blur(4px);
+}
+@supports (corner-shape: squircle) {
+	.write-ui .write-card {
+		corner-shape: squircle;
+		border-radius: 64px;
+	}
+}
+
+.write-ui .scrollbar-none {
+	scrollbar-width: none;
+}
+.write-ui .scrollbar-none::-webkit-scrollbar {
+	display: none;
+}
+
+.write-ui .brand-btn {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	background: var(--color-brand);
+	color: oklch(var(--pc));
+	border: 1.5px solid transparent;
+	border-radius: 0.75rem;
+	padding: 0.5rem 1rem;
+	font-size: 0.875rem;
+	font-weight: 500;
+}
+@supports (corner-shape: squircle) {
+	.write-ui .brand-btn {
+		corner-shape: squircle;
+		border-radius: 1rem;
+	}
+}
+
+/* Tiptap editor */
+.write-ui .tiptap-editor {
+	outline: none;
+}
+.write-ui .tiptap-editor:focus {
+	outline: none;
+}
+.write-ui .tiptap-editor .ProseMirror-selectednode {
+	outline: none;
+}
+.write-ui .tiptap-editor.prose h1 {
+	text-align: center;
+}
+.write-ui .tiptap-editor.prose pre {
+	white-space: pre-wrap;
+	word-break: break-word;
+	color: var(--color-primary);
+	background: color-mix(in srgb, var(--color-primary) 5%, transparent);
+	border-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+.write-ui .tiptap-editor.prose pre code {
+	display: block;
+	white-space: inherit;
+}
+.write-ui .tiptap-editor .code-block-node {
+	margin: 1em 0 1.25em;
+}
+.write-ui .tiptap-editor .code-block-node pre {
+	margin: 0;
+}
+.write-ui .tiptap-editor .code-block-language {
+	position: relative;
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 0.25rem;
+}
+
+/* lowlight token colours, light */
+.write-ui .tiptap-editor .hljs-keyword,
+.write-ui .tiptap-editor .hljs-selector-tag,
+.write-ui .tiptap-editor .hljs-doctag,
+.write-ui .tiptap-editor .hljs-template-tag {
+	color: #cf222e;
+}
+.write-ui .tiptap-editor .hljs-string,
+.write-ui .tiptap-editor .hljs-regexp,
+.write-ui .tiptap-editor .hljs-addition {
+	color: #116329;
+}
+.write-ui .tiptap-editor .hljs-number,
+.write-ui .tiptap-editor .hljs-literal,
+.write-ui .tiptap-editor .hljs-attr,
+.write-ui .tiptap-editor .hljs-attribute,
+.write-ui .tiptap-editor .hljs-variable,
+.write-ui .tiptap-editor .hljs-template-variable,
+.write-ui .tiptap-editor .hljs-selector-attr,
+.write-ui .tiptap-editor .hljs-selector-class,
+.write-ui .tiptap-editor .hljs-selector-id {
+	color: #0550ae;
+}
+.write-ui .tiptap-editor .hljs-title,
+.write-ui .tiptap-editor .hljs-section {
+	color: #8250df;
+}
+.write-ui .tiptap-editor .hljs-type,
+.write-ui .tiptap-editor .hljs-built_in,
+.write-ui .tiptap-editor .hljs-class .hljs-title {
+	color: #953800;
+}
+.write-ui .tiptap-editor .hljs-name,
+.write-ui .tiptap-editor .hljs-tag {
+	color: #116329;
+}
+.write-ui .tiptap-editor .hljs-meta,
+.write-ui .tiptap-editor .hljs-symbol,
+.write-ui .tiptap-editor .hljs-bullet,
+.write-ui .tiptap-editor .hljs-link {
+	color: #6e7781;
+}
+.write-ui .tiptap-editor .hljs-comment,
+.write-ui .tiptap-editor .hljs-quote {
+	color: var(--color-secondary);
+	font-style: italic;
+}
+.write-ui .tiptap-editor .hljs-deletion {
+	color: #cf222e;
+}
+.write-ui .tiptap-editor .hljs-emphasis {
+	font-style: italic;
+}
+.write-ui .tiptap-editor .hljs-strong {
+	font-weight: 700;
+}
+
+/* dark themes */
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-keyword,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-selector-tag,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-doctag,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-template-tag,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-deletion {
+	color: #ff7b72;
+}
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-string,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-regexp,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-addition {
+	color: #a5d6ff;
+}
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-number,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-literal,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-attr,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-attribute,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-selector-attr,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-selector-class,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-selector-id {
+	color: #79c0ff;
+}
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-title,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-section {
+	color: #d2a8ff;
+}
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-type,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-built_in,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-variable,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-template-variable,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-class .hljs-title {
+	color: #ffa657;
+}
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-name,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-tag {
+	color: #7ee787;
+}
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-meta,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-symbol,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-bullet,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-link {
+	color: #a5d6ff;
+}
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-comment,
+html[data-theme-type='dark'] .write-ui .tiptap-editor .hljs-quote {
+	color: #8b949e;
+}
+
+.write-ui .tiptap-editor p.is-editor-empty:first-child::before {
+	color: var(--color-secondary, #a3a3a3);
+	content: attr(data-placeholder);
+	float: left;
+	height: 0;
+	pointer-events: none;
+}

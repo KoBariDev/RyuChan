@@ -38,8 +38,8 @@ export function CustomSelect({ value, onChange, options, placeholder = 'Select..
                 type="button"
                 onClick={() => !disabled && setIsOpen(!isOpen)}
                 disabled={disabled}
-                className={`flex items-center justify-between w-full px-4 py-2 text-sm bg-base-100 border rounded-lg transition-all
-                    ${isOpen ? 'border-primary ring-2 ring-primary/20' : 'border-base-300 hover:border-primary'}
+                className={`flex items-center justify-between w-full px-4 py-2 text-sm bg-base-100/70 border rounded-xl transition-all
+                    ${isOpen ? 'border-primary ring-2 ring-primary/20' : 'border-base-200 hover:border-primary/50'}
                     ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
                 `}
             >
@@ -50,7 +50,7 @@ export function CustomSelect({ value, onChange, options, placeholder = 'Select..
             </button>
 
             {isOpen && (
-                <div className="absolute z-50 w-full mt-1 overflow-hidden bg-base-100 border border-base-200 rounded-lg shadow-xl max-h-60 overflow-y-auto">
+                <div className="absolute z-50 w-full mt-1 overflow-hidden bg-base-100/90 backdrop-blur-xl border border-base-200 rounded-xl shadow-xl max-h-60 overflow-y-auto">
                     {options.map((option) => (
                         <button
                             key={option.value}

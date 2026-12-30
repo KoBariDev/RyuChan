@@ -91,15 +91,7 @@ export function WriteActions() {
 			/>
 			<input ref={mdInputRef} type='file' accept='.md' className='hidden' onChange={handleMdFileChange} />
 
-			<ul className='flex items-center gap-2 px-4 md:px-6 pt-1 pb-2 max-w-[1400px] mx-auto w-full'>
-				<li className='mr-auto flex items-center gap-2 text-sm opacity-70 min-h-8'>
-					{loading && (
-						<>
-							<span className='loading loading-spinner loading-sm text-primary' />
-							<span>处理中…</span>
-						</>
-					)}
-				</li>
+			<ul className='absolute top-4 right-4 md:right-6 z-20 flex items-center gap-2'>
 				{mode === 'edit' && (
 					<>
 						<motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} className='flex items-center gap-2'>
@@ -111,7 +103,7 @@ export function WriteActions() {
 							animate={{ opacity: 1, scale: 1 }}
 							whileHover={{ scale: 1.05 }}
 							whileTap={{ scale: 0.95 }}
-							className='btn btn-sm btn-error btn-outline rounded-xl'
+							className='rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50'
 							disabled={loading}
 							onClick={handleDelete}>
 							删除
@@ -122,7 +114,7 @@ export function WriteActions() {
 							whileTap={{ scale: 0.95 }}
 							onClick={handleCancel}
 							disabled={saving}
-							className='btn btn-sm btn-ghost rounded-xl'>
+							className='bg-base-100/70 rounded-xl border px-4 py-2 text-sm disabled:opacity-50'>
 							取消
 						</motion.button>
 					</>
@@ -133,7 +125,7 @@ export function WriteActions() {
 					animate={{ opacity: 1, scale: 1 }}
 					whileHover={{ scale: 1.05 }}
 					whileTap={{ scale: 0.95 }}
-					className='btn btn-sm btn-ghost rounded-xl'
+					className='bg-base-100/70 rounded-xl border px-4 py-2 text-sm disabled:opacity-50'
 					disabled={loading}
 					onClick={handleImportMd}>
 					导入 MD
@@ -143,7 +135,7 @@ export function WriteActions() {
 					animate={{ opacity: 1, scale: 1 }}
 					whileHover={{ scale: 1.05 }}
 					whileTap={{ scale: 0.95 }}
-					className='btn btn-sm btn-ghost rounded-xl'
+					className='bg-base-100/70 rounded-xl border px-6 py-2 text-sm disabled:opacity-50'
 					disabled={loading}
 					onClick={openPreview}>
 					预览
@@ -153,7 +145,7 @@ export function WriteActions() {
 					animate={{ opacity: 1, scale: 1 }}
 					whileHover={{ scale: 1.05 }}
 					whileTap={{ scale: 0.95 }}
-					className='btn btn-sm btn-primary rounded-xl px-6 shadow-lg shadow-primary/20'
+					className='brand-btn px-6 disabled:opacity-50'
 					disabled={loading}
 					onClick={handleImportOrPublish}>
 					{buttonText}

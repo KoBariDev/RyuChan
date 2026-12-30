@@ -1,15 +1,14 @@
-import { motion } from 'motion/react'
 import { useWriteStore } from '../../stores/write-store'
 import { TagInput } from '../ui/tag-input'
 import { CustomSelect } from '../ui/custom-select'
 import { useState } from 'react'
 
 type MetaSectionProps = {
-	delay?: number
 	categories?: string[]
 }
 
-export function MetaSection({ delay = 0, categories = [] }: MetaSectionProps) {
+export function MetaSection({ categories = [] }: MetaSectionProps) {
+	const mode = useWriteStore(s => s.mode)
 	const { form, updateForm } = useWriteStore()
 	// 如果当前选中的分类不在预设列表中，且有值，则默认为自定义模式
 	const [isCustomCategory, setIsCustomCategory] = useState(() => {
@@ -24,26 +23,38 @@ export function MetaSection({ delay = 0, categories = [] }: MetaSectionProps) {
 	]
 
 	return (
-		<motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay }} className='p-2 relative'>
-
-			<div className='mt-3 space-y-3'>
+		<div className='space-y-3.5'>
+			<div>
+				<label className='text-base-content/60 mb-1.5 block text-xs font-medium'>链接标识（Slug）</label>
+				<input
+					type='text'
+					placeholder='例如：my-first-post'
+					className='w-full rounded-xl border bg-base-100/70 px-3 py-2 text-sm outline-none disabled:opacity-50'
+					value={form.slug}
+					disabled={mode === 'edit'}
+					onChange={e => updateForm({ slug: e.target.value.toLowerCase() })}
+				/>
+			</div>
+			<div>
+				<label className='text-base-content/60 mb-1.5 block text-xs font-medium'>文章摘要</label>
 				<textarea
 					placeholder='为这篇文章写一段简短摘要'
-					rows={3}
-					className='textarea textarea-bordered w-full bg-base-100 focus:textarea-primary resize-none text-sm'
+					rows={2}
+					className='w-full resize-none rounded-xl border bg-base-100/70 px-3 py-2 text-sm outline-none'
 					value={form.summary}
 					onChange={e => updateForm({ summary: e.target.value })}
 				/>
+			</div>
 
-				<div className="text-xs font-medium text-base-content/70">Badge</div>
+				<div className="text-base-content/60 mb-1.5 block text-xs font-medium">Badge</div>
 				<input
 					placeholder='Pin - 置顶文章（可选）'
-					className='input input-bordered w-full bg-base-100 focus:input-primary text-sm'
+					className='w-full rounded-xl border bg-base-100/70 px-3 py-2 text-sm outline-none'
 					value={form.badge || ''}
 					onChange={e => updateForm({ badge: e.target.value })}
 				/>
 
-				<div className="text-xs font-medium text-base-content/70">文件格式</div>
+				<div className="text-base-content/60 mb-1.5 block text-xs font-medium">文件格式</div>
 				<CustomSelect
 					value={form.fileFormat}
 					onChange={value => updateForm({ fileFormat: value as 'md' | 'mdx' })}
@@ -54,10 +65,10 @@ export function MetaSection({ delay = 0, categories = [] }: MetaSectionProps) {
 					placeholder="选择文件格式"
 				/>
 
-				<div className="text-xs font-medium text-base-content/70">标签</div>
+				<div className="text-base-content/60 mb-1.5 block text-xs font-medium">标签</div>
 				<TagInput tags={form.tags} onChange={tags => updateForm({ tags })} />
 
-				<div className="text-xs font-medium text-base-content/70">分类</div>
+				<div className="text-base-content/60 mb-1.5 block text-xs font-medium">分类</div>
 				{categories.length > 0 && !isCustomCategory ? (
 					<CustomSelect
 						value={categories.includes(form.categories[0]) ? form.categories[0] : ''}
@@ -85,29 +96,32 @@ export function MetaSection({ delay = 0, categories = [] }: MetaSectionProps) {
 					</div>
 				)}
 
-				<input
+				<div>
+					<label className='text-base-content/60 mb-1.5 block text-xs font-medium'>发布时间</label>
+					<input
 					type='datetime-local'
 					placeholder='日期'
-					className='input input-bordered w-full bg-base-100 focus:input-primary text-sm'
+					className='w-full rounded-xl border bg-base-100/70 px-3 py-2 text-sm outline-none'
 					value={form.date}
 					onChange={e => {
 						updateForm({ date: e.target.value })
 					}}
-				/>
+					/>
+				</div>
 
-				<div className='flex items-center gap-2 pt-1'>
+				<div className='flex items-center justify-between gap-3 rounded-xl border border-base-200 bg-base-100/70 px-3.5 py-2.5'>
 					<input
 						type='checkbox'
 						id='hidden-check'
 						checked={form.hidden || false}
 						onChange={e => updateForm({ hidden: e.target.checked })}
-						className='checkbox checkbox-primary checkbox-sm'
+						className='toggle toggle-primary toggle-sm order-2'
 					/>
-					<label htmlFor='hidden-check' className='cursor-pointer text-sm text-base-content/80 select-none'>
-						隐藏此文章（草稿）
-					</label>
+					<div>
+						<label htmlFor='hidden-check' className='block cursor-pointer text-xs font-medium select-none'>隐藏文章</label>
+						<div className='text-base-content/60 text-[11px]'>仅导入密钥后可见</div>
+					</div>
 				</div>
-			</div>
-		</motion.div>
+		</div>
 	)
 }

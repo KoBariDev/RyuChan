@@ -1,15 +1,10 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { motion } from 'motion/react'
 import { toast } from 'sonner'
 import { useWriteStore } from '../../stores/write-store'
 
-type CoverSectionProps = {
-	delay?: number
-}
-
-export function CoverSection({ delay = 0 }: CoverSectionProps) {
+export function CoverSection() {
 	const { images, setCover, cover, addFiles } = useWriteStore()
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	const [urlInput, setUrlInput] = useState('')
@@ -102,10 +97,10 @@ export function CoverSection({ delay = 0 }: CoverSectionProps) {
 	}
 
 	return (
-		<motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay }} className='p-2 relative'>
+		<>
 			<div className="flex items-center justify-between mb-3">
 				{cover && (
-					<button onClick={handleClearCover} className="btn btn-xs btn-ghost text-base-content/40 hover:text-error">
+					<button onClick={handleClearCover} className="text-xs text-base-content/40 hover:text-error">
 						清除封面
 					</button>
 				)}
@@ -113,21 +108,21 @@ export function CoverSection({ delay = 0 }: CoverSectionProps) {
 
 			<input ref={fileInputRef} type='file' accept='image/*' className='hidden' onChange={handleFileChange} />
 			<div
-				className='bg-base-100 h-[150px] overflow-hidden rounded-xl border border-base-200 border-dashed hover:border-primary/50 transition-colors'
+				className='bg-base-100/70 h-[150px] overflow-hidden rounded-3xl border'
 				onDragOver={e => {
 					e.preventDefault()
 				}}
 				onDrop={handleCoverDrop}>
 				{!!coverPreviewUrl ? (
 					<div className="group relative h-full w-full cursor-pointer" onClick={handleClickUpload}>
-						<img src={coverPreviewUrl} alt='cover preview' className='h-full w-full rounded-xl object-cover' />
-						<div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+						<img src={coverPreviewUrl} alt='cover preview' className='h-full w-full rounded-2xl object-cover' />
+						<div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
 							<span className="text-sm text-white font-semibold">点击更换封面</span>
 						</div>
 					</div>
 				) : (
-					<div className='grid h-full w-full cursor-pointer place-items-center transition-colors hover:bg-base-200/50' onClick={handleClickUpload}>
-						<span className='text-3xl leading-none text-base-content/20'>+</span>
+					<div className='grid h-full w-full cursor-pointer place-items-center transition-colors hover:bg-base-100/70' onClick={handleClickUpload}>
+						<span className='text-sm leading-none text-neutral-400'>点击或拖入图片上传封面</span>
 					</div>
 				)}
 			</div>
@@ -135,16 +130,16 @@ export function CoverSection({ delay = 0 }: CoverSectionProps) {
 			<div className="flex gap-2 mt-3">
 				<input
 					type="text"
-					className="input input-sm input-bordered w-full text-xs"
+					className="bg-base-100/70 min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm outline-none"
 					placeholder="输入图片 URL"
 					value={urlInput}
 					onChange={e => setUrlInput(e.target.value)}
 					onKeyDown={e => e.key === 'Enter' && handleUrlSubmit()}
 				/>
-				<button className="btn btn-sm btn-primary btn-square" onClick={handleUrlSubmit}>
+				<button className="rounded-lg border border-base-200 bg-base-100/70 px-3 py-2 text-sm" onClick={handleUrlSubmit}>
 					<span className="text-xs">OK</span>
 				</button>
 			</div>
-		</motion.div>
+		</>
 	)
 }

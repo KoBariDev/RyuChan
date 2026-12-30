@@ -1,14 +1,9 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { motion } from 'motion/react'
 import { useWriteStore } from '../../stores/write-store'
 
-type ImagesSectionProps = {
-	delay?: number
-}
-
-export function ImagesSection({ delay = 0 }: ImagesSectionProps) {
+export function ImagesSection() {
 	const { images, cover, addUrlImage, addFiles, deleteImage } = useWriteStore()
 	const [urlInput, setUrlInput] = useState<string>('')
 	const fileInputRef = useRef<HTMLInputElement>(null)
@@ -16,18 +11,18 @@ export function ImagesSection({ delay = 0 }: ImagesSectionProps) {
 	const coverId = cover?.id ?? null
 
 	return (
-		<motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay }} className='p-2 relative'>
+		<>
 
 			<div className='mt-3 flex items-center gap-2'>
 				<input
 					type='text'
 					placeholder='https://...'
-					className='input input-bordered input-sm flex-1 min-w-0 bg-base-100 focus:input-primary'
+					className='bg-base-100/70 min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm outline-none'
 					value={urlInput}
 					onChange={e => setUrlInput(e.target.value)}
 				/>
 				<button
-					className='btn btn-sm btn-ghost border-base-300 shrink-0'
+					className='shrink-0 rounded-lg border border-base-200 bg-base-100/70 px-3 py-2 text-sm'
 					onClick={() => {
 						const v = urlInput.trim()
 						if (!v) return
@@ -56,7 +51,7 @@ export function ImagesSection({ delay = 0 }: ImagesSectionProps) {
 			<div className='mt-3 grid grid-cols-4 gap-2 max-h-[200px] overflow-y-auto'>
 				{/* plus tile */}
 				<div
-					className='group bg-base-100 hover:bg-base-200 relative grid aspect-square cursor-pointer place-items-center rounded-lg border border-base-200 border-dashed transition-colors'
+					className='group bg-base-100/70 hover:bg-base-content/10 relative grid aspect-square cursor-pointer place-items-center rounded-lg border'
 					onClick={() => fileInputRef.current?.click()}
 					onDragOver={e => {
 						e.preventDefault()
@@ -66,7 +61,7 @@ export function ImagesSection({ delay = 0 }: ImagesSectionProps) {
 						const files = e.dataTransfer.files
 						if (files && files.length) addFiles(files)
 					}}>
-					<span className='text-2xl leading-none text-base-content/20'>+</span>
+					<span className='text-2xl leading-none text-neutral-400'>+</span>
 				</div>
 
 				{images.map(item => {
@@ -78,7 +73,7 @@ export function ImagesSection({ delay = 0 }: ImagesSectionProps) {
 					return (
 						<div
 							key={item.id}
-							className={`group relative aspect-square overflow-hidden rounded-lg border border-base-200 bg-base-100 text-xs ${isCover ? 'ring-2 ring-primary' : ''}`}>
+							className={`group relative aspect-square overflow-hidden rounded-lg border border-base-200 bg-base-100/70 text-xs ${isCover ? 'ring-2 ring-blue-500' : ''}`}>
 							<img
 								src={src}
 								className='h-full w-full object-cover'
@@ -88,9 +83,9 @@ export function ImagesSection({ delay = 0 }: ImagesSectionProps) {
 									e.dataTransfer.setData('text/markdown', markdown)
 								}}
 							/>
-							{isCover && <div className='absolute top-1 left-1 rounded-md bg-primary px-1.5 py-0.5 text-primary-content shadow text-[10px]'>封面</div>}
+							{isCover && <div className='absolute top-1 left-1 rounded-md bg-blue-500 px-1.5 py-0.5 text-white shadow'>封面</div>}
 							<div className='absolute top-1 right-1 hidden group-hover:flex'>
-								<button type='button' className='rounded-md bg-base-100/80 px-1.5 py-0.5 shadow hover:bg-base-100 text-base-content' onClick={() => deleteImage(item.id)}>
+								<button type='button' className='rounded-md bg-base-100/70 px-1.5 py-0.5 shadow transition hover:brightness-105' onClick={() => deleteImage(item.id)}>
 									×
 								</button>
 							</div>
@@ -98,6 +93,6 @@ export function ImagesSection({ delay = 0 }: ImagesSectionProps) {
 					)
 				})}
 			</div>
-		</motion.div>
+		</>
 	)
 }
