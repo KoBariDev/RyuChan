@@ -503,7 +503,8 @@ export function ConfigPage() {
                                                 value={parsedConfig?.site?.layout?.posts || 'magazine'}
                                                 onChange={val => updateConfigValue('site.layout.posts', val)}
                                                 options={[
-                                                    { value: 'magazine', label: '杂志流 (magazine)' },
+                                                    { value: 'magazine', label: '杂志网格 (magazine)' },
+                                                    { value: 'magazine-list', label: '杂志列表 (magazine-list)' },
                                                     { value: 'grid', label: '双列网格 (grid)' },
                                                     { value: 'list', label: '横向列表 (list)' },
                                                 ]}

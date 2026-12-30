@@ -44,7 +44,7 @@ export const BANNER_DEFAULT_MODE = (BANNER_MODES.includes(config.site.banner?.de
   : 'normal') as BannerMode;
 // 布局配置校验，非法值回退 rail / magazine / true
 const NAVBAR_MODES = ['rail', 'top', 'dock'] as const;
-const POSTS_MODES = ['magazine', 'grid', 'list'] as const;
+const POSTS_MODES = ['magazine', 'magazine-list', 'grid', 'list'] as const;
 export const SITE_LAYOUT = {
   navbar: (NAVBAR_MODES.includes(config.site.layout?.navbar as any)
     ? config.site.layout?.navbar
