@@ -1859,9 +1859,7 @@ details.collapse {
   z-index: 50;
   flex-direction: column;
   padding: 14px 10px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: none;
+  overflow: visible; /* 面板/下拉不能被裁剪，菜单区单独滚动 */
   border-radius: 24px;
   background: var(--layout-glass);
   backdrop-filter: blur(16px);
@@ -1871,7 +1869,17 @@ details.collapse {
   transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
               transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.35s;
 }
-.rail-nav::-webkit-scrollbar { display: none; }
+.rail-menu { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; min-height: 0; }
+.rail-menu::-webkit-scrollbar { display: none; }
+/* 左栏里的主题/Banner 下拉改到栏外弹出，不被裁剪 */
+.rail-nav .dropdown-content {
+  position: fixed;
+  left: calc(var(--rail-w-open) + 12px);
+  bottom: 72px;
+  top: auto;
+  right: auto;
+  z-index: 70;
+}
 .rail-nav:hover, .rail-nav.open { width: var(--rail-w-open); }
 .rail-lab {
   opacity: 0;
@@ -2120,4 +2128,19 @@ details.collapse {
 @media (hover: none) {
   .rail-handle { width: 28px; height: 92px; left: 4px; }
   .rail-zone { width: 34px; }
+}
+
+/* 布局模式下的避让：迷你播放器移右下，内容给把手留边 */
+@media (min-width: 768px) {
+  [data-navbar="rail"] #mini-player-container {
+    left: auto; right: 24px; align-items: flex-end;
+  }
+  [data-navbar="dock"] #mini-player-container {
+    left: auto; right: 24px; bottom: 104px; align-items: flex-end;
+  }
+  [data-navbar="rail"][data-autohide="true"] .site-content { padding-left: 26px; }
+}
+@media (max-width: 767px) {
+  [data-navbar="rail"] #mini-player-container,
+  [data-navbar="dock"] #mini-player-container { bottom: 104px; }
 }

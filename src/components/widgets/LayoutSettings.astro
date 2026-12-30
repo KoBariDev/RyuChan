@@ -30,6 +30,13 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
       <button type="button" data-layout-key="autohide" data-layout-value="true">开</button>
       <button type="button" data-layout-key="autohide" data-layout-value="false">关</button>
     </div>
+    <div class="layout-lab">Banner 模式</div>
+    <div class="layout-seg">
+      <button type="button" data-banner-seg="normal">Banner</button>
+      <button type="button" data-banner-seg="fullscreen">全屏</button>
+      <button type="button" data-banner-seg="background">背景</button>
+      <button type="button" data-banner-seg="hidden">隐藏</button>
+    </div>
     <button type="button" class="layout-reset" data-layout-reset>恢复站点默认</button>
   </div>
 </div>
@@ -70,10 +77,15 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
         btn.dataset.bound = "1";
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
-          const panel = btn.closest(".layout-settings")?.querySelector("[data-layout-panel]");
+          const panel = btn.closest(".layout-settings")?.querySelector("[data-layout-panel]")
+            || document.querySelector("[data-layout-panel]:not([hidden])");
           const willOpen = panel?.hasAttribute("hidden");
           document.querySelectorAll("[data-layout-panel]").forEach((p) => p.setAttribute("hidden", ""));
-          if (willOpen) panel?.removeAttribute("hidden");
+          if (willOpen && panel) {
+            // 面板移到 body，避免被左栏 overflow/transform 裁剪
+            document.body.appendChild(panel);
+            panel.removeAttribute("hidden");
+          }
         });
       });
       document.querySelectorAll("[data-layout-key]").forEach((btn) => {
@@ -87,6 +99,22 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
           save(layout);
         });
       });
+      const syncBannerSeg = () => {
+        const mode = document.documentElement.getAttribute("data-banner-mode") || "normal";
+        document.querySelectorAll("[data-banner-seg]").forEach((b) =>
+          b.classList.toggle("on", b.getAttribute("data-banner-seg") === mode));
+      };
+      syncBannerSeg();
+      document.querySelectorAll("[data-banner-seg]").forEach((btn) => {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = "1";
+        btn.addEventListener("click", () => {
+          const mode = btn.getAttribute("data-banner-seg");
+          document.documentElement.setAttribute("data-banner-mode", mode);
+          localStorage.setItem("banner-mode", mode);
+          syncBannerSeg();
+        });
+      });
       document.querySelectorAll("[data-layout-reset]").forEach((btn) => {
         if (btn.dataset.bound) return;
         btn.dataset.bound = "1";
@@ -97,7 +125,7 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
       });
     });
     document.addEventListener("click", (e) => {
-      if (!e.target.closest(".layout-settings")) {
+      if (!e.target.closest(".layout-settings, [data-layout-panel]")) {
         document.querySelectorAll("[data-layout-panel]").forEach((p) => p.setAttribute("hidden", ""));
       }
     });
