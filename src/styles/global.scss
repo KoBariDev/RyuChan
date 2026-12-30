@@ -3372,3 +3372,18 @@ details.collapse {
     -webkit-box-orient: vertical; overflow: hidden;
   }
 }
+
+/* 移动端封面定高，图片绝对填充 */
+@media (max-width: 767px) {
+  .post-card .pc-mobile > a:first-child {
+    height: 96px !important;
+    min-height: 96px !important;
+  }
+  .post-card .pc-mobile > a:first-child img {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+}
