@@ -223,15 +223,17 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
       </>
     ))}
     <div class="rail-sep"></div>
-    <a href="/blog/tags" class:list={["rail-item", isActivePath("/blog/tags") && "on"]}>
-      <Icon name="lucide:tag" class="w-5 h-5 flex-none" /><span class="rail-lab">标签</span>
-    </a>
-    <a href="/blog/categories" class:list={["rail-item", isActivePath("/blog/categories") && "on"]}>
-      <Icon name="lucide:folder" class="w-5 h-5 flex-none" /><span class="rail-lab">分类</span>
-    </a>
-    <a href="/blog/archives" class:list={["rail-item", isActivePath("/blog/archives") && "on"]}>
-      <Icon name="lucide:archive" class="w-5 h-5 flex-none" /><span class="rail-lab">归档</span>
-    </a>
+    <div class="rail-trio">
+      <a href="/blog/tags" class:list={[isActivePath("/blog/tags") && "on"]} title="标签" aria-label="标签">
+        <Icon name="lucide:tag" class="w-5 h-5" /><span>标签</span>
+      </a>
+      <a href="/blog/categories" class:list={[isActivePath("/blog/categories") && "on"]} title="分类" aria-label="分类">
+        <Icon name="lucide:folder" class="w-5 h-5" /><span>分类</span>
+      </a>
+      <a href="/blog/archives" class:list={[isActivePath("/blog/archives") && "on"]} title="归档" aria-label="归档">
+        <Icon name="lucide:archive" class="w-5 h-5" /><span>归档</span>
+      </a>
+    </div>
   </div>
   <div class="rail-sp"></div>
   <div class="rail-tools">
