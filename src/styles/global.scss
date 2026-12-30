@@ -2383,3 +2383,6 @@ details.collapse {
 @media (min-width: 768px) {
   [data-navbar="rail"] .site-content { padding-left: calc(var(--rail-w) + 16px); }
 }
+
+/* 侧边导航时首页归档/分类/标签/搜索入口卡与左栏重复，隐藏 */
+[data-navbar="rail"] .home-nav-cards { display: none !important; }
