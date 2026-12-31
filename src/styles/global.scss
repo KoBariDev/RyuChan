@@ -3937,25 +3937,49 @@ details.collapse {
 
 
 
-/* 杂志首篇大图：分类/标签/阅读量图标恢复对应颜色，不被白字覆盖 */
+/* 杂志布局大图：分类/标签/阅读量图标恢复对应颜色，不被白字覆盖
+   （选择器须压过白字规则的特异性，且文本/icon 是子元素要一起指定） */
 @media (min-width: 768px) {
-  [data-posts^="magazine"] .posts-first > .post-card:first-child .btn-category {
-    color: oklch(var(--p)) !important;
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .btn-category {
     background: oklch(var(--p) / 0.22) !important;
   }
-  [data-posts^="magazine"] .posts-first > .post-card:first-child .btn-tag {
-    color: oklch(var(--s)) !important;
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .btn-tag {
     background: oklch(var(--s) / 0.22) !important;
   }
-  [data-posts^="magazine"] .posts-first > .post-card:first-child .btn-category:hover {
-    color: oklch(var(--pc)) !important;
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .btn-category,
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .btn-category * {
+    color: oklch(var(--p)) !important;
+  }
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .btn-tag,
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .btn-tag * {
+    color: oklch(var(--s)) !important;
+  }
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .btn-category:hover {
     background: oklch(var(--p)) !important;
   }
-  [data-posts^="magazine"] .posts-first > .post-card:first-child .btn-tag:hover {
-    color: oklch(var(--sc)) !important;
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .btn-tag:hover {
     background: oklch(var(--s)) !important;
   }
-  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-meta .text-primary {
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .btn-category:hover,
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .btn-category:hover * {
+    color: oklch(var(--pc)) !important;
+  }
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .btn-tag:hover,
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .btn-tag:hover * {
+    color: oklch(var(--sc)) !important;
+  }
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .pc-meta .text-primary {
     color: oklch(var(--p)) !important;
   }
 }
+
+/* 天气卡布局：温度与状况左右撑满、垂直居中 */
+.weather-main { justify-content: space-between; }
+.weather-temp { font-size: 2.25rem; }
+.weather-cond { text-align: right; align-items: flex-end; }
+.home-side-widgets .card-base { padding: 1rem 1.25rem; gap: 0.4rem; }
+.home-side-widgets .weather-place { font-size: 1.05rem; }
+.home-side-widgets .weather-body { padding-left: 0; padding-right: 0; }
+.home-side-widgets .weather-temp { font-size: 2.6rem; }
+.home-side-widgets .weather-cond-text { font-size: 1rem; }
+.home-side-widgets .weather-range { font-size: 0.85rem; }
