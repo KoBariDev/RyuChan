@@ -383,9 +383,9 @@ export function ConfigPage() {
                         </div>
                         <div className="min-w-[240px] flex-1">
                             <Field label="站点标题图片">
-                                <div className="flex h-10 items-center gap-2.5 rounded-xl border border-base-200 bg-base-200/40 px-2.5">
+                                <div className="flex h-11 items-center justify-start gap-2.5 rounded-xl border border-base-200 bg-base-200/40 px-2">
                                     <img src={cfg.user?.title_image || cfg.user?.titleImage || '/logo.webp'} alt="站点标题图片"
-                                        className="h-7 w-10 shrink-0 rounded-md object-cover" />
+                                        className="h-10 w-20 shrink-0 rounded-md object-contain object-left" />
                                     <input type="text"
                                         className="input input-xs input-bordered min-w-0 flex-1 rounded-lg bg-base-100 font-mono text-[11px] focus:border-primary focus:outline-none"
                                         value={cfg.user?.title_image || cfg.user?.titleImage || ''} placeholder="图片路径或 URL"
@@ -399,15 +399,15 @@ export function ConfigPage() {
                             </Field>
                         </div>
                     </div>
+                    <TextField label="用户名称" value={cfg.user?.name || ''} onChange={v => up('user.name', v)} />
+                    <TextField label="个人主页" value={cfg.user?.site || ''} onChange={v => up('user.site', v)} />
+                    <TextField label="个人描述" span value={cfg.user?.description || ''} onChange={v => up('user.description', v)} placeholder="Ciallo～(∠・ω<)⌒★" />
                     <Field label="站点描述" span>
                         <textarea className="textarea textarea-bordered h-20 w-full resize-none rounded-xl bg-base-100 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                             value={cfg.site?.description || ''} onChange={e => up('site.description', e.target.value)} />
                     </Field>
                     <TextField label="日期格式" mono value={cfg.site?.date_format || ''} onChange={v => up('site.date_format', v)} placeholder="ddd MMM DD YYYY" hint="dayjs 格式，如 YYYY-MM-DD" />
                     <NumField label="每页文章数" min={1} value={cfg.site?.blog?.pageSize} onChange={v => up('site.blog.pageSize', v)} />
-                    <TextField label="用户名称" value={cfg.user?.name || ''} onChange={v => up('user.name', v)} />
-                    <TextField label="个人主页" value={cfg.user?.site || ''} onChange={v => up('user.site', v)} />
-                    <TextField label="个人描述" span value={cfg.user?.description || ''} onChange={v => up('user.description', v)} placeholder="Ciallo～(∠・ω<)⌒★" />
                 </div>
             </Section>
             <Section title="备案信息（可选）">
