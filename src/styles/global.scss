@@ -119,8 +119,8 @@
     pointer-events: none; /* 确保不阻挡点击 */
   }
 
-  /* 隐藏 Banner 中的文字内容和波浪 */
-  .banner .banner-inner > .relative.z-20, /* 标题容器 */
+  /* 隐藏 Banner 中的文字内容和波浪（标题层已移出 .banner 到 .banner-wrap 下） */
+  .banner-title-layer,
   .banner .waves {
     display: none !important;
   }
