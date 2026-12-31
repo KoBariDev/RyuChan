@@ -129,6 +129,7 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
                 this.volumeBar = document.getElementById('volume-bar');
                 this.btnPlaylist = document.getElementById('btn-show-playlist');
                 this.btnLyrics = document.getElementById('btn-show-lyrics');
+                this.btnLocateCurrent = document.getElementById('btn-locate-current');
                 this.playlistContainer = document.getElementById('playlist-container');
                 this.playlistSearchInput = document.getElementById('playlist-search-input');
                 this.playlistEmptyState = document.getElementById('playlist-empty-state');
@@ -291,6 +292,10 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
             if (this.btnLyrics && !this.btnLyrics.dataset.bound) {
                 this.btnLyrics.addEventListener('click', () => this.switchView('lyrics'));
                 this.btnLyrics.dataset.bound = "true";
+            }
+            if (this.btnLocateCurrent && !this.btnLocateCurrent.dataset.bound) {
+                this.btnLocateCurrent.addEventListener('click', () => this.scrollActivePlaylistItemIntoView('smooth'));
+                this.btnLocateCurrent.dataset.bound = "true";
             }
             
             // Progress Bar Dragging (mouse + touch)
@@ -489,8 +494,14 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
             const activeItem = this.playlistContainer?.querySelector('.playlist-item.active:not(.hidden)');
             if (!activeItem) return;
 
+            const scrollEl = this.playlistContainer.querySelector('.music-playlist-scroll');
+            if (!scrollEl) return;
             requestAnimationFrame(() => {
-                activeItem.scrollIntoView({ behavior, block: 'center', inline: 'nearest' });
+                const listRect = scrollEl.getBoundingClientRect();
+                const itemRect = activeItem.getBoundingClientRect();
+                const top = scrollEl.scrollTop + itemRect.top - listRect.top
+                    - scrollEl.clientHeight / 2 + itemRect.height / 2;
+                scrollEl.scrollTo({ top: Math.max(0, top), behavior });
             });
         }
 
@@ -934,7 +945,6 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
             }
             
             this.updateUI();
-            this.scrollActivePlaylistItemIntoView();
             window.dispatchEvent(new CustomEvent('ryuchan:music:songchange'));
             
              if('mediaSession' in navigator) {
@@ -1097,7 +1107,7 @@ export function initGlobalAudio(initialPlaylist, musicConfig = {}) {
                 this.btnLyrics?.classList.add('text-neu-text-muted');
                 this.btnLyrics?.classList.remove('bg-neu-btn-bg', 'text-neu-btn-text', 'shadow-sm');
                 this.applyPlaylistSearch();
-                this.scrollActivePlaylistItemIntoView();
+                this.scrollActivePlaylistItemIntoView('auto');
             } else {
                 this.lyricsContainer?.classList.remove('hidden');
                 this.playlistContainer?.classList.add('hidden');
