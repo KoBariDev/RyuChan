@@ -1,13 +1,13 @@
 'use client'
 
 import { useWriteStore } from './stores/write-store'
+import { AppToaster } from './components/app-toaster'
 import { usePreviewStore } from './stores/preview-store'
 import { WriteEditor } from './components/editor'
 import { WriteSidebar } from './components/sidebar'
 import { WriteActions } from './components/actions'
 import { WritePreview } from './components/preview'
 import { useEffect, useState } from 'react'
-import { Toaster } from 'sonner'
 import { useLoadBlog } from './hooks/use-load-blog'
 
 type WritePageProps = {
@@ -35,28 +35,7 @@ export default function WritePage({ categories = [] }: WritePageProps) {
 
     return (
         <>
-            <Toaster
-                position="top-left"
-                offset={{ top: 150, left: 72 }}
-                toastOptions={{
-                    className: 'rounded-full border border-base-200 bg-base-100/90 shadow-lg backdrop-blur-md',
-                    style: {
-                        fontSize: '0.85rem',
-                        padding: '8px 16px',
-                        width: 'fit-content',
-                        maxWidth: 'min(420px, calc(100vw - 48px))',
-                        borderRadius: '999px',
-                    },
-                    classNames: {
-                        title: 'text-sm font-medium',
-                        description: 'text-xs opacity-60',
-                        error: 'text-error',
-                        success: 'text-success',
-                    },
-                    duration: 4000,
-                    closeButton: false,
-                }}
-            />
+            <AppToaster />
             {isPreview ? (
                 <WritePreview form={form} coverPreviewUrl={coverPreviewUrl} onClose={closePreview} slug={slug || undefined} />
             ) : (
