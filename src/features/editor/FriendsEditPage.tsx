@@ -45,7 +45,8 @@ export default function FriendsEditPage({ initialFriends = [] }: Props) {
     items: friends,
     visibleItems: friends,
     getId: (item) => String(friends.indexOf(item)),
-    enabled: globalEditMode && editingIndices.size === 0,
+    enabled: globalEditMode,
+    isDraggable: (item) => !editingIndices.has(friends.indexOf(item)),
     onReorder: (next) => {
       const newIndexOf = new Map(next.map((item, i) => [friends.indexOf(item), i]))
       setFriends(next)

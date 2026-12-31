@@ -25,6 +25,8 @@ interface Options<T> {
   visibleItems: T[]
   getId: (item: T) => string
   enabled: boolean
+  /** 单张卡是否可拖（如内联编辑中的卡禁用，其余卡照常可拖） */
+  isDraggable?: (item: T) => boolean
   onReorder?: (items: T[]) => void
 }
 
@@ -36,7 +38,7 @@ interface Options<T> {
  *   阻止浏览器接管滚动触发 pointercancel
  * - 换位要求指针进入目标卡片中心区且有冷却，避免边缘抖动反复换位
  */
-export function useLongPressDragSort<T>({ items, visibleItems, getId, enabled, onReorder }: Options<T>) {
+export function useLongPressDragSort<T>({ items, visibleItems, getId, enabled, isDraggable, onReorder }: Options<T>) {
   const [drag, setDrag] = useState<DragState | null>(null)
   const [dragOrder, setDragOrder] = useState<string[] | null>(null)
   const pressRef = useRef<{ timer: number; startX: number; startY: number; pointerId: number } | null>(null)
@@ -144,6 +146,7 @@ export function useLongPressDragSort<T>({ items, visibleItems, getId, enabled, o
 
   const onPointerDown = (e: React.PointerEvent, item: T) => {
     if (!enabled || e.button !== 0 || dragRef.current) return
+    if (isDraggable && !isDraggable(item)) return
     if ((e.target as HTMLElement).closest('button, a, [contenteditable="true"], input, textarea')) return
     cancelPress()
     const id = getId(item)

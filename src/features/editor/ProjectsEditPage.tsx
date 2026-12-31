@@ -45,7 +45,8 @@ export default function ProjectsEditPage({ initialProjects = [] }: Props) {
     items: projects,
     visibleItems: projects,
     getId: (item) => String(projects.indexOf(item)),
-    enabled: globalEditMode && editingIndices.size === 0,
+    enabled: globalEditMode,
+    isDraggable: (item) => !editingIndices.has(projects.indexOf(item)),
     onReorder: (next) => {
       const newIndexOf = new Map(next.map((item, i) => [projects.indexOf(item), i]))
       setProjects(next)
