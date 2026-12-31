@@ -225,10 +225,8 @@ const DRAG_HINT = '按住每行左侧手柄可上下拖拽调整顺序'
 /* ---------- 分类定义 ---------- */
 
 const ICONS: Record<string, ReactNode> = {
-    site: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" /></>,
-    owner: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></>,
+    basic: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></>,
     social: <><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></>,
-    images: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="m21 15-4.5-4.5L6 21" /></>,
     banner: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 15c3-2 6-2 9 0s6 2 9 0" /></>,
     theme: <><circle cx="12" cy="12" r="9" /><circle cx="8.5" cy="10" r="1" fill="currentColor" /><circle cx="12" cy="7.5" r="1" fill="currentColor" /><circle cx="15.5" cy="10" r="1" fill="currentColor" /><path d="M12 21c4 0 9-2.5 9-9" /></>,
     layout: <><rect x="3" y="3" width="7" height="18" rx="2" /><rect x="14" y="3" width="7" height="8" rx="2" /><rect x="14" y="15" width="7" height="6" rx="2" /></>,
@@ -240,10 +238,8 @@ const ICONS: Record<string, ReactNode> = {
 }
 
 const CATEGORIES = [
-    { id: 'site', label: '站点信息', desc: '标题、语言、描述与备案，展示在首页、页脚与浏览器标签上。' },
-    { id: 'owner', label: '站长资料', desc: '站长名称、个人主页与一句话介绍。' },
+    { id: 'basic', label: '基本资料', desc: '站点头像、浏览器图标、站点与站长信息、备案与打赏二维码。' },
     { id: 'social', label: '社交链接', desc: '侧边栏与页脚的社交按钮，按住手柄拖拽排序。' },
-    { id: 'images', label: '图片素材', desc: '头像、浏览器图标、标题图片与打赏二维码。' },
     { id: 'banner', label: 'Banner 壁纸', desc: '顶部壁纸的模式、高度与图片列表。' },
     { id: 'theme', label: '主题外观', desc: '默认浅色/深色主题与代码块配色。' },
     { id: 'layout', label: '布局与导航', desc: '默认导航/文章布局与导航菜单。' },
@@ -292,60 +288,12 @@ export function ConfigPage() {
         triggerImageUpload, updateConfigValue, updatePlaylistEntry,
         uploadTarget, uploadingImage,
     } = ed
-    const [category, setCategory] = useState<CategoryId>('site')
+    const [category, setCategory] = useState<CategoryId>('basic')
     const cfg = parsedConfig || {}
     const up = updateConfigValue
     const themeOptions = THEMES.map(t => ({ value: t.name, label: t.name }))
     const activeCat = CATEGORIES.find(c => c.id === category)!
 
-    /* 实时预览：开启后主题/布局/Banner 模式立即应用到当前页面，
-       关闭或离开页面恢复访客原选择（只改 html 属性，不写 localStorage） */
-    const [livePreview, setLivePreview] = useState(false)
-    const savedAttrsRef = useRef<Record<string, string | null> | null>(null)
-    const previewTheme = cfg.site?.theme?.default === 'dark'
-        ? cfg.site?.theme?.dark
-        : cfg.site?.theme?.default === 'system'
-            ? (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? cfg.site?.theme?.dark : cfg.site?.theme?.light)
-            : cfg.site?.theme?.light
-    useEffect(() => {
-        const el = document.documentElement
-        const ATTRS = ['data-theme', 'data-theme-type', 'data-navbar', 'data-posts', 'data-rail-side', 'data-banner-mode']
-        if (!livePreview) {
-            if (savedAttrsRef.current) {
-                for (const a of ATTRS) {
-                    const v = savedAttrsRef.current[a]
-                    if (v === null) el.removeAttribute(a); else el.setAttribute(a, v)
-                }
-                savedAttrsRef.current = null
-            }
-            return
-        }
-        if (!savedAttrsRef.current) {
-            savedAttrsRef.current = Object.fromEntries(ATTRS.map(a => [a, el.getAttribute(a)]))
-        }
-        const DARK_THEMES = ['dark', 'synthwave', 'halloween', 'forest', 'black', 'luxury', 'dracula', 'business', 'night', 'coffee', 'dim', 'sunset', 'abyss']
-        if (previewTheme) {
-            el.setAttribute('data-theme', previewTheme)
-            el.setAttribute('data-theme-type',
-                previewTheme === cfg.site?.theme?.dark || DARK_THEMES.includes(previewTheme) ? 'dark' : 'light')
-        }
-        if (cfg.site?.layout?.navbar) el.setAttribute('data-navbar', cfg.site.layout.navbar)
-        if (cfg.site?.layout?.posts) el.setAttribute('data-posts', cfg.site.layout.posts)
-        if (cfg.site?.layout?.railSide) el.setAttribute('data-rail-side', cfg.site.layout.railSide)
-        if (cfg.site?.banner?.defaultMode) el.setAttribute('data-banner-mode', cfg.site.banner.defaultMode)
-    }, [livePreview, previewTheme, cfg.site?.theme?.dark, cfg.site?.layout?.navbar,
-        cfg.site?.layout?.posts, cfg.site?.layout?.railSide, cfg.site?.banner?.defaultMode])
-    useEffect(() => () => {
-        // 离开配置页恢复访客原选择
-        const saved = savedAttrsRef.current
-        if (saved) {
-            const el = document.documentElement
-            for (const [a, v] of Object.entries(saved)) {
-                if (v === null) el.removeAttribute(a); else el.setAttribute(a, v)
-            }
-        }
-    }, [])
 
     const socialList = (kind: 'sidebar' | 'footer') => {
         const items: any[] = cfg.user?.[kind]?.social || []
@@ -381,8 +329,22 @@ export function ConfigPage() {
         )
     }
 
-    const renderSite = () => (
+    const renderBasic = () => (
         <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                <ImageCard label="站点头像" desc="侧边栏与关于页展示" round fallback="/profile.webp"
+                    value={cfg.user?.avatar || ''} onChange={v => up('user.avatar', v)}
+                    onUpload={() => triggerImageUpload('user.avatar')}
+                    uploading={uploadingImage && uploadTarget === 'user.avatar'} />
+                <ImageCard label="浏览器图标" desc="标签页 favicon" fallback="/favicon.ico"
+                    value={cfg.site?.favicon || ''} onChange={v => up('site.favicon', v)}
+                    onUpload={() => triggerImageUpload('site.favicon')}
+                    uploading={uploadingImage && uploadTarget === 'site.favicon'} />
+                <ImageCard label="站点标题图片" desc="标题以图片显示时使用" fallback="/logo.webp"
+                    value={cfg.user?.title_image || cfg.user?.titleImage || ''} onChange={v => up('user.title_image', v)}
+                    onUpload={() => triggerImageUpload('user.title_image')}
+                    uploading={uploadingImage && uploadTarget === 'user.title_image'} />
+            </div>
             <Section title="站点信息">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <TextField label="站点标题" value={cfg.site?.title || ''} onChange={v => up('site.title', v)} />
@@ -412,11 +374,6 @@ export function ConfigPage() {
                     <TextField label="备案链接" value={cfg.site?.icp_link || ''} onChange={v => up('site.icp_link', v)} placeholder="https://beian.miit.gov.cn/" />
                 </div>
             </Section>
-        </div>
-    )
-
-    const renderOwner = () => (
-        <div className="space-y-4">
             <Section title="站长信息">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <TextField label="用户名称" value={cfg.user?.name || ''} onChange={v => up('user.name', v)} />
@@ -424,43 +381,20 @@ export function ConfigPage() {
                     <TextField label="个人描述" span value={cfg.user?.description || ''} onChange={v => up('user.description', v)} placeholder="Ciallo～(∠・ω<)⌒★" />
                 </div>
             </Section>
+            <Section title="打赏二维码">
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                    <ImageCard label="微信赞赏码" desc="文章页赞赏弹窗" fallback="/WeChat.jpg"
+                        value={cfg.user?.qr_wechat || ''} onChange={v => up('user.qr_wechat', v)}
+                        onUpload={() => triggerImageUpload('user.qr_wechat')}
+                        uploading={uploadingImage && uploadTarget === 'user.qr_wechat'} />
+                    <ImageCard label="支付宝收款码" desc="文章页赞赏弹窗" fallback="/Alipay.jpg"
+                        value={cfg.user?.qr_alipay || ''} onChange={v => up('user.qr_alipay', v)}
+                        onUpload={() => triggerImageUpload('user.qr_alipay')}
+                        uploading={uploadingImage && uploadTarget === 'user.qr_alipay'} />
+                </div>
+            </Section>
         </div>
     )
-
-    const renderImages = () => {
-        return (
-            <div className="space-y-4">
-                <Section title="图标与头像" hint="更换后保存时统一推送">
-                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                        <ImageCard label="站点头像" desc="侧边栏与关于页展示" round fallback="/profile.webp"
-                            value={cfg.user?.avatar || ''} onChange={v => up('user.avatar', v)}
-                            onUpload={() => triggerImageUpload('user.avatar')}
-                            uploading={uploadingImage && uploadTarget === 'user.avatar'} />
-                        <ImageCard label="浏览器图标" desc="标签页 favicon" fallback="/favicon.ico"
-                            value={cfg.site?.favicon || ''} onChange={v => up('site.favicon', v)}
-                            onUpload={() => triggerImageUpload('site.favicon')}
-                            uploading={uploadingImage && uploadTarget === 'site.favicon'} />
-                        <ImageCard label="站点标题图片" desc="标题以图片显示时使用" fallback="/logo.webp"
-                            value={cfg.user?.title_image || cfg.user?.titleImage || ''} onChange={v => up('user.title_image', v)}
-                            onUpload={() => triggerImageUpload('user.title_image')}
-                            uploading={uploadingImage && uploadTarget === 'user.title_image'} />
-                    </div>
-                </Section>
-                <Section title="打赏二维码">
-                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                        <ImageCard label="微信赞赏码" desc="文章页赞赏弹窗" fallback="/WeChat.jpg"
-                            value={cfg.user?.qr_wechat || ''} onChange={v => up('user.qr_wechat', v)}
-                            onUpload={() => triggerImageUpload('user.qr_wechat')}
-                            uploading={uploadingImage && uploadTarget === 'user.qr_wechat'} />
-                        <ImageCard label="支付宝收款码" desc="文章页赞赏弹窗" fallback="/Alipay.jpg"
-                            value={cfg.user?.qr_alipay || ''} onChange={v => up('user.qr_alipay', v)}
-                            onUpload={() => triggerImageUpload('user.qr_alipay')}
-                            uploading={uploadingImage && uploadTarget === 'user.qr_alipay'} />
-                    </div>
-                </Section>
-            </div>
-        )
-    }
 
     const renderBanner = () => {
         const bannerImages: string[] = cfg.site?.banner?.images || []
@@ -851,10 +785,8 @@ export function ConfigPage() {
 
     const renderCategory = () => {
         switch (category) {
-            case 'site': return renderSite()
-            case 'owner': return renderOwner()
+            case 'basic': return renderBasic()
             case 'social': return renderSocial()
-            case 'images': return renderImages()
             case 'banner': return renderBanner()
             case 'theme': return renderTheme()
             case 'layout': return renderLayout()
@@ -869,7 +801,7 @@ export function ConfigPage() {
     /* ---------- 页面骨架：顶部操作栏 + 左侧分类栏 + 右侧共用卡片 ---------- */
 
     const topBar = (
-        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-base-200 bg-base-100/85 px-4 py-3 backdrop-blur-sm sm:px-5">
+        <div className="z-20 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-base-200 bg-base-100/85 px-4 py-3 backdrop-blur-sm sm:px-5">
             <div className="flex items-center gap-3">
                 <div className="join rounded-xl bg-base-200 p-1">
                     {(['visual', 'code'] as const).map(m => (
@@ -879,12 +811,6 @@ export function ConfigPage() {
                         </button>
                     ))}
                 </div>
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-base-content/70"
-                    title="改主题/布局/Banner 模式时立即应用到当前页面，关闭恢复原样">
-                    <input type="checkbox" className="toggle toggle-sm toggle-primary"
-                        checked={livePreview} onChange={e => setLivePreview(e.target.checked)} />
-                    实时预览
-                </label>
             </div>
             <div className="flex items-center gap-2.5">
                 {!isAuth && (
@@ -903,7 +829,7 @@ export function ConfigPage() {
     )
 
     return (
-        <div className="mx-auto my-8 w-full max-w-5xl px-3 font-sans sm:px-4">
+        <div className="mx-auto my-4 w-full max-w-5xl px-3 font-sans sm:px-4">
             <AppToaster />
             <input ref={keyInputRef} type="file" accept=".pem" className="hidden"
                 onChange={async e => {
@@ -913,11 +839,11 @@ export function ConfigPage() {
                 }} />
             <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelect} />
 
-            <div className="overflow-hidden rounded-3xl border border-base-200 bg-base-200/30 shadow-2xl">
+            <div className="flex h-[calc(100dvh-6.5rem)] min-h-[520px] flex-col overflow-hidden rounded-3xl border border-base-200 bg-base-200/30 shadow-2xl">
                 {topBar}
-                <div className="flex min-h-[560px] flex-col md:flex-row">
+                <div className="flex min-h-0 flex-1 flex-col md:flex-row">
                     {/* 左侧分类栏（与右侧同色阶，移动端变顶部横向 pill） */}
-                    <aside className="shrink-0 border-base-200 bg-base-200/70 md:w-48 md:border-r">
+                    <aside className="shrink-0 border-base-200 bg-base-200/70 md:h-full md:w-48 md:overflow-y-auto md:border-r">
                         <div className="px-5 pb-2 pt-5 md:pb-4">
                             <div className="text-base font-bold">站点配置</div>
                             <div className="mt-0.5 text-xs text-base-content/50">外观与偏好设置</div>
@@ -940,7 +866,7 @@ export function ConfigPage() {
                     </aside>
 
                     {/* 右侧内容 */}
-                    <div className="flex min-w-0 flex-1 flex-col">
+                    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                         {loading ? (
                             <div className="flex h-64 items-center justify-center">
                                 <span className="loading loading-spinner loading-lg text-primary" />
@@ -959,10 +885,10 @@ export function ConfigPage() {
                                 </button>
                             </div>
                         ) : (
-                            <div className="flex-1 p-4 sm:p-6">
+                            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6" data-config-scroll>
                                 {mode === 'code' ? (
                                     <textarea
-                                        className="h-[600px] w-full resize-none rounded-3xl border border-base-300 bg-base-100 p-5 font-mono text-sm shadow-inner focus:border-primary focus:outline-none"
+                                        className="h-full min-h-[420px] w-full resize-none rounded-3xl border border-base-300 bg-base-100 p-5 font-mono text-sm shadow-inner focus:border-primary focus:outline-none"
                                         value={configContent}
                                         onChange={e => { setConfigContent(e.target.value); setIsDirty(true) }}
                                         spellCheck={false}
