@@ -59,7 +59,7 @@ export default function WritePage({ categories = [] }: WritePageProps) {
                             </div>
                         </div>
                     ) : (
-                        <div className='flex flex-col md:flex-row h-full justify-center gap-6 px-4 md:px-6 pt-2 pb-12'>
+                        <div className='flex flex-col md:flex-row h-full w-full max-w-[1180px] mx-auto justify-center gap-6 px-4 md:px-6 pt-2 pb-12'>
                             <WriteEditor />
                             <WriteSidebar categories={categories} />
                         </div>

@@ -75,6 +75,7 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
       <button type="button" data-banner-seg="hidden">隐藏</button>
     </div>
     <div class="layout-lab">主题色板</div>
+    <div class="layout-themes-wrap" data-themes-wrap>
     <div class="layout-themes">
       {themes.map((theme) => (
         <button type="button" data-panel-theme={theme.name} title={theme.name} aria-label={theme.name}>
@@ -83,8 +84,33 @@ const { className = "btn btn-ghost btn-circle hover:bg-white/10 text-primary" } 
         </button>
       ))}
     </div>
+    </div>
+    <button type="button" class="layout-themes-toggle" data-themes-toggle aria-expanded="false">展开全部 35 个主题</button>
     <button type="button" class="layout-reset" data-layout-reset>恢复站点默认</button>
   </div>
 </div>
 
 
+
+<script is:inline>
+  // 主题色板展开/收起：默认两行，展开全部
+  (() => {
+    const init = () => {
+      document.querySelectorAll('[data-themes-toggle]').forEach(btn => {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = '1';
+        const wrap = btn.parentElement.querySelector('[data-themes-wrap]');
+        const grid = wrap.querySelector('.layout-themes');
+        const collapsed = () => 122;
+        btn.addEventListener('click', () => {
+          const open = btn.getAttribute('aria-expanded') === 'true';
+          wrap.style.maxHeight = (open ? collapsed() : grid.scrollHeight) + 'px';
+          btn.setAttribute('aria-expanded', String(!open));
+          btn.textContent = open ? '展开全部 35 个主题' : '收起';
+        });
+      });
+    };
+    document.addEventListener('astro:page-load', init);
+    init();
+  })();
+</script>
