@@ -268,8 +268,7 @@ const DRAG_HINT = '按住每行左侧手柄可上下拖拽调整顺序'
 const ICONS: Record<string, ReactNode> = {
     basic: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></>,
     social: <><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></>,
-    banner: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 15c3-2 6-2 9 0s6 2 9 0" /></>,
-    theme: <><circle cx="12" cy="12" r="9" /><circle cx="8.5" cy="10" r="1" fill="currentColor" /><circle cx="12" cy="7.5" r="1" fill="currentColor" /><circle cx="15.5" cy="10" r="1" fill="currentColor" /><path d="M12 21c4 0 9-2.5 9-9" /></>,
+    appearance: <><circle cx="12" cy="12" r="9" /><circle cx="8.5" cy="10" r="1" fill="currentColor" /><circle cx="12" cy="7.5" r="1" fill="currentColor" /><circle cx="15.5" cy="10" r="1" fill="currentColor" /><path d="M12 21c4 0 9-2.5 9-9" /></>,
     layout: <><rect x="3" y="3" width="7" height="18" rx="2" /><rect x="14" y="3" width="7" height="8" rx="2" /><rect x="14" y="15" width="7" height="6" rx="2" /></>,
     pages: <><path d="M5 3h11l3 3v15H5z" /><path d="M9 9h6M9 13h6" /></>,
     music: <><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></>,
@@ -281,8 +280,7 @@ const ICONS: Record<string, ReactNode> = {
 const CATEGORIES = [
     { id: 'basic', label: '基本资料', desc: '站点头像、浏览器图标、站点与站长信息、备案与打赏二维码。' },
     { id: 'social', label: '社交链接', desc: '侧边栏与页脚的社交按钮，按住手柄拖拽排序。' },
-    { id: 'banner', label: 'Banner 壁纸', desc: '顶部壁纸的模式、高度与图片列表。' },
-    { id: 'theme', label: '主题外观', desc: '默认浅色/深色主题与代码块配色。' },
+    { id: 'appearance', label: '外观主题', desc: '默认主题、代码块配色与 Banner 壁纸。' },
     { id: 'layout', label: '布局与导航', desc: '默认导航/文章布局与导航菜单。' },
     { id: 'pages', label: '页面标题', desc: '各页面标题、副标题与首页打字机。' },
     { id: 'music', label: '音乐歌单', desc: '音乐 API 与歌单列表。' },
@@ -366,25 +364,40 @@ export function ConfigPage() {
                     onUpload={() => triggerImageUpload('site.favicon')}
                     uploading={uploadingImage && uploadTarget === 'site.favicon'} />
             </div>
-            <Section title="站点信息">
+            <Section title="站点与站长信息">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <TextField label="站点标题" value={cfg.site?.title || ''} onChange={v => up('site.title', v)} />
                     <TextField label="浏览器标签" value={cfg.site?.tab || ''} onChange={v => up('site.tab', v)} />
-                    <Field label="标题显示方式">
-                        <div className="join w-full rounded-xl bg-base-200 p-1">
-                            {(['image', 'text'] as const).map(t => (
-                                <button key={t} type="button" onClick={() => handleSetTitleType(t)}
-                                    className={`join-item btn btn-sm flex-1 border-none ${currentTitleType === t ? 'btn-primary shadow' : 'btn-ghost text-base-content/60'}`}>
-                                    {t === 'image' ? '图片' : '文本'}
-                                </button>
-                            ))}
+                    <div className="flex flex-wrap items-end gap-3 sm:col-span-2">
+                        <div className="w-full sm:w-64 sm:shrink-0">
+                            <Field label="标题显示方式">
+                                <div className="join w-full rounded-xl bg-base-200 p-1">
+                                    {(['image', 'text'] as const).map(t => (
+                                        <button key={t} type="button" onClick={() => handleSetTitleType(t)}
+                                            className={`join-item btn btn-sm flex-1 border-none ${currentTitleType === t ? 'btn-primary shadow' : 'btn-ghost text-base-content/60'}`}>
+                                            {t === 'image' ? '图片' : '文本'}
+                                        </button>
+                                    ))}
+                                </div>
+                            </Field>
                         </div>
-                    </Field>
-                    <div className="sm:col-span-2">
-                        <ImageCard label="站点标题图片" desc="标题以图片显示时使用" fallback="/logo.webp"
-                            value={cfg.user?.title_image || cfg.user?.titleImage || ''} onChange={v => up('user.title_image', v)}
-                            onUpload={() => triggerImageUpload('user.title_image')}
-                            uploading={uploadingImage && uploadTarget === 'user.title_image'} />
+                        <div className="min-w-[240px] flex-1">
+                            <Field label="站点标题图片">
+                                <div className="flex h-10 items-center gap-2.5 rounded-xl border border-base-200 bg-base-200/40 px-2.5">
+                                    <img src={cfg.user?.title_image || cfg.user?.titleImage || '/logo.webp'} alt="站点标题图片"
+                                        className="h-7 w-10 shrink-0 rounded-md object-cover" />
+                                    <input type="text"
+                                        className="input input-xs input-bordered min-w-0 flex-1 rounded-lg bg-base-100 font-mono text-[11px] focus:border-primary focus:outline-none"
+                                        value={cfg.user?.title_image || cfg.user?.titleImage || ''} placeholder="图片路径或 URL"
+                                        onChange={e => up('user.title_image', e.target.value)} />
+                                    <button type="button" onClick={() => triggerImageUpload('user.title_image')}
+                                        disabled={uploadingImage && uploadTarget === 'user.title_image'}
+                                        className="btn btn-xs btn-outline btn-primary shrink-0 rounded-full px-3">
+                                        {uploadingImage && uploadTarget === 'user.title_image' ? <span className="loading loading-spinner loading-xs" /> : '更换'}
+                                    </button>
+                                </div>
+                            </Field>
+                        </div>
                     </div>
                     <Field label="站点描述" span>
                         <textarea className="textarea textarea-bordered h-20 w-full resize-none rounded-xl bg-base-100 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -392,19 +405,15 @@ export function ConfigPage() {
                     </Field>
                     <TextField label="日期格式" mono value={cfg.site?.date_format || ''} onChange={v => up('site.date_format', v)} placeholder="ddd MMM DD YYYY" hint="dayjs 格式，如 YYYY-MM-DD" />
                     <NumField label="每页文章数" min={1} value={cfg.site?.blog?.pageSize} onChange={v => up('site.blog.pageSize', v)} />
+                    <TextField label="用户名称" value={cfg.user?.name || ''} onChange={v => up('user.name', v)} />
+                    <TextField label="个人主页" value={cfg.user?.site || ''} onChange={v => up('user.site', v)} />
+                    <TextField label="个人描述" span value={cfg.user?.description || ''} onChange={v => up('user.description', v)} placeholder="Ciallo～(∠・ω<)⌒★" />
                 </div>
             </Section>
             <Section title="备案信息（可选）">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <TextField label="备案号" value={cfg.site?.icp || ''} onChange={v => up('site.icp', v)} placeholder="例如：京ICP备12345678号" />
                     <TextField label="备案链接" value={cfg.site?.icp_link || ''} onChange={v => up('site.icp_link', v)} placeholder="https://beian.miit.gov.cn/" />
-                </div>
-            </Section>
-            <Section title="站长信息">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <TextField label="用户名称" value={cfg.user?.name || ''} onChange={v => up('user.name', v)} />
-                    <TextField label="个人主页" value={cfg.user?.site || ''} onChange={v => up('user.site', v)} />
-                    <TextField label="个人描述" span value={cfg.user?.description || ''} onChange={v => up('user.description', v)} placeholder="Ciallo～(∠・ω<)⌒★" />
                 </div>
             </Section>
             <Section title="打赏二维码">
@@ -422,10 +431,9 @@ export function ConfigPage() {
         </div>
     )
 
-    const renderBanner = () => {
+    const bannerSection = () => {
         const bannerImages: string[] = cfg.site?.banner?.images || []
         return (
-            <div className="space-y-5">
                 <Section title="Banner 壁纸">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <SelectField label="默认 Banner 模式" value={cfg.site?.banner?.defaultMode || 'normal'} onChange={v => up('site.banner.defaultMode', v)}
@@ -462,7 +470,6 @@ export function ConfigPage() {
                         />
                     </div>
                 </Section>
-            </div>
         )
     }
 
@@ -473,9 +480,8 @@ export function ConfigPage() {
         </div>
     )
 
-    const renderTheme = () => {
+    const themeSection = () => {
         return (
-            <div className="space-y-5">
                 <Section title="默认主题" hint="访客手动切换后以其选择为准">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <ThemeSelectField label="浅色主题" value={cfg.site?.theme?.light || 'light'} onChange={v => up('site.theme.light', v)} />
@@ -490,9 +496,14 @@ export function ConfigPage() {
                         <TextField label="代码块深色主题 (Shiki)" mono value={cfg.site?.theme?.codeDark || ''} onChange={v => up('site.theme.codeDark', v)} placeholder="aurora-x" />
                     </div>
                 </Section>
-            </div>
         )
     }
+    const renderAppearance = () => (
+        <div className="space-y-5">
+            {themeSection()}
+            {bannerSection()}
+        </div>
+    )
     const renderLayout = () => {
         const menu: any[] = cfg.site?.menu || []
         return (
@@ -743,9 +754,6 @@ export function ConfigPage() {
         const provider = cfg.comments?.type || 'giscus'
         return (
             <div>
-                <div className="mb-4 flex flex-wrap items-center gap-3">
-                    <ToggleField flush label="启用评论" checked={cfg.comments?.enable ?? false} onChange={v => up('comments.enable', v)} />
-                </div>
                 <div className="flex flex-col gap-4 sm:flex-row">
                     <div className="flex shrink-0 gap-1.5 sm:w-36 sm:flex-col">
                         {COMMENT_PROVIDERS.map(pv => (
@@ -761,15 +769,17 @@ export function ConfigPage() {
                         ))}
                     </div>
                     <div className="min-w-0 flex-1">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                            <h4 className="text-sm font-bold">{COMMENT_PROVIDERS.find(pv => pv.value === provider)?.label}</h4>
+                            <ToggleField flush label="启用评论" checked={cfg.comments?.enable ?? false} onChange={v => up('comments.enable', v)} />
+                        </div>
                         {provider === 'twikoo' && (
                             <div>
-                                <h4 className="mb-3 text-sm font-bold">Twikoo</h4>
                                 <TextField label="Env ID" mono span value={cfg.comments?.twikoo?.envId || ''} onChange={v => up('comments.twikoo.envId', v)} placeholder="https://twikoo.example.com/" />
                             </div>
                         )}
                         {provider === 'waline' && (
                             <div>
-                                <h4 className="mb-3 text-sm font-bold">Waline</h4>
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <TextField label="Server URL" mono value={cfg.comments?.waline?.serverURL || ''} onChange={v => up('comments.waline.serverURL', v)} placeholder="https://your-waline.vercel.app" />
                                     <TextField label="语言" mono value={cfg.comments?.waline?.lang || ''} onChange={v => up('comments.waline.lang', v)} placeholder="zh" />
@@ -778,7 +788,6 @@ export function ConfigPage() {
                         )}
                         {provider === 'giscus' && (
                             <div>
-                                <h4 className="mb-3 text-sm font-bold">Giscus</h4>
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <TextField label="Repo" mono value={cfg.comments?.giscus?.repo || ''} onChange={v => up('comments.giscus.repo', v)} placeholder="owner/repo" />
                                     <TextField label="Repo ID" mono value={cfg.comments?.giscus?.repoId || ''} onChange={v => up('comments.giscus.repoId', v)} />
@@ -853,8 +862,7 @@ export function ConfigPage() {
         switch (category) {
             case 'basic': return renderBasic()
             case 'social': return renderSocial()
-            case 'banner': return renderBanner()
-            case 'theme': return renderTheme()
+            case 'appearance': return renderAppearance()
             case 'layout': return renderLayout()
             case 'pages': return renderPages()
             case 'music': return renderMusic()
@@ -951,16 +959,16 @@ export function ConfigPage() {
                                 </button>
                             </div>
                         ) : (
-                            <div className="min-h-0 flex-1 overflow-y-auto bg-base-300/40 p-3 sm:p-4" data-config-scroll>
+                            <div className="min-h-0 flex-1 overflow-y-auto bg-base-100" data-config-scroll>
                                 {mode === 'code' ? (
                                     <textarea
-                                        className="h-full min-h-[420px] w-full resize-none rounded-3xl border border-base-300 bg-base-100 p-5 font-mono text-sm shadow-inner focus:border-primary focus:outline-none"
+                                        className="h-full min-h-[420px] w-full resize-none border-none bg-base-100 p-5 font-mono text-sm focus:outline-none"
                                         value={configContent}
                                         onChange={e => { setConfigContent(e.target.value); setIsDirty(true) }}
                                         spellCheck={false}
                                     />
                                 ) : (
-                                    <div className="rounded-3xl border border-base-200 bg-base-100 p-4 shadow-sm sm:p-6">
+                                    <div className="p-4 sm:p-6">
                                         <div className="mb-5">
                                             <h2 className="text-lg font-bold">{activeCat.label}</h2>
                                             <p className="mt-0.5 text-xs text-base-content/55">{activeCat.desc}</p>
