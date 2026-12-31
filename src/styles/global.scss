@@ -2544,9 +2544,8 @@ details.collapse {
   font-size: 0.92rem; color: oklch(var(--bc) / 0.75);
   text-decoration: none; line-height: 1.45;
 }
-.post-toc-link:hover { background: oklch(var(--p) / 0.08); }
+.post-toc-link:hover { color: oklch(var(--p)); }
 .post-toc-link.active {
-  background: oklch(var(--p) / 0.14);
   color: oklch(var(--p)); font-weight: 700;
 }
 .post-toc-d3 .post-toc-link { padding-left: 22px; font-size: 0.86rem; }
@@ -3932,15 +3931,3 @@ details.collapse {
   border-radius: 0 99px 99px 0;
 }
 
-/* --- 目录当前章节高亮：主题色底 + 左侧指示条 --- */
-.post-toc-link { position: relative; }
-.post-toc-link.active::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 22%;
-  bottom: 22%;
-  width: 3px;
-  border-radius: 99px;
-  background: oklch(var(--p));
-}
