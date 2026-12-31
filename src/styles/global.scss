@@ -2194,9 +2194,11 @@ details.collapse {
   /* 有 Banner：内容与 Banner 间距 2rem -> 1rem */
   [data-navbar="rail"] .site-content,
   [data-navbar="dock"] .site-content { margin-top: 1rem; }
-  /* 无 Banner / Banner 隐藏：原 6rem 是给顶部导航让位，rail/dock 只留呼吸感 */
+  /* 无 Banner / Banner 隐藏 / 背景模式：原 6rem 是给顶部导航让位，rail/dock 只留呼吸感 */
   [data-navbar="rail"][data-banner-mode="hidden"] .site-content,
-  [data-navbar="dock"][data-banner-mode="hidden"] .site-content {
+  [data-navbar="dock"][data-banner-mode="hidden"] .site-content,
+  [data-navbar="rail"][data-banner-mode="background"] .site-content,
+  [data-navbar="dock"][data-banner-mode="background"] .site-content {
     margin-top: 1.5rem !important;
     min-height: calc(100vh - 1.5rem - 100px);
   }
@@ -2206,7 +2208,9 @@ details.collapse {
   [data-navbar="rail"] .site-content,
   [data-navbar="dock"] .site-content { margin-top: 1rem; }
   [data-navbar="rail"][data-banner-mode="hidden"] .site-content,
-  [data-navbar="dock"][data-banner-mode="hidden"] .site-content {
+  [data-navbar="dock"][data-banner-mode="hidden"] .site-content,
+  [data-navbar="rail"][data-banner-mode="background"] .site-content,
+  [data-navbar="dock"][data-banner-mode="background"] .site-content {
     margin-top: 1rem !important;
   }
 }
