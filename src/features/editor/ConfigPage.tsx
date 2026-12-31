@@ -5,6 +5,8 @@ import { CustomSelect } from './components/ui/custom-select'
 import { SOCIAL_PRESETS, COMMENT_PROVIDERS } from './config/constants'
 import { useConfigEditor } from './config/use-config-editor'
 import { THEMES } from '@/lib/themes'
+import dayjs from 'dayjs'
+import 'dayjs/locale/zh'
 
 /* ---------- 通用小组件：紧凑、白蓝、大圆角、语义色 ---------- */
 
@@ -132,6 +134,29 @@ function ThemeSelectField(props: { label: string; value: string; onChange: (v: s
             </div>
         </Field>
     )
+}
+
+/** 日期格式下拉：预设格式，选项显示今天日期的具体效果示例 */
+const DATE_FORMAT_PRESETS = [
+    'ddd MMM DD YYYY',
+    'YYYY-MM-DD',
+    'YYYY年MM月DD日',
+    'YYYY/MM/DD',
+    'MM/DD/YYYY',
+    'DD MMM YYYY',
+    'MMM DD, YYYY',
+    'YYYY-MM-DD ddd',
+]
+function DateFormatField(props: { value: string; onChange: (v: string) => void }) {
+    const today = dayjs().locale('zh')
+    const formats = DATE_FORMAT_PRESETS.includes(props.value) || !props.value
+        ? DATE_FORMAT_PRESETS
+        : [props.value, ...DATE_FORMAT_PRESETS]
+    const options = formats.map(f => ({
+        value: f,
+        label: `${today.format(f)}（${f}${f === props.value && !DATE_FORMAT_PRESETS.includes(f) ? '，当前自定义' : ''}）`,
+    }))
+    return <SelectField label="日期格式" value={props.value} onChange={props.onChange} options={options} />
 }
 
 /** 图片小卡：圆形/圆角缩略图 + 名称说明 + 更换按钮 + 路径 */
@@ -407,7 +432,7 @@ export function ConfigPage() {
                         <textarea className="textarea textarea-bordered h-20 w-full resize-none rounded-xl bg-base-100 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                             value={cfg.site?.description || ''} onChange={e => up('site.description', e.target.value)} />
                     </Field>
-                    <TextField label="日期格式" mono value={cfg.site?.date_format || ''} onChange={v => up('site.date_format', v)} placeholder="ddd MMM DD YYYY" hint="dayjs 格式，如 YYYY-MM-DD" />
+                    <DateFormatField value={cfg.site?.date_format || ''} onChange={v => up('site.date_format', v)} />
                     <NumField label="每页文章数" min={1} value={cfg.site?.blog?.pageSize} onChange={v => up('site.blog.pageSize', v)} />
                 </div>
             </Section>
