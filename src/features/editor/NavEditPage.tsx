@@ -383,7 +383,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
 
     const ip = itemProps(item)
     return (
-      <div key={`${ci}-${ii}`} ref={ip.ref} onPointerDown={ip.onPointerDown} style={ip.style} className={`relative h-full ${ip.className}`}>
+      <div key={`${ci}-${ii}`} data-drag-id={ip['data-drag-id']} onPointerDown={ip.onPointerDown} style={ip.style} className={`relative h-full ${ip.className}`}>
         {globalEditMode ? (
           <div className="h-full bg-base-100 rounded-[2rem] overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1 border border-base-200 hover:border-primary/20">
             {cardContent}

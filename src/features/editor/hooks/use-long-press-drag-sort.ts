@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 
-const LONG_PRESS_MS = 400
-const MOVE_CANCEL_PX = 10
+/** 触摸长按触发（要和页面滚动区分）；鼠标按下后稍等即可，且移动不取消——
+ *  真人用鼠标是按下就拖，400ms 内移动超阈值取消会让拖拽永远触发不了 */
+const TOUCH_LONG_PRESS_MS = 400
+const MOUSE_PRESS_MS = 180
+const TOUCH_MOVE_CANCEL_PX = 10
 const REORDER_COOLDOWN_MS = 90
 
 interface DragState {
@@ -31,19 +34,22 @@ interface Options<T> {
 }
 
 /**
- * 隐藏式长按拖动排序（移植自 2025-blog-public 同名 hook）。加固要点（Android 掉拖）：
- * - 拖动期间监听 window 的 pointermove/up/cancel，不依赖容器/卡片的
- *   pointer capture（换位重排、pointer-events 变化都会让 capture 丢失掉拖）
- * - 非 passive touchmove preventDefault + body touch-action/overscroll 锁定，
- *   阻止浏览器接管滚动触发 pointercancel
- * - 换位要求指针进入目标卡片中心区且有冷却，避免边缘抖动反复换位
+ * 隐藏式长按拖动排序（源自 2025-blog-public 同名 hook，重写触发与定位逻辑）：
+ * - 卡片 DOM 不做 ref 登记：按下时用 currentTarget，换位判定时现查容器内
+ *   [data-drag-id]。id 随顺序变化（索引型 id），登记表会在换位后串位，
+ *   表现为拖过一次后其他卡拖不动——现查没有这个问题
+ * - 鼠标：按下 180ms 后进入拖拽，期间移动不取消；触摸：长按 400ms，
+ *   移动超 10px 视为滚动取消
+ * - 拖动期间监听 window 的 pointermove/up/cancel，不依赖 pointer capture
+ * - 非 passive touchmove preventDefault + body 锁定，防浏览器接管滚动
+ * - 换位要求指针进入目标卡中心区且有冷却，避免边缘抖动反复换位
  */
 export function useLongPressDragSort<T>({ items, visibleItems, getId, enabled, isDraggable, onReorder }: Options<T>) {
   const [drag, setDrag] = useState<DragState | null>(null)
   const [dragOrder, setDragOrder] = useState<string[] | null>(null)
-  const pressRef = useRef<{ timer: number; startX: number; startY: number; pointerId: number } | null>(null)
+  const containerRef = useRef<HTMLElement | null>(null)
+  const pressCleanupRef = useRef<(() => void) | null>(null)
   const suppressClickRef = useRef(false)
-  const itemRefs = useRef(new Map<string, HTMLDivElement>())
   const dragRef = useRef<DragState | null>(null)
   const orderRef = useRef<string[] | null>(null)
   const lastReorderRef = useRef(0)
@@ -55,10 +61,8 @@ export function useLongPressDragSort<T>({ items, visibleItems, getId, enabled, i
     : visibleItems
 
   const cancelPress = () => {
-    if (pressRef.current) {
-      window.clearTimeout(pressRef.current.timer)
-      pressRef.current = null
-    }
+    pressCleanupRef.current?.()
+    pressCleanupRef.current = null
   }
 
   const endDrag = (commit: boolean) => {
@@ -100,17 +104,17 @@ export function useLongPressDragSort<T>({ items, visibleItems, getId, enabled, i
       setDrag(next)
       if (performance.now() - lastReorderRef.current < REORDER_COOLDOWN_MS) return
       const from = order.indexOf(d.id)
-      for (const id of order) {
+      const els = containerRef.current?.querySelectorAll<HTMLElement>('[data-drag-id]') ?? []
+      for (const el of els) {
+        const id = el.dataset.dragId!
         if (id === d.id) continue
-        const el = itemRefs.current.get(id)
-        if (!el) continue
         const r = el.getBoundingClientRect()
         // 中心区判定（内缩 25%），边缘不换位防抖
         const mx = r.width * 0.25
         const my = r.height * 0.25
         if (e.clientX >= r.left + mx && e.clientX <= r.right - mx && e.clientY >= r.top + my && e.clientY <= r.bottom - my) {
           const to = order.indexOf(id)
-          if (to !== from) {
+          if (to !== -1 && to !== from) {
             const nextOrder = [...order]
             nextOrder.splice(from, 1)
             nextOrder.splice(to, 0, d.id)
@@ -125,50 +129,68 @@ export function useLongPressDragSort<T>({ items, visibleItems, getId, enabled, i
     const onUp = (e: PointerEvent) => {
       if (dragRef.current && e.pointerId === dragRef.current.pointerId) endDragRef.current(true)
     }
-    const onCancel = (e: PointerEvent) => {
-      // pointercancel 多为浏览器接管手势：已换位则提交当前顺序而非丢弃
-      if (dragRef.current && e.pointerId === dragRef.current.pointerId) endDragRef.current(true)
-    }
     const onTouchMove = (e: TouchEvent) => e.preventDefault()
     window.addEventListener('pointermove', onMove, { passive: false })
     window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointercancel', onCancel)
+    // pointercancel 多为浏览器接管手势：已换位则提交当前顺序而非丢弃
+    window.addEventListener('pointercancel', onUp)
     document.addEventListener('touchmove', onTouchMove, { passive: false })
     return () => {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
-      window.removeEventListener('pointercancel', onCancel)
+      window.removeEventListener('pointercancel', onUp)
       document.removeEventListener('touchmove', onTouchMove)
       document.body.style.touchAction = prevTouchAction
       document.body.style.overscrollBehavior = prevOverscroll
     }
   }, [!!drag])
 
-  const onPointerDown = (e: React.PointerEvent, item: T) => {
+  const onPointerDown = (e: React.PointerEvent<HTMLElement>, item: T) => {
     if (!enabled || e.button !== 0 || dragRef.current) return
     if (isDraggable && !isDraggable(item)) return
     if ((e.target as HTMLElement).closest('button, a, [contenteditable="true"], input, textarea')) return
     cancelPress()
     const id = getId(item)
-    const el = itemRefs.current.get(id)
-    if (!el) return
+    const el = e.currentTarget
     const rect = el.getBoundingClientRect()
     const startX = e.clientX
     const startY = e.clientY
     const pointerId = e.pointerId
+    const isTouch = e.pointerType !== 'mouse'
+    let curX = startX
+    let curY = startY
+
+    const cleanup = () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('pointermove', onPressMove)
+      window.removeEventListener('pointerup', onPressEnd)
+      window.removeEventListener('pointercancel', onPressEnd)
+      if (pressCleanupRef.current === cleanup) pressCleanupRef.current = null
+    }
+    const onPressMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return
+      curX = ev.clientX
+      curY = ev.clientY
+      if (isTouch && Math.hypot(curX - startX, curY - startY) > TOUCH_MOVE_CANCEL_PX) cleanup()
+    }
+    const onPressEnd = (ev: PointerEvent) => {
+      if (ev.pointerId === pointerId) cleanup()
+    }
     const timer = window.setTimeout(() => {
-      pressRef.current = null
+      cleanup()
       suppressClickRef.current = true
       const order = latestRef.current.visibleItems.map(latestRef.current.getId)
+      const offsetX = startX - rect.left
+      const offsetY = startY - rect.top
       const state: DragState = {
         id,
         pointerId,
-        x: rect.left,
-        y: rect.top,
+        x: curX - offsetX,
+        y: curY - offsetY,
         width: rect.width,
         height: rect.height,
-        offsetX: startX - rect.left,
-        offsetY: startY - rect.top,
+        offsetX,
+        offsetY,
         html: el.innerHTML,
       }
       dragRef.current = state
@@ -177,21 +199,17 @@ export function useLongPressDragSort<T>({ items, visibleItems, getId, enabled, i
       setDragOrder(order)
       setDrag(state)
       navigator.vibrate?.(15)
-    }, LONG_PRESS_MS)
-    pressRef.current = { timer, startX, startY, pointerId }
-  }
-
-  const onPointerMove = (e: React.PointerEvent) => {
-    const press = pressRef.current
-    if (press && e.pointerId === press.pointerId) {
-      if (Math.hypot(e.clientX - press.startX, e.clientY - press.startY) > MOVE_CANCEL_PX) cancelPress()
-    }
+    }, isTouch ? TOUCH_LONG_PRESS_MS : MOUSE_PRESS_MS)
+    pressCleanupRef.current = cleanup
+    window.addEventListener('pointermove', onPressMove)
+    window.addEventListener('pointerup', onPressEnd)
+    window.addEventListener('pointercancel', onPressEnd)
   }
 
   const containerProps = {
-    onPointerMove,
-    onPointerUp: () => cancelPress(),
-    onPointerCancel: () => cancelPress(),
+    ref: (el: HTMLElement | null) => {
+      containerRef.current = el
+    },
     onClickCapture: (e: React.MouseEvent) => {
       if (suppressClickRef.current) {
         e.preventDefault()
@@ -201,23 +219,16 @@ export function useLongPressDragSort<T>({ items, visibleItems, getId, enabled, i
     onContextMenu: (e: React.MouseEvent) => {
       if (enabled) e.preventDefault()
     },
+    onDragStart: (e: React.DragEvent) => {
+      if (enabled) e.preventDefault()
+    },
   }
 
   const itemProps = (item: T) => {
     const id = getId(item)
-    let lastEl: HTMLDivElement | null = null
     return {
-      ref: (el: HTMLDivElement | null) => {
-        if (el) {
-          lastEl = el
-          itemRefs.current.set(id, el)
-        } else if (itemRefs.current.get(id) === lastEl) {
-          // 换位后 id 会被另一张卡接管：旧卡卸载的清理不能删掉新卡的登记，
-          // 否则拖过一次后换过位的卡再也拖不动
-          itemRefs.current.delete(id)
-        }
-      },
-      onPointerDown: (e: React.PointerEvent) => onPointerDown(e, item),
+      'data-drag-id': id,
+      onPointerDown: (e: React.PointerEvent<HTMLElement>) => onPointerDown(e, item),
       className: cn(
         'transition-opacity duration-150',
         enabled && 'select-none [-webkit-touch-callout:none] [&_img]:pointer-events-none cursor-grab active:cursor-grabbing',

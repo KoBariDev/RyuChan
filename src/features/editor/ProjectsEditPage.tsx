@@ -431,7 +431,8 @@ export default function ProjectsEditPage({ initialProjects = [] }: Props) {
             return (
               <div
                 key={index}
-                ref={el => { cardRefs.current[index] = el; ip.ref(el) }}
+                ref={el => { cardRefs.current[index] = el }}
+                data-drag-id={ip['data-drag-id']}
                 onPointerDown={ip.onPointerDown}
                 style={ip.style}
                 className={`group block bg-base-100 rounded-2xl border border-base-200 hover:border-primary/40 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden ${
