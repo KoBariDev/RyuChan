@@ -422,7 +422,7 @@ export default function ProjectsEditPage({ initialProjects = [] }: Props) {
         />
       )}
       {projects.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 animate-fade-in-up" style={{ animationDelay: '0.1s' }} {...containerProps}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start animate-fade-in-up" style={{ animationDelay: '0.1s' }} {...containerProps}>
           {orderedVisibleItems.map((project) => {
             const index = projects.indexOf(project)
             const ip = itemProps(project)
@@ -436,7 +436,7 @@ export default function ProjectsEditPage({ initialProjects = [] }: Props) {
                 onPointerDown={ip.onPointerDown}
                 style={ip.style}
                 className={`group block bg-base-100 rounded-2xl border border-base-200 hover:border-primary/40 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden ${
-                  isEditing ? 'ring-2 ring-primary/30 sm:col-span-2' : ''
+                  isEditing ? 'ring-2 ring-primary/30' : ''
                 } ${ip.className}`}
               >
                 <div className={`flex flex-col h-full ${isEditing ? '' : 'p-4'}`}>
@@ -488,12 +488,6 @@ export default function ProjectsEditPage({ initialProjects = [] }: Props) {
                               <span className="text-xs text-white font-semibold">更换</span>
                             </div>
                           </div>
-                          <input
-                            className="input input-xs input-bordered w-full bg-base-100 focus:border-primary text-xs font-medium mt-1.5"
-                            value={project.avatar || ''}
-                            onChange={e => updateProject(index, 'avatar', e.target.value)}
-                            placeholder="图片URL"
-                          />
                         </div>
                         <div className="w-2/3 min-w-0 flex flex-col gap-2">
                           <input

@@ -14,9 +14,32 @@ type PendingAvatar = { catIndex: number; itemIndex: number; file: File; previewU
 type FlatItem = NavItem & { _catIndex: number; _itemIndex: number; _itemCategory: string }
 
 const NEW_ITEM_DEFAULT: Partial<NavItem> = {
-  name: '', avatar: '', url: '', category: '', description: '',
-  badge: '', badgeIcon: 'lucide:award', badgeColor: 'primary',
+  name: '', avatar: '', url: '', category: '', description: '', rating: 0, tags: [],
 }
+
+// 标签：新数据用 tags，旧数据把分类当第一个标签，徽章直接丢弃
+const getTags = (item: Partial<NavItem>): string[] =>
+  item.tags?.length ? item.tags : [item.category].filter((t): t is string => !!t)
+
+const parseTags = (text: string): string[] =>
+  Array.from(new Set(text.split(/[,，]/).map(t => t.trim()).filter(Boolean)))
+
+const StarRow = ({ value, onChange }: { value: number; onChange?: (v: number) => void }) => (
+  <span className="inline-flex items-center gap-0.5 shrink-0">
+    {[1, 2, 3, 4, 5].map(i => (
+      <button
+        key={i} type="button" disabled={!onChange}
+        onClick={() => onChange?.(value === i ? 0 : i)}
+        className={`${onChange ? 'cursor-pointer hover:scale-110 transition-transform' : 'cursor-default'} leading-none`}
+        aria-label={`${i} 星`}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill={i <= value ? '#facc15' : 'currentColor'} className={i <= value ? '' : 'text-base-content/25'}>
+          <path d="M12 2l2.9 6.26 6.6.57-5 4.36 1.5 6.45L12 16.9 5.99 19.64 7.5 13.19l-5-4.36 6.6-.57z" />
+        </svg>
+      </button>
+    ))}
+  </span>
+)
 
 export default function NavEditPage({ initialNavData = [] }: Props) {
   const [navData, setNavData] = useState<NavCategory[]>(initialNavData)
@@ -35,6 +58,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
   const [addAvatarFile, setAddAvatarFile] = useState<File | null>(null)
   const [addAvatarPreview, setAddAvatarPreview] = useState('')
   const addAvatarRef = useRef<HTMLInputElement>(null)
+  const [addTagsText, setAddTagsText] = useState('')
   const [addCategoryMode, setAddCategoryMode] = useState<'select' | 'custom'>('select')
   const [addCategoryCustom, setAddCategoryCustom] = useState('')
 
@@ -46,6 +70,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
   const [editAvatarFile, setEditAvatarFile] = useState<File | null>(null)
   const [editAvatarPreview, setEditAvatarPreview] = useState('')
   const editAvatarRef = useRef<HTMLInputElement>(null)
+  const [editTagsText, setEditTagsText] = useState('')
   const [editCategoryMode, setEditCategoryMode] = useState<'select' | 'custom'>('select')
   const [editCategoryCustom, setEditCategoryCustom] = useState('')
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false)
@@ -70,7 +95,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
 
   const filterCategories = useMemo(() => {
     const cats = new Set<string>()
-    navData.forEach(cat => cat.items.forEach(item => { if (item.category) cats.add(item.category) }))
+    navData.forEach(cat => cat.items.forEach(item => getTags(item).forEach(t => cats.add(t))))
     return Array.from(cats)
   }, [navData])
 
@@ -78,7 +103,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     const q = searchQuery.toLowerCase()
     return flatItems.filter(item => {
       const ms = !q || item.name.toLowerCase().includes(q) || item.description.toLowerCase().includes(q)
-      const mf = activeFilter === 'all' || item._itemCategory === activeFilter
+      const mf = activeFilter === 'all' || getTags(item).includes(activeFilter)
       return ms && mf
     })
   }, [flatItems, searchQuery, activeFilter])
@@ -166,7 +191,8 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
 
   // === Add Page ===
   const openAddPage = () => {
-    setAddItem({ ...NEW_ITEM_DEFAULT, category: activeFilter === 'all' ? '' : activeFilter })
+    setAddItem({ ...NEW_ITEM_DEFAULT })
+    setAddTagsText(activeFilter === 'all' ? '' : activeFilter)
     setAddAvatarFile(null); setAddAvatarPreview('')
     setAddCategoryMode('select'); setAddCategoryCustom('')
     setCoverIconQuery(''); setCoverIconResults([]); setShowCoverSearch(false)
@@ -195,8 +221,9 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
   const submitAddPage = () => {
     if (!addItem.name?.trim()) { toast.error('名称不能为空'); return }
     if (!addItem.url?.trim()) { toast.error('请输入URL'); return }
-    const finalCategory = getAddCategoryValue()
-    const item = { ...addItem, name: addItem.name.trim(), url: addItem.url.trim(), category: finalCategory } as NavItem
+    const tags = parseTags(addTagsText)
+    const { badge, badgeIcon, badgeColor, ...restAdd } = addItem
+    const item = { ...restAdd, name: addItem.name.trim(), url: addItem.url.trim(), tags, category: tags[0] || '', avatar: addItem.avatar || `https://www.google.com/s2/favicons?domain=${getHostname(addItem.url.trim())}&sz=64` } as NavItem
     addItemToNav(item)
     if (addAvatarFile) {
       const ci = 0; const ii = navData.length > 0 ? navData[0].items.length : 0
@@ -212,6 +239,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     if (!item) return
     setEditCatIndex(catIndex); setEditItemIndex(itemIndex)
     setEditItem({ ...item })
+    setEditTagsText(getTags(item).join(', '))
     setEditAvatarFile(null); setEditAvatarPreview('')
     setEditCategoryMode('select'); setEditCategoryCustom(item.category || '')
     setCoverIconQuery(''); setCoverIconResults([]); setShowCoverSearch(false)
@@ -240,8 +268,9 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
   const submitEditPage = () => {
     if (!editItem.name?.trim()) { toast.error('名称不能为空'); return }
     if (!editItem.url?.trim()) { toast.error('请输入URL'); return }
-    const finalCategory = getEditCategoryValue()
-    const item = { ...editItem, name: editItem.name.trim(), url: editItem.url.trim(), category: finalCategory } as NavItem
+    const tags = parseTags(editTagsText)
+    const { badge, badgeIcon, badgeColor, ...restEdit } = editItem
+    const item = { ...restEdit, name: editItem.name.trim(), url: editItem.url.trim(), tags, category: tags[0] || '', avatar: editItem.avatar || `https://www.google.com/s2/favicons?domain=${getHostname(editItem.url.trim())}&sz=64` } as NavItem
 
     // Update all fields at once
     setNavData(prev => prev.map((c, ci) => ci === editCatIndex ? { ...c, items: c.items.map((it, ii) => ii === editItemIndex ? item : it) } : c))
@@ -346,9 +375,9 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     const cardContent = (
       <div className="p-6 flex flex-col h-full">
         {globalEditMode && (
-          <div className="flex justify-end gap-2 mb-3">
-            <button onClick={(e) => { e.stopPropagation(); openEditPage(ci, ii); }} className="btn btn-sm btn-ghost text-primary hover:bg-primary/10 rounded-lg px-2" title="编辑">{svg.edit}</button>
-            <button onClick={(e) => { e.stopPropagation(); removeItem(ci, ii); }} className="btn btn-sm btn-ghost text-error hover:bg-error/10 rounded-lg px-2" title="删除">{svg.trash}</button>
+          <div className="flex justify-end gap-4 mb-2 -mt-1">
+            <button onClick={(e) => { e.stopPropagation(); openEditPage(ci, ii); }} className="text-sm text-primary hover:opacity-70 transition-opacity">编辑</button>
+            <button onClick={(e) => { e.stopPropagation(); removeItem(ci, ii); }} className="text-sm text-error hover:opacity-70 transition-opacity">删除</button>
           </div>
         )}
 
@@ -362,25 +391,14 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
           </div>
         </div>
 
-        {item.badge && (() => {
-          const hex = resolveBadgeHex(item.badgeColor)
-          const iconUrl = getIconifySvgUrl(item.badgeIcon, hex)
-          return (
-            <div className="flex items-center gap-3 mb-3">
-              <span
-                className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-lg border"
-                style={{ backgroundColor: `${hex}18`, borderColor: `${hex}30`, color: hex }}
-              >
-                {iconUrl && (
-                  <object data={iconUrl} type="image/svg+xml" className="w-3.5 h-3.5 pointer-events-none" aria-label={item.badgeIcon}>
-                    <span className="w-3.5 h-3.5" />
-                  </object>
-                )}
-                {item.badge}
-              </span>
-            </div>
-          )
-        })()}
+        <div className="flex items-center gap-2.5 mb-3 min-w-0">
+          <StarRow value={item.rating || 0} />
+          <span className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+            {getTags(item).map(t => (
+              <span key={t} className="text-xs px-2 py-0.5 rounded-md bg-base-200 text-base-content/60 whitespace-nowrap">{t}</span>
+            ))}
+          </span>
+        </div>
 
         <p className="text-sm text-base-content/70 leading-relaxed line-clamp-3 flex-grow">{item.description}</p>
       </div>
@@ -390,9 +408,9 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     const isEditingThis = showEditPage && ci === editCatIndex && ii === editItemIndex
     if (isEditingThis) {
       return (
-        <div key={`${ci}-${ii}`} id="nav-inline-form" className="relative md:col-span-2 lg:col-span-3">
+        <div key={`${ci}-${ii}`} id="nav-inline-form" className="relative">
           <div className="bg-base-100 rounded-[2rem] border border-primary/30 ring-2 ring-primary/20 shadow-lg p-5">
-            {renderFormFields(editItem, fn => setEditItem(fn), editAvatarPreview, editAvatarRef, editCategoryMode, setEditCategoryMode, editCategoryCustom, setEditCategoryCustom, filterCategories, categoryDropdownOpen, setCategoryDropdownOpen, coverIconQuery, coverIconResults, coverIconSearching, showCoverSearch, setShowCoverSearch, badgeIconQuery, badgeIconResults, badgeIconSearching)}
+            {renderFormFields(editItem, fn => setEditItem(fn), editAvatarPreview, editAvatarRef, editTagsText, setEditTagsText)}
             <div className="flex gap-3 mt-5">
               <button onClick={closeEditPage} className="btn btn-ghost flex-1 rounded-xl">取消</button>
               <button onClick={submitEditPage} className="btn btn-primary flex-1 rounded-xl shadow-lg shadow-primary/20 font-semibold">完成</button>
@@ -402,14 +420,14 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
       )
     }
     return (
-      <div key={`${ci}-${ii}`} data-drag-id={ip['data-drag-id']} onPointerDown={ip.onPointerDown} style={ip.style} className={`relative h-full ${ip.className}`}>
+      <div key={`${ci}-${ii}`} data-drag-id={ip['data-drag-id']} onPointerDown={ip.onPointerDown} style={ip.style} className={`relative ${ip.className}`}>
         {globalEditMode ? (
-          <div className="h-full bg-base-100 rounded-[2rem] overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1 border border-base-200 hover:border-primary/20">
+          <div className="bg-base-100 rounded-[2rem] overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1 border border-base-200 hover:border-primary/20">
             {cardContent}
           </div>
         ) : (
-          <a href={item.url} target="_blank" rel="noopener noreferrer" className="group block h-full">
-            <div className="h-full bg-base-100 rounded-[2rem] overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1 border border-base-200 hover:border-primary/20">
+          <a href={item.url} target="_blank" rel="noopener noreferrer" className="group block">
+            <div className="bg-base-100 rounded-[2rem] overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1 border border-base-200 hover:border-primary/20">
               {cardContent}
             </div>
           </a>
@@ -425,222 +443,41 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     setItem: (updater: (prev: Partial<NavItem>) => Partial<NavItem>) => void,
     avatarPreview: string,
     avatarRef: React.RefObject<HTMLInputElement | null>,
-    categoryMode: 'select' | 'custom',
-    setCategoryMode: (m: 'select' | 'custom') => void,
-    categoryCustom: string,
-    setCategoryCustom: (v: string) => void,
-    categories: string[],
-    categoryDropdownOpen: boolean,
-    setCategoryDropdownOpen: (v: boolean) => void,
-    coverQuery: string,
-    coverResults: string[],
-    coverSearching: boolean,
-    showCover: boolean,
-    setShowCover: (v: boolean) => void,
-    badgeQuery: string,
-    badgeResults: string[],
-    badgeSearching: boolean,
+    tagsText: string,
+    setTagsText: (v: string) => void,
   ) => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-4 gap-y-3">
-      <div className="lg:col-span-3">
-        <label className="text-sm font-semibold text-base-content mb-1 block">名称 <span className="text-error">*</span></label>
-        <input className="input input-bordered w-full bg-base-100 text-sm h-10 min-h-10" value={item.name || ''} onChange={e => setItem(prev => ({ ...prev, name: e.target.value }))} placeholder="项目名称" />
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-4">
+        <button
+          type="button" onClick={() => avatarRef.current?.click()} title="上传图标"
+          className="shrink-0 w-16 h-16 rounded-2xl overflow-hidden bg-base-200 ring-1 ring-base-300 flex items-center justify-center text-base-content/40 hover:text-primary hover:ring-primary/40 transition-colors"
+        >
+          {avatarPreview || item.avatar
+            ? <img src={avatarPreview || item.avatar} alt="" className="w-full h-full object-cover" />
+            : <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>}
+        </button>
+        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+          <input
+            className="w-full bg-base-200/60 rounded-lg px-3 py-1.5 text-lg font-bold text-base-content placeholder:text-base-content/35 outline-none focus:ring-2 focus:ring-primary/40"
+            value={item.name || ''} onChange={e => setItem(prev => ({ ...prev, name: e.target.value }))} placeholder="资源名称"
+          />
+          <input
+            className="w-full bg-base-200/60 rounded-lg px-3 py-1.5 text-sm text-base-content/70 placeholder:text-base-content/35 outline-none focus:ring-2 focus:ring-primary/40"
+            value={item.url || ''} onChange={e => setItem(prev => ({ ...prev, url: e.target.value }))} placeholder="https://example.com" type="url"
+          />
+        </div>
       </div>
-      <div className="lg:col-span-5">
-        <label className="text-sm font-semibold text-base-content mb-1 block">网址 URL <span className="text-error">*</span></label>
-        <input className="input input-bordered w-full bg-base-100 text-sm h-10 min-h-10" value={item.url || ''} onChange={e => setItem(prev => ({ ...prev, url: e.target.value }))} placeholder="https://..." type="url" />
+      <div className="flex items-center gap-3">
+        <StarRow value={item.rating || 0} onChange={v => setItem(prev => ({ ...prev, rating: v }))} />
+        <input
+          className="flex-1 min-w-0 input input-bordered h-9 min-h-9 bg-base-100 text-sm rounded-xl"
+          value={tagsText} onChange={e => setTagsText(e.target.value)} placeholder="标签，用逗号分隔（如：图片, 工具）"
+        />
       </div>
-      <div className="lg:col-span-4">
-        <label className="text-sm font-semibold text-base-content mb-1 block">封面图片</label>
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl overflow-hidden bg-base-200 ring-1 ring-base-300 shrink-0">
-            {avatarPreview ? <img src={avatarPreview} alt="" className="w-full h-full object-cover" />
-              : item.avatar ? <img src={item.avatar} alt="" className="w-full h-full object-cover" />
-              : <div className="flex items-center justify-center w-full h-full text-base-content/30">{svg.image}</div>}
-          </div>
-          <div className="flex-1 space-y-1">
-            <input className={`${inputCls} text-xs`} value={item.avatar || ''} onChange={e => setItem(prev => ({ ...prev, avatar: e.target.value }))} placeholder="封面 URL" />
-            <div className="flex gap-2">
-              <button type="button" onClick={() => avatarRef.current?.click()} className="btn btn-xs btn-ghost rounded-lg text-primary">上传图片</button>
-              <button type="button" onClick={() => { setShowCover(true); handleIconSearchInput('', 'cover') }} className="btn btn-xs btn-ghost rounded-lg text-primary">使用图标</button>
-            </div>
-          </div>
-        </div>
-        {/* Cover icon search */}
-        {showCover && (
-          <div className="mt-3">
-            <div className="relative mb-2">
-              <input
-                className="input input-bordered w-full bg-base-100 text-sm pr-8"
-                value={coverQuery}
-                onChange={e => handleIconSearchInput(e.target.value, 'cover')}
-                placeholder="搜索图标作为封面..."
-              />
-              {coverSearching && <span className="absolute right-3 top-1/2 -translate-y-1/2 loading loading-spinner loading-xs text-primary" />}
-            </div>
-            {coverResults.length > 0 && (
-              <div className="grid grid-cols-5 gap-2 max-h-36 overflow-y-auto p-1">
-                {coverResults.map((ic: string) => {
-                  const colonIdx = ic.indexOf(':')
-                  const prefix = ic.slice(0, colonIdx)
-                  const name = ic.slice(colonIdx + 1)
-                  const svgUrl = `https://api.iconify.design/${prefix}/${name}.svg?width=24&height=24`
-                  return (
-                    <button type="button" key={ic} onClick={() => selectSearchIcon(ic, 'cover', setItem)}
-                      className="flex flex-col items-center gap-1 p-2 rounded-xl border bg-base-100 border-base-200 hover:border-primary/30 hover:bg-primary/5 transition-colors">
-                      <object data={svgUrl} type="image/svg+xml" className="w-6 h-6 pointer-events-none" aria-label={ic}>
-                        <div className="w-6 h-6 bg-base-200 rounded flex items-center justify-center text-[8px] text-base-content/30">{name.slice(0, 3)}</div>
-                      </object>
-                      <span className="text-[10px] text-base-content/50 truncate w-full text-center leading-tight">{name}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-      <div className="lg:col-span-4">
-        <div className="flex items-center gap-3 mb-1">
-          <label className="text-sm font-semibold text-base-content">分类</label>
-          {categories.length > 0 && (
-            <div className="flex gap-1">
-              <button onClick={() => { setCategoryMode('select'); setCategoryCustom('') }} className={`text-xs px-3 py-1 rounded-lg ${categoryMode === 'select' ? 'bg-primary/15 text-primary font-semibold' : 'bg-base-200 text-base-content/60'}`}>选择已有分类</button>
-              <button onClick={() => { setCategoryMode('custom'); setCategoryCustom(item.category || '') }} className={`text-xs px-3 py-1 rounded-lg ${categoryMode === 'custom' ? 'bg-primary/15 text-primary font-semibold' : 'bg-base-200 text-base-content/60'}`}>新建分类</button>
-            </div>
-          )}
-        </div>
-        {categories.length > 0 ? (
-          <>
-            {categoryMode === 'select' ? (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setCategoryDropdownOpen(!categoryDropdownOpen)}
-                  className="input input-bordered w-full bg-base-100 text-sm h-10 min-h-10 text-left flex items-center justify-between focus:border-primary hover:border-primary hover:bg-primary/5 cursor-pointer"
-                >
-                  <span className={item.category ? 'text-base-content' : 'text-base-content/40'}>
-                    {item.category || '-- 选择分类 --'}
-                  </span>
-                  <span className={`transition-transform duration-200 ${categoryDropdownOpen ? 'rotate-180' : ''}`}>{svg.chevronDown}</span>
-                </button>
-                {categoryDropdownOpen && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setCategoryDropdownOpen(false)} />
-                    <div className="absolute top-full left-0 right-0 mt-1 z-20 bg-base-100 border border-base-200 rounded-xl shadow-lg overflow-hidden max-h-56 overflow-y-auto">
-                      <button
-                        type="button"
-                        onClick={() => { setItem(prev => ({ ...prev, category: '' })); setCategoryDropdownOpen(false) }}
-                        className={`w-full text-left px-4 py-2.5 text-sm hover:bg-primary/10 hover:text-primary transition-colors ${!item.category ? 'bg-primary/5 text-primary font-semibold' : 'text-base-content/60'}`}
-                      >
-                        -- 选择分类 --
-                      </button>
-                      {categories.map(c => (
-                        <button
-                          key={c}
-                          type="button"
-                          onClick={() => { setItem(prev => ({ ...prev, category: c })); setCategoryDropdownOpen(false) }}
-                          className={`w-full text-left px-4 py-2.5 text-sm hover:bg-primary/10 hover:text-primary transition-colors ${item.category === c ? 'bg-primary/5 text-primary font-semibold' : 'text-base-content'}`}
-                        >
-                          {c}
-                        </button>
-                      ))}
-                      {item.category && !categories.includes(item.category) && (
-                        <button
-                          type="button"
-                          onClick={() => setCategoryDropdownOpen(false)}
-                          className="w-full text-left px-4 py-2.5 text-sm bg-primary/5 text-primary font-semibold hover:bg-primary/10 hover:text-primary transition-colors"
-                        >
-                          {item.category} (当前)
-                        </button>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
-            ) : (
-              <input className="input input-bordered w-full bg-base-100 text-sm h-10 min-h-10" value={categoryCustom} onChange={e => { setCategoryCustom(e.target.value); setItem(prev => ({ ...prev, category: e.target.value })) }} placeholder="输入新分类名称" />
-            )}
-          </>
-        ) : (
-          <input className="input input-bordered w-full bg-base-100 text-sm h-10 min-h-10" value={item.category || ''} onChange={e => setItem(prev => ({ ...prev, category: e.target.value }))} placeholder="输入分类名称" />
-        )}
-      </div>
-      <div className="sm:col-span-2 lg:col-span-8">
-        <label className="text-sm font-semibold text-base-content mb-1 block">描述</label>
-        <textarea className="textarea textarea-bordered w-full bg-base-100 text-sm leading-relaxed h-[4.75rem] min-h-[4.75rem]" rows={2} value={item.description || ''} onChange={e => setItem(prev => ({ ...prev, description: e.target.value }))} placeholder="简短描述" />
-      </div>
-      <details className="sm:col-span-2 lg:col-span-12 group/badge" open={!!item.badge}>
-        <summary className="flex items-center gap-2 cursor-pointer select-none text-sm font-semibold text-base-content/70 hover:text-primary transition-colors list-none [&::-webkit-details-marker]:hidden">
-          <span className="transition-transform duration-200 group-open/badge:rotate-90 text-xs">▶</span>
-          徽章（可选）
-          {item.badge && <span className="text-xs font-normal text-base-content/40">{item.badge}</span>}
-        </summary>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-4 gap-y-3 mt-3">
-        <div className="lg:col-span-3">
-          <label className="text-sm font-semibold text-base-content mb-1 block">徽章文字</label>
-          <input className="input input-bordered w-full bg-base-100 text-sm h-10 min-h-10" value={item.badge || ''} onChange={e => setItem(prev => ({ ...prev, badge: e.target.value }))} placeholder="可选徽章文字" />
-        </div>
-        <div className="lg:col-span-3">
-          <label className="text-sm font-semibold text-base-content mb-1 block">徽章颜色</label>
-          <div className="flex items-center gap-2">
-            <input type="color" value={/^#[0-9a-fA-F]{3,8}$/.test(item.badgeColor || '') ? item.badgeColor! : '#6366f1'} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} className="w-10 h-10 shrink-0 rounded-lg cursor-pointer border p-0 bg-transparent" title="选择颜色" />
-            <input className="input input-bordered flex-1 bg-base-100 text-sm h-10 min-h-10" value={item.badgeColor || ''} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} placeholder="颜色值 (如 #6366f1 或 primary)" />
-          </div>
-        </div>
-        <div className="sm:col-span-2 lg:col-span-6">
-          <label className="text-sm font-semibold text-base-content mb-1 block">徽章图标</label>
-          {/* Online icon search */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div className="relative min-w-0">
-            <input
-              className="input input-bordered w-full bg-base-100 text-sm pr-8 h-10 min-h-10"
-              value={badgeQuery}
-              onChange={e => handleIconSearchInput(e.target.value, 'badge')}
-              placeholder="在线搜索图标 (如 home, star, heart)..."
-            />
-            {badgeSearching && <span className="absolute right-3 top-1/2 -translate-y-1/2 loading loading-spinner loading-xs text-primary" />}
-          </div>
-          {badgeResults.length > 0 && (
-            <div className="grid grid-cols-5 gap-2 mt-2 max-h-44 overflow-y-auto p-1 sm:col-span-2">
-              {badgeResults.map(ic => {
-                const colonIdx = ic.indexOf(':')
-                const prefix = ic.slice(0, colonIdx)
-                const name = ic.slice(colonIdx + 1)
-                const svgUrl = `https://api.iconify.design/${prefix}/${name}.svg?width=24&height=24`
-                const isSelected = item.badgeIcon === ic
-                return (
-                  <button key={ic} onClick={() => selectSearchIcon(ic, 'badge', setItem)}
-                    className={`flex flex-col items-center gap-1 p-2 rounded-xl border transition-colors ${isSelected ? 'bg-primary/10 border-primary/30 ring-1 ring-primary/30' : 'bg-base-100 border-base-200 hover:border-primary/30 hover:bg-primary/5'}`}>
-                    <object data={svgUrl} type="image/svg+xml" className="w-6 h-6 pointer-events-none" aria-label={ic}>
-                      <div className="w-6 h-6 bg-base-200 rounded flex items-center justify-center text-[8px] text-base-content/30">{name.slice(0, 3)}</div>
-                    </object>
-                    <span className="text-[10px] text-base-content/50 truncate w-full text-center leading-tight">{name}</span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          {/* Icon preview + manual input */}
-          <div className="flex items-center gap-2 min-w-0">
-            {item.badgeIcon && (() => {
-              const ci = item.badgeIcon.indexOf(':')
-              const p = ci > -1 ? item.badgeIcon.slice(0, ci) : 'lucide'
-              const n = ci > -1 ? item.badgeIcon.slice(ci + 1) : item.badgeIcon
-              return (
-                <div className="shrink-0 w-10 h-10 rounded-lg border border-base-200 bg-base-100 flex items-center justify-center p-1.5">
-                  <object data={`https://api.iconify.design/${p}/${n}.svg`} type="image/svg+xml" className="w-full h-full pointer-events-none" aria-label={item.badgeIcon}>
-                    <div className="w-full h-full bg-base-200 rounded flex items-center justify-center text-[8px] text-base-content/30">icon</div>
-                  </object>
-                </div>
-              )
-            })()}
-            <input className="input input-bordered flex-1 min-w-0 bg-base-100 text-sm h-10 min-h-10" value={item.badgeIcon || ''} onChange={e => setItem(prev => ({ ...prev, badgeIcon: e.target.value }))} placeholder="图标 (如 lucide:award)" />
-          </div>
-          </div>
-        </div>
-        </div>
-      </details>
+      <textarea
+        className="textarea textarea-bordered w-full bg-base-100 text-sm leading-relaxed rounded-xl h-24"
+        value={item.description || ''} onChange={e => setItem(prev => ({ ...prev, description: e.target.value }))} placeholder="资源介绍..."
+      />
     </div>
   )
 
@@ -696,9 +533,9 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start" {...containerProps}>
             {showAddPage && (
-              <div id="nav-inline-form" className="relative md:col-span-2 lg:col-span-3">
+              <div id="nav-inline-form" className="relative">
                 <div className="bg-base-100 rounded-[2rem] border border-primary/30 ring-2 ring-primary/20 shadow-lg p-5">
-                  {renderFormFields(addItem, fn => setAddItem(fn), addAvatarPreview, addAvatarRef, addCategoryMode, setAddCategoryMode, addCategoryCustom, setAddCategoryCustom, filterCategories, categoryDropdownOpen, setCategoryDropdownOpen, coverIconQuery, coverIconResults, coverIconSearching, showCoverSearch, setShowCoverSearch, badgeIconQuery, badgeIconResults, badgeIconSearching)}
+                  {renderFormFields(addItem, fn => setAddItem(fn), addAvatarPreview, addAvatarRef, addTagsText, setAddTagsText)}
                   <div className="flex gap-3 mt-5">
                     <button onClick={closeAddPage} className="btn btn-ghost flex-1 rounded-xl">取消</button>
                     <button onClick={submitAddPage} className="btn btn-primary flex-1 rounded-xl shadow-lg shadow-primary/20 font-semibold">添加</button>

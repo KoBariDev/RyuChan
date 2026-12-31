@@ -4,6 +4,8 @@ export interface NavItem {
     description: string;
     url: string;
     category: string;
+    rating?: number;
+    tags?: string[];
     id?: string;
     badge?: string;
     badgeIcon?: string;
