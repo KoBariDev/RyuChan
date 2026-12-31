@@ -368,8 +368,13 @@ export function ConfigPage() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <TextField label="站点标题" value={cfg.site?.title || ''} onChange={v => up('site.title', v)} />
                     <TextField label="浏览器标签" value={cfg.site?.tab || ''} onChange={v => up('site.tab', v)} />
-                    <div className="flex flex-wrap items-end gap-3 sm:col-span-2">
-                        <div className="w-full sm:w-64 sm:shrink-0">
+                    {/* 左：标题图片大图占满整块高度靠左；右：上类型选择、下 URL+更换 */}
+                    <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-stretch">
+                        <div className="flex h-28 shrink-0 items-center justify-start rounded-2xl border border-base-200 bg-base-200/40 p-3 sm:h-auto sm:w-72">
+                            <img src={cfg.user?.title_image || cfg.user?.titleImage || '/logo.webp'} alt="站点标题图片"
+                                className="max-h-full w-full object-contain object-left" />
+                        </div>
+                        <div className="flex min-w-0 flex-1 flex-col gap-3">
                             <Field label="标题显示方式">
                                 <div className="join w-full rounded-xl bg-base-200 p-1">
                                     {(['image', 'text'] as const).map(t => (
@@ -380,19 +385,15 @@ export function ConfigPage() {
                                     ))}
                                 </div>
                             </Field>
-                        </div>
-                        <div className="min-w-[240px] flex-1">
                             <Field label="站点标题图片">
-                                <div className="flex h-11 items-center justify-start gap-2.5 rounded-xl border border-base-200 bg-base-200/40 px-2">
-                                    <img src={cfg.user?.title_image || cfg.user?.titleImage || '/logo.webp'} alt="站点标题图片"
-                                        className="h-10 w-20 shrink-0 rounded-md object-contain object-left" />
+                                <div className="flex items-center gap-2.5">
                                     <input type="text"
-                                        className="input input-xs input-bordered min-w-0 flex-1 rounded-lg bg-base-100 font-mono text-[11px] focus:border-primary focus:outline-none"
+                                        className="input input-sm input-bordered min-w-0 flex-1 rounded-xl bg-base-100 font-mono text-xs focus:border-primary focus:outline-none"
                                         value={cfg.user?.title_image || cfg.user?.titleImage || ''} placeholder="图片路径或 URL"
                                         onChange={e => up('user.title_image', e.target.value)} />
                                     <button type="button" onClick={() => triggerImageUpload('user.title_image')}
                                         disabled={uploadingImage && uploadTarget === 'user.title_image'}
-                                        className="btn btn-xs btn-outline btn-primary shrink-0 rounded-full px-3">
+                                        className="btn btn-sm btn-outline btn-primary shrink-0 rounded-full px-4">
                                         {uploadingImage && uploadTarget === 'user.title_image' ? <span className="loading loading-spinner loading-xs" /> : '更换'}
                                     </button>
                                 </div>
@@ -410,12 +411,6 @@ export function ConfigPage() {
                     <NumField label="每页文章数" min={1} value={cfg.site?.blog?.pageSize} onChange={v => up('site.blog.pageSize', v)} />
                 </div>
             </Section>
-            <Section title="备案信息（可选）">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <TextField label="备案号" value={cfg.site?.icp || ''} onChange={v => up('site.icp', v)} placeholder="例如：京ICP备12345678号" />
-                    <TextField label="备案链接" value={cfg.site?.icp_link || ''} onChange={v => up('site.icp_link', v)} placeholder="https://beian.miit.gov.cn/" />
-                </div>
-            </Section>
             <Section title="打赏二维码">
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                     <ImageCard label="微信赞赏码" desc="文章页赞赏弹窗" fallback="/WeChat.jpg"
@@ -426,6 +421,12 @@ export function ConfigPage() {
                         value={cfg.user?.qr_alipay || ''} onChange={v => up('user.qr_alipay', v)}
                         onUpload={() => triggerImageUpload('user.qr_alipay')}
                         uploading={uploadingImage && uploadTarget === 'user.qr_alipay'} />
+                </div>
+            </Section>
+            <Section title="备案信息（可选）">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <TextField label="备案号" value={cfg.site?.icp || ''} onChange={v => up('site.icp', v)} placeholder="例如：京ICP备12345678号" />
+                    <TextField label="备案链接" value={cfg.site?.icp_link || ''} onChange={v => up('site.icp_link', v)} placeholder="https://beian.miit.gov.cn/" />
                 </div>
             </Section>
         </div>
@@ -484,14 +485,14 @@ export function ConfigPage() {
         return (
                 <Section title="默认主题" hint="访客手动切换后以其选择为准">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <ThemeSelectField label="浅色主题" value={cfg.site?.theme?.light || 'light'} onChange={v => up('site.theme.light', v)} />
-                        <ThemeSelectField label="深色主题" value={cfg.site?.theme?.dark || 'dark'} onChange={v => up('site.theme.dark', v)} />
-                        <SelectField label="默认主题模式" value={cfg.site?.theme?.default || 'system'} onChange={v => up('site.theme.default', v)}
+                        <SelectField span label="默认主题模式" value={cfg.site?.theme?.default || 'system'} onChange={v => up('site.theme.default', v)}
                             options={[
                                 { value: 'light', label: '浅色 (light)' },
                                 { value: 'dark', label: '深色 (dark)' },
                                 { value: 'system', label: '跟随系统 (system)' },
                             ]} hint="仅首次访问生效" />
+                        <ThemeSelectField label="浅色主题" value={cfg.site?.theme?.light || 'light'} onChange={v => up('site.theme.light', v)} />
+                        <ThemeSelectField label="深色主题" value={cfg.site?.theme?.dark || 'dark'} onChange={v => up('site.theme.dark', v)} />
                         <TextField label="代码块浅色主题 (Shiki)" mono value={cfg.site?.theme?.code || ''} onChange={v => up('site.theme.code', v)} placeholder="snazzy-light" />
                         <TextField label="代码块深色主题 (Shiki)" mono value={cfg.site?.theme?.codeDark || ''} onChange={v => up('site.theme.codeDark', v)} placeholder="aurora-x" />
                     </div>
@@ -516,6 +517,8 @@ export function ConfigPage() {
                                 { value: 'top', label: '顶部胶囊 (top)' },
                                 { value: 'dock', label: '底部 Dock (dock)' },
                             ]} />
+                        <SelectField label="侧边栏位置" value={cfg.site?.layout?.railSide || 'left'} onChange={v => up('site.layout.railSide', v)}
+                            options={[{ value: 'left', label: '左侧 (left)' }, { value: 'right', label: '右侧 (right)' }]} />
                         <SelectField label="文章布局" value={cfg.site?.layout?.posts || 'magazine-list'} onChange={v => up('site.layout.posts', v)}
                             options={[
                                 { value: 'magazine', label: '杂志网格 (magazine)' },
@@ -523,8 +526,6 @@ export function ConfigPage() {
                                 { value: 'grid', label: '双列网格 (grid)' },
                                 { value: 'list', label: '横向列表 (list)' },
                             ]} />
-                        <SelectField label="侧边栏位置" value={cfg.site?.layout?.railSide || 'left'} onChange={v => up('site.layout.railSide', v)}
-                            options={[{ value: 'left', label: '左侧 (left)' }, { value: 'right', label: '右侧 (right)' }]} />
                     </div>
                 </Section>
                 <Section title="导航菜单">
@@ -633,11 +634,6 @@ export function ConfigPage() {
         const playlists: any[] = cfg.music?.playlists || []
         return (
             <div className="space-y-5">
-                <Section title="音乐 API">
-                    <TextField label="API 地址" mono span value={cfg.music?.api || ''} onChange={v => up('music.api', v.trim())}
-                        placeholder="https://music.kobari.de5.net/api"
-                        hint="填可拼接查询参数的基址（不要带 ? 及后面的参数），请求时自动追加 ?server=netease|tencent&type=playlist&id=歌单ID" />
-                </Section>
                 <Section title="歌单列表" hint={`${playlists.length} 个歌单 · ${DRAG_HINT}`}>
                     <DragList
                         items={playlists}
@@ -746,6 +742,11 @@ export function ConfigPage() {
                         }}
                     />
                 </Section>
+                <Section title="音乐 API">
+                    <TextField label="API 地址" mono span value={cfg.music?.api || ''} onChange={v => up('music.api', v.trim())}
+                        placeholder="https://music.kobari.de5.net/api"
+                        hint="填可拼接查询参数的基址（不要带 ? 及后面的参数），请求时自动追加 ?server=netease|tencent&type=playlist&id=歌单ID" />
+                </Section>
             </div>
         )
     }
@@ -841,10 +842,10 @@ export function ConfigPage() {
             <Section title="Umami 统计">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <ToggleField label="启用 Umami" checked={cfg.umami?.enable ?? false} onChange={v => up('umami.enable', v)} />
-                    <TextField label="时区" mono value={cfg.umami?.timezone || ''} onChange={v => up('umami.timezone', v)} placeholder="Asia/Shanghai" />
                     <TextField label="Base URL" mono span value={cfg.umami?.baseUrl || ''} onChange={v => up('umami.baseUrl', v)} placeholder="https://cloud.umami.is" />
                     <TextField label="Website ID" mono value={cfg.umami?.websiteId || ''} onChange={v => up('umami.websiteId', v)} />
                     <TextField label="Share ID" mono value={cfg.umami?.shareId || ''} onChange={v => up('umami.shareId', v)} />
+                    <TextField label="时区" mono value={cfg.umami?.timezone || ''} onChange={v => up('umami.timezone', v)} placeholder="Asia/Shanghai" />
                 </div>
             </Section>
             <Section title="天气">
