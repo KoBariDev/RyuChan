@@ -1,887 +1,883 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Reorder, useDragControls } from 'motion/react'
 import { AppToaster } from './components/app-toaster'
 import { CustomSelect } from './components/ui/custom-select'
 import { SOCIAL_PRESETS, COMMENT_PROVIDERS } from './config/constants'
 import { useConfigEditor } from './config/use-config-editor'
+import { THEMES } from '@/lib/themes'
 
-export function ConfigPage() {
-    const {
-        addFooterSocial,
-        addPlaylistEntry,
-        addSocial,
-        configContent,
-        currentTitleType,
-        customPlaylistText,
-        getCustomPlaylistSongs,
-        handleFooterSocialChange,
-        handleImageSelect,
-        handleImportKey,
-        handleSave,
-        handleSetTitleType,
-        handleSocialChange,
-        imageInputRef,
-        isAuth,
-        isTempId,
-        keyInputRef,
-        loading,
-        mode,
-        moveFooterSocial,
-        movePlaylistEntry,
-        moveSocial,
-        onChoosePrivateKey,
-        parsedConfig,
-        removeFooterSocial,
-        removePlaylistEntry,
-        removeSocial,
-        saving,
-        selectedPlaylistId,
-        setConfigContent,
-        setCustomPlaylistText,
-        setIsDirty,
-        setMode,
-        setMusicData,
-        setMusicDataDirty,
-        setSelectedPlaylistId,
-        triggerImageUpload,
-        updateConfigValue,
-        updatePlaylistEntry,
-        uploadTarget,
-        uploadingImage
-    } = useConfigEditor()
+/* ---------- 通用小组件：紧凑、白蓝、大圆角、语义色 ---------- */
+
+const inputCls =
+    'input input-sm input-bordered w-full rounded-xl bg-base-100 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all'
+
+/** 分组小卡 */
+function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+    return (
+        <section className="rounded-3xl border border-base-200 bg-base-100 p-4 shadow-sm sm:p-5">
+            <div className="mb-3.5 flex items-baseline gap-2">
+                <h3 className="text-sm font-bold">{title}</h3>
+                {hint && <span className="text-xs text-base-content/45">{hint}</span>}
+            </div>
+            {children}
+        </section>
+    )
+}
+
+function Field({ label, hint, children, span }: { label: string; hint?: string; children: ReactNode; span?: boolean }) {
+    return (
+        <div className={`form-control w-full ${span ? 'sm:col-span-2' : ''}`}>
+            <label className="label py-1">
+                <span className="label-text text-xs font-medium text-base-content/70">{label}</span>
+            </label>
+            {children}
+            {hint && <span className="mt-1 text-[11px] leading-snug text-base-content/45">{hint}</span>}
+        </div>
+    )
+}
+
+function TextField(props: {
+    label: string; value: string; onChange: (v: string) => void
+    placeholder?: string; hint?: string; span?: boolean; mono?: boolean
+}) {
+    return (
+        <Field label={props.label} hint={props.hint} span={props.span}>
+            <input
+                type="text"
+                className={`${inputCls} ${props.mono ? 'font-mono text-xs' : ''}`}
+                placeholder={props.placeholder}
+                value={props.value ?? ''}
+                onChange={e => props.onChange(e.target.value)}
+            />
+        </Field>
+    )
+}
+
+function NumField(props: {
+    label: string; value: number | undefined; onChange: (v: number) => void
+    hint?: string; step?: string; min?: number
+}) {
+    return (
+        <Field label={props.label} hint={props.hint}>
+            <input
+                type="number" step={props.step} min={props.min}
+                className={inputCls}
+                value={props.value ?? ''}
+                onChange={e => props.onChange(e.target.value === '' ? 0 : Number(e.target.value))}
+            />
+        </Field>
+    )
+}
+
+function SelectField(props: {
+    label: string; value: string; onChange: (v: string) => void
+    options: { value: string; label: string }[]; hint?: string; span?: boolean
+}) {
+    return (
+        <Field label={props.label} hint={props.hint} span={props.span}>
+            <CustomSelect value={props.value} onChange={props.onChange} options={props.options} className="w-full [&>button]:rounded-xl [&>button]:py-1.5" />
+        </Field>
+    )
+}
+
+function ToggleField(props: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string }) {
+    return (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-base-200 bg-base-200/40 px-3.5 py-2.5">
+            <div className="min-w-0">
+                <div className="text-xs font-medium text-base-content/80">{props.label}</div>
+                {props.hint && <div className="text-[11px] text-base-content/45">{props.hint}</div>}
+            </div>
+            <input type="checkbox" className="toggle toggle-sm toggle-primary shrink-0"
+                checked={!!props.checked} onChange={e => props.onChange(e.target.checked)} />
+        </div>
+    )
+}
+
+/** 图片小卡：圆形/圆角缩略图 + 名称说明 + 更换按钮 + 路径 */
+function ImageCard(props: {
+    label: string; desc: string; value: string; fallback: string; round?: boolean
+    onChange: (v: string) => void; onUpload: () => void; uploading?: boolean
+}) {
+    return (
+        <div className="flex items-center gap-3.5 rounded-2xl border border-base-200 bg-base-200/40 p-3.5">
+            <div className={`h-14 w-14 shrink-0 overflow-hidden bg-base-200 ring-1 ring-base-200 ${props.round ? 'rounded-full' : 'rounded-2xl'}`}>
+                <img src={props.value || props.fallback} alt={props.label} className="h-full w-full object-cover" />
+            </div>
+            <div className="min-w-0 flex-1">
+                <div className="text-sm font-semibold">{props.label}</div>
+                <div className="mb-1.5 truncate text-xs text-base-content/50">{props.desc}</div>
+                <input type="text"
+                    className="input input-xs input-bordered w-full rounded-lg bg-base-100 font-mono text-[11px] focus:border-primary focus:outline-none"
+                    value={props.value ?? ''} placeholder="图片路径或 URL"
+                    onChange={e => props.onChange(e.target.value)} />
+            </div>
+            <button type="button" onClick={props.onUpload} disabled={props.uploading}
+                className="btn btn-sm btn-outline btn-primary shrink-0 rounded-full px-4">
+                {props.uploading ? <span className="loading loading-spinner loading-xs" /> : '更换'}
+            </button>
+        </div>
+    )
+}
+
+/* ---------- 六点手柄拖拽列表（照 2025blog：motion Reorder + dragControls，按下手柄即拖） ---------- */
+
+interface DragWrap<T> { _id: string; value: T }
+
+function GripIcon() {
+    return (
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+            <circle cx="9" cy="5" r="1.6" /><circle cx="15" cy="5" r="1.6" />
+            <circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" />
+            <circle cx="9" cy="19" r="1.6" /><circle cx="15" cy="19" r="1.6" />
+        </svg>
+    )
+}
+
+function DragRow<T>(props: { item: DragWrap<T>; draggable: boolean; children: ReactNode }) {
+    const dragControls = useDragControls()
+    return (
+        <Reorder.Item
+            value={props.item}
+            dragListener={false}
+            dragControls={dragControls}
+            whileDrag={{ scale: 1.01, boxShadow: '0 10px 28px rgba(15,23,42,0.14)', zIndex: 20 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+            className="relative flex items-center gap-1 rounded-2xl border border-base-200 bg-base-200/40 px-1.5 py-1.5"
+        >
+            <button
+                type="button"
+                onPointerDown={e => props.draggable && dragControls.start(e)}
+                title="按住拖拽排序"
+                aria-label="拖拽排序"
+                className={`flex h-8 w-6 shrink-0 touch-none items-center justify-center rounded-md text-base-content/35 transition-colors ${
+                    props.draggable ? 'cursor-grab hover:bg-base-300/60 hover:text-base-content/70 active:cursor-grabbing' : 'cursor-not-allowed opacity-30'
+                }`}
+            >
+                <GripIcon />
+            </button>
+            <div className="min-w-0 flex-1">{props.children}</div>
+        </Reorder.Item>
+    )
+}
+
+function DragList<T>(props: {
+    items: T[]
+    onReorder: (items: T[]) => void
+    isDraggable?: (item: T, index: number) => boolean
+    renderItem: (item: T, index: number) => ReactNode
+    addLabel?: string
+    onAdd?: () => void
+    hint?: string
+}) {
+    const wrap = (items: T[]): DragWrap<T>[] => items.map((value, i) => ({ _id: `${i}-${Math.random().toString(36).slice(2, 8)}`, value }))
+    const [local, setLocal] = useState<DragWrap<T>[]>(() => wrap(props.items))
+    const lastEmitted = useRef<string>(JSON.stringify(props.items))
+    // 外部数据变化（编辑/增删）时同步；自己拖拽发出的顺序不回灌，避免 identity 断裂
+    useEffect(() => {
+        const json = JSON.stringify(props.items)
+        if (json !== lastEmitted.current) {
+            lastEmitted.current = json
+            setLocal(wrap(props.items))
+        }
+    }, [props.items])
 
     return (
-        <div className="w-full max-w-4xl mx-auto my-12 font-sans">
-            <AppToaster />
+        <div>
+            {props.hint && <p className="mb-2 text-[11px] text-base-content/45">{props.hint}</p>}
+            <Reorder.Group
+                axis="y"
+                values={local}
+                onReorder={(next: DragWrap<T>[]) => {
+                    setLocal(next)
+                    const values = next.map(item => item.value)
+                    lastEmitted.current = JSON.stringify(values)
+                    props.onReorder(values)
+                }}
+                className="space-y-2"
+            >
+                {local.map((item, index) => (
+                    <DragRow key={item._id} item={item} draggable={props.isDraggable ? props.isDraggable(item.value, index) : true}>
+                        {props.renderItem(item.value, index)}
+                    </DragRow>
+                ))}
+            </Reorder.Group>
+            {props.onAdd && (
+                <button type="button" onClick={props.onAdd}
+                    className="btn btn-outline btn-sm mt-2 w-full rounded-xl border-2 border-dashed text-base-content/50 hover:border-primary hover:bg-primary/5 hover:text-primary">
+                    + {props.addLabel || '添加'}
+                </button>
+            )}
+        </div>
+    )
+}
 
-            <input
-                ref={keyInputRef}
-                type='file'
-                accept='.pem'
-                className='hidden'
+function RemoveButton({ onClick, label = '删除' }: { onClick: () => void; label?: string }) {
+    return (
+        <button type="button" onClick={e => { e.stopPropagation(); onClick() }}
+            className="btn btn-xs btn-ghost shrink-0 rounded-lg text-error hover:bg-error/10">
+            {label}
+        </button>
+    )
+}
+
+const DRAG_HINT = '按住每行左侧手柄可上下拖拽调整顺序'
+
+/* ---------- 分类定义（照 2025blog 在线站点配置） ---------- */
+
+const ICONS: Record<string, ReactNode> = {
+    basic: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></>,
+    visual: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="m21 15-4.5-4.5L6 21" /></>,
+    social: <><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></>,
+    theme: <><circle cx="12" cy="12" r="9" /><circle cx="8.5" cy="10" r="1" fill="currentColor" /><circle cx="12" cy="7.5" r="1" fill="currentColor" /><circle cx="15.5" cy="10" r="1" fill="currentColor" /><path d="M12 21c4 0 9-2.5 9-9" /></>,
+    music: <><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></>,
+    comments: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
+    features: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z" /></>,
+}
+
+const CATEGORIES = [
+    { id: 'basic', label: '基本资料', desc: '站点与站长的基本信息，展示在首页、页脚与浏览器标签上。' },
+    { id: 'visual', label: '视觉素材', desc: '图标、头像、打赏码与 Banner 壁纸。' },
+    { id: 'social', label: '社交外链', desc: '侧边栏与页脚的社交按钮，按住手柄拖拽排序。' },
+    { id: 'theme', label: '主题风格', desc: '默认主题、布局、导航菜单与各页面标题。' },
+    { id: 'music', label: '音乐配置', desc: '音乐 API 与歌单列表。' },
+    { id: 'comments', label: '评论配置', desc: '评论系统开关与各插件参数。' },
+    { id: 'features', label: '功能偏好', desc: 'GitHub 仓库、追番、统计与天气。' },
+] as const
+type CategoryId = (typeof CATEGORIES)[number]['id']
+
+const PAGE_KEYS: { key: string; label: string }[] = [
+    { key: 'home', label: '首页' },
+    { key: 'friend', label: '友人帐' },
+    { key: 'about', label: '关于' },
+    { key: 'navigation', label: '导航' },
+    { key: 'anime', label: '追番' },
+    { key: 'project', label: '项目' },
+    { key: 'album', label: '相册' },
+    { key: 'music', label: '音乐' },
+]
+
+const LANGUAGE_OPTIONS = [
+    { value: 'zh', label: '中文 (zh)' },
+    { value: 'en', label: 'English (en)' },
+    { value: 'ja', label: '日本語 (ja)' },
+    { value: 'ko', label: '한국어 (ko)' },
+    { value: 'fr', label: 'Français (fr)' },
+    { value: 'de', label: 'Deutsch (de)' },
+    { value: 'es', label: 'Español (es)' },
+    { value: 'ru', label: 'Русский (ru)' },
+    { value: 'pt', label: 'Português (pt)' },
+    { value: 'it', label: 'Italiano (it)' },
+]
+
+export function ConfigPage() {
+    const ed = useConfigEditor()
+    const {
+        configContent, currentTitleType, customPlaylistText, getCustomPlaylistSongs,
+        handleFooterSocialChange, handleImageSelect, handleImportKey, handleSave,
+        handleSetTitleType, handleSocialChange, imageInputRef, isAuth, isTempId,
+        keyInputRef, loading, mode, onChoosePrivateKey, parsedConfig,
+        removeFooterSocial, removePlaylistEntry, removeSocial, saving,
+        selectedPlaylistId, setConfigContent, setCustomPlaylistText, setIsDirty,
+        setMode, setMusicData, setMusicDataDirty, setSelectedPlaylistId,
+        triggerImageUpload, updateConfigValue, updatePlaylistEntry,
+        uploadTarget, uploadingImage,
+    } = ed
+    const [category, setCategory] = useState<CategoryId>('basic')
+    const cfg = parsedConfig || {}
+    const up = updateConfigValue
+    const themeOptions = THEMES.map(t => ({ value: t.name, label: t.name }))
+    const activeCat = CATEGORIES.find(c => c.id === category)!
+
+    const socialList = (kind: 'sidebar' | 'footer') => {
+        const items: any[] = cfg.user?.[kind]?.social || []
+        const onChange = kind === 'sidebar' ? handleSocialChange : handleFooterSocialChange
+        const onRemove = kind === 'sidebar' ? removeSocial : removeFooterSocial
+        const onAdd = kind === 'sidebar' ? ed.addSocial : ed.addFooterSocial
+        const onReorder = kind === 'sidebar' ? ed.reorderSocial : ed.reorderFooterSocial
+        return (
+            <DragList
+                items={items}
+                onReorder={onReorder}
+                onAdd={onAdd}
+                addLabel="添加按钮"
+                hint={DRAG_HINT + '；邮箱请用 mailto:abc@def.com 格式'}
+                renderItem={(item: any, index: number) => (
+                    <div className="flex items-center gap-2 pr-1">
+                        <div className="w-28 shrink-0 sm:w-32">
+                            <CustomSelect
+                                value={SOCIAL_PRESETS.find(p => p.value === item.svg)?.value || 'ri:link'}
+                                onChange={val => onChange(index, 'svg', val)}
+                                options={SOCIAL_PRESETS}
+                                className="[&>button]:rounded-xl [&>button]:py-1.5"
+                            />
+                        </div>
+                        <input type="text"
+                            className="input input-sm input-bordered min-w-0 flex-1 rounded-xl bg-base-100 focus:border-primary focus:outline-none"
+                            placeholder="链接地址" value={item.href || ''}
+                            onChange={e => onChange(index, 'href', e.target.value)} />
+                        <RemoveButton onClick={() => onRemove(index)} />
+                    </div>
+                )}
+            />
+        )
+    }
+
+    const renderBasic = () => (
+        <div className="space-y-4">
+            <Section title="站点信息">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <TextField label="站点标题" value={cfg.site?.title || ''} onChange={v => up('site.title', v)} />
+                    <TextField label="浏览器标签" value={cfg.site?.tab || ''} onChange={v => up('site.tab', v)} />
+                    <Field label="标题显示方式">
+                        <div className="join w-full rounded-xl bg-base-200 p-1">
+                            {(['image', 'text'] as const).map(t => (
+                                <button key={t} type="button" onClick={() => handleSetTitleType(t)}
+                                    className={`join-item btn btn-sm flex-1 border-none ${currentTitleType === t ? 'btn-primary shadow' : 'btn-ghost text-base-content/60'}`}>
+                                    {t === 'image' ? '图片' : '文本'}
+                                </button>
+                            ))}
+                        </div>
+                    </Field>
+                    <SelectField label="站点语言" value={cfg.site?.language || 'zh'} onChange={v => up('site.language', v)} options={LANGUAGE_OPTIONS} />
+                    <Field label="站点描述" span>
+                        <textarea className="textarea textarea-bordered h-20 w-full resize-none rounded-xl bg-base-100 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            value={cfg.site?.description || ''} onChange={e => up('site.description', e.target.value)} />
+                    </Field>
+                    <TextField label="日期格式" mono value={cfg.site?.date_format || ''} onChange={v => up('site.date_format', v)} placeholder="ddd MMM DD YYYY" hint="dayjs 格式，如 YYYY-MM-DD" />
+                    <NumField label="每页文章数" min={1} value={cfg.site?.blog?.pageSize} onChange={v => up('site.blog.pageSize', v)} />
+                </div>
+            </Section>
+            <Section title="站长信息">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <TextField label="用户名称" value={cfg.user?.name || ''} onChange={v => up('user.name', v)} />
+                    <TextField label="个人主页" value={cfg.user?.site || ''} onChange={v => up('user.site', v)} />
+                    <TextField label="个人描述" span value={cfg.user?.description || ''} onChange={v => up('user.description', v)} placeholder="Ciallo～(∠・ω<)⌒★" />
+                </div>
+            </Section>
+            <Section title="备案信息（可选）">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <TextField label="备案号" value={cfg.site?.icp || ''} onChange={v => up('site.icp', v)} placeholder="例如：京ICP备12345678号" />
+                    <TextField label="备案链接" value={cfg.site?.icp_link || ''} onChange={v => up('site.icp_link', v)} placeholder="https://beian.miit.gov.cn/" />
+                </div>
+            </Section>
+        </div>
+    )
+
+    const renderVisual = () => {
+        const bannerImages: string[] = cfg.site?.banner?.images || []
+        return (
+            <div className="space-y-4">
+                <Section title="图标与头像" hint="更换后保存时统一推送">
+                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                        <ImageCard label="站点头像" desc="侧边栏与关于页展示" round fallback="/profile.webp"
+                            value={cfg.user?.avatar || ''} onChange={v => up('user.avatar', v)}
+                            onUpload={() => triggerImageUpload('user.avatar')}
+                            uploading={uploadingImage && uploadTarget === 'user.avatar'} />
+                        <ImageCard label="浏览器图标" desc="标签页 favicon" fallback="/favicon.ico"
+                            value={cfg.site?.favicon || ''} onChange={v => up('site.favicon', v)}
+                            onUpload={() => triggerImageUpload('site.favicon')}
+                            uploading={uploadingImage && uploadTarget === 'site.favicon'} />
+                        <ImageCard label="站点标题图片" desc="标题以图片显示时使用" fallback="/logo.webp"
+                            value={cfg.user?.title_image || cfg.user?.titleImage || ''} onChange={v => up('user.title_image', v)}
+                            onUpload={() => triggerImageUpload('user.title_image')}
+                            uploading={uploadingImage && uploadTarget === 'user.title_image'} />
+                    </div>
+                </Section>
+                <Section title="打赏二维码">
+                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                        <ImageCard label="微信赞赏码" desc="文章页赞赏弹窗" fallback="/WeChat.jpg"
+                            value={cfg.user?.qr_wechat || ''} onChange={v => up('user.qr_wechat', v)}
+                            onUpload={() => triggerImageUpload('user.qr_wechat')}
+                            uploading={uploadingImage && uploadTarget === 'user.qr_wechat'} />
+                        <ImageCard label="支付宝收款码" desc="文章页赞赏弹窗" fallback="/Alipay.jpg"
+                            value={cfg.user?.qr_alipay || ''} onChange={v => up('user.qr_alipay', v)}
+                            onUpload={() => triggerImageUpload('user.qr_alipay')}
+                            uploading={uploadingImage && uploadTarget === 'user.qr_alipay'} />
+                    </div>
+                </Section>
+                <Section title="Banner 壁纸">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <SelectField label="默认 Banner 模式" value={cfg.site?.banner?.defaultMode || 'normal'} onChange={v => up('site.banner.defaultMode', v)}
+                            options={[
+                                { value: 'normal', label: 'Banner 模式 (normal)' },
+                                { value: 'fullscreen', label: '全屏模式 (fullscreen)' },
+                                { value: 'background', label: '背景模式 (background)' },
+                                { value: 'hidden', label: '隐藏壁纸 (hidden)' },
+                            ]} hint="仅首次访问生效，访客手动切换后以其选择为准" />
+                        <TextField label="Banner 高度" mono value={cfg.site?.banner?.height || ''} onChange={v => up('site.banner.height', v)} placeholder="52vh" />
+                        <ToggleField label="随机壁纸" checked={cfg.site?.banner?.enableRandom ?? false} onChange={v => up('site.banner.enableRandom', v)} />
+                        <NumField label="随机壁纸数量" min={1} value={cfg.site?.banner?.randomCount} onChange={v => up('site.banner.randomCount', v)} />
+                        <TextField label="随机壁纸接口" span mono value={cfg.site?.banner?.randomUrl || ''} onChange={v => up('site.banner.randomUrl', v)} placeholder="https://t.alcy.cc/ycy" />
+                    </div>
+                    <div className="mt-4">
+                        <div className="mb-2 text-xs font-medium text-base-content/70">Banner 图片</div>
+                        <DragList
+                            items={bannerImages}
+                            onReorder={next => up('site.banner.images', next)}
+                            onAdd={() => up('site.banner.images', [...bannerImages, ''])}
+                            addLabel="添加图片"
+                            hint={DRAG_HINT}
+                            renderItem={(url: string, index: number) => (
+                                <div className="flex items-center gap-2 pr-1">
+                                    <div className="h-10 w-16 shrink-0 overflow-hidden rounded-lg bg-base-200">
+                                        {url && <img src={url} alt="" className="h-full w-full object-cover" />}
+                                    </div>
+                                    <input type="text" className="input input-sm input-bordered min-w-0 flex-1 rounded-xl bg-base-100 font-mono text-xs focus:border-primary focus:outline-none"
+                                        placeholder="图片 URL" value={url}
+                                        onChange={e => { const next = [...bannerImages]; next[index] = e.target.value; up('site.banner.images', next) }} />
+                                    <RemoveButton onClick={() => up('site.banner.images', bannerImages.filter((_, i) => i !== index))} />
+                                </div>
+                            )}
+                        />
+                    </div>
+                </Section>
+            </div>
+        )
+    }
+
+    const renderSocial = () => (
+        <div className="space-y-4">
+            <Section title="侧边栏社交按钮">{socialList('sidebar')}</Section>
+            <Section title="页脚社交按钮">{socialList('footer')}</Section>
+        </div>
+    )
+
+    const renderTheme = () => {
+        const menu: any[] = cfg.site?.menu || []
+        const typewriterTexts: string[] = cfg.site?.pages?.home?.typewriterTexts || []
+        return (
+            <div className="space-y-4">
+                <Section title="默认主题" hint="访客手动切换后以其选择为准">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <SelectField label="浅色主题" value={cfg.site?.theme?.light || 'light'} onChange={v => up('site.theme.light', v)} options={themeOptions} />
+                        <SelectField label="深色主题" value={cfg.site?.theme?.dark || 'dark'} onChange={v => up('site.theme.dark', v)} options={themeOptions} />
+                        <SelectField label="默认主题模式" value={cfg.site?.theme?.default || 'system'} onChange={v => up('site.theme.default', v)}
+                            options={[
+                                { value: 'light', label: '浅色 (light)' },
+                                { value: 'dark', label: '深色 (dark)' },
+                                { value: 'system', label: '跟随系统 (system)' },
+                            ]} hint="仅首次访问生效" />
+                        <TextField label="代码块浅色主题 (Shiki)" mono value={cfg.site?.theme?.code || ''} onChange={v => up('site.theme.code', v)} placeholder="snazzy-light" />
+                        <TextField label="代码块深色主题 (Shiki)" mono value={cfg.site?.theme?.codeDark || ''} onChange={v => up('site.theme.codeDark', v)} placeholder="aurora-x" />
+                    </div>
+                </Section>
+                <Section title="默认布局" hint="访客可在导航栏「布局」面板切换">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <SelectField label="导航布局" value={cfg.site?.layout?.navbar || 'rail'} onChange={v => up('site.layout.navbar', v)}
+                            options={[
+                                { value: 'rail', label: '侧边栏 (rail)' },
+                                { value: 'top', label: '顶部胶囊 (top)' },
+                                { value: 'dock', label: '底部 Dock (dock)' },
+                            ]} />
+                        <SelectField label="文章布局" value={cfg.site?.layout?.posts || 'magazine-list'} onChange={v => up('site.layout.posts', v)}
+                            options={[
+                                { value: 'magazine', label: '杂志网格 (magazine)' },
+                                { value: 'magazine-list', label: '杂志列表 (magazine-list)' },
+                                { value: 'grid', label: '双列网格 (grid)' },
+                                { value: 'list', label: '横向列表 (list)' },
+                            ]} />
+                        <SelectField label="侧边栏位置" value={cfg.site?.layout?.railSide || 'left'} onChange={v => up('site.layout.railSide', v)}
+                            options={[{ value: 'left', label: '左侧 (left)' }, { value: 'right', label: '右侧 (right)' }]} />
+                        <div className="flex items-end"><div className="w-full">
+                            <ToggleField label="侧边栏自动隐藏" hint="关闭则一直显示" checked={cfg.site?.layout?.autohide ?? true} onChange={v => up('site.layout.autohide', v)} />
+                        </div></div>
+                    </div>
+                </Section>
+                <Section title="导航菜单">
+                    <DragList
+                        items={menu}
+                        onReorder={next => up('site.menu', next)}
+                        onAdd={() => up('site.menu', [...menu, { id: '', text: '新菜单', href: '/', svg: 'ri:link', target: '_self' }])}
+                        addLabel="添加菜单项"
+                        hint={DRAG_HINT}
+                        renderItem={(item: any, index: number) => {
+                            const set = (field: string, value: string) =>
+                                up('site.menu', menu.map((m, i) => (i === index ? { ...m, [field]: value } : m)))
+                            return (
+                                <div className="flex flex-wrap items-center gap-2 pr-1">
+                                    <input type="text" className="input input-sm input-bordered w-24 rounded-xl bg-base-100 focus:border-primary focus:outline-none"
+                                        placeholder="名称" value={item.text || ''} onChange={e => set('text', e.target.value)} />
+                                    <input type="text" className="input input-sm input-bordered min-w-28 flex-1 rounded-xl bg-base-100 font-mono text-xs focus:border-primary focus:outline-none"
+                                        placeholder="/path" value={item.href || ''} onChange={e => set('href', e.target.value)} />
+                                    <input type="text" className="input input-sm input-bordered min-w-28 flex-1 rounded-xl bg-base-100 font-mono text-xs focus:border-primary focus:outline-none"
+                                        placeholder="图标 ri:home-line" value={item.svg || ''} onChange={e => set('svg', e.target.value)} />
+                                    <div className="w-28 shrink-0">
+                                        <CustomSelect value={item.target || '_self'} onChange={v => set('target', v)}
+                                            options={[{ value: '_self', label: '本页打开' }, { value: '_blank', label: '新窗口' }]}
+                                            className="[&>button]:rounded-xl [&>button]:py-1.5" />
+                                    </div>
+                                    <RemoveButton onClick={() => up('site.menu', menu.filter((_, i) => i !== index))} />
+                                </div>
+                            )
+                        }}
+                    />
+                </Section>
+                <Section title="页面标题">
+                    <div className="space-y-2">
+                        {PAGE_KEYS.map(({ key, label }) => (
+                            <div key={key} className="grid grid-cols-[3.5rem_1fr] items-center gap-2 sm:grid-cols-[3.5rem_1fr_1.4fr]">
+                                <span className="text-xs font-medium text-base-content/60">{label}</span>
+                                <input type="text" className="input input-sm input-bordered min-w-0 rounded-xl bg-base-100 focus:border-primary focus:outline-none"
+                                    placeholder="标题" value={cfg.site?.pages?.[key]?.title || ''}
+                                    onChange={e => up(`site.pages.${key}.title`, e.target.value)} />
+                                <input type="text" className="input input-sm input-bordered col-span-2 min-w-0 rounded-xl bg-base-100 focus:border-primary focus:outline-none sm:col-span-1"
+                                    placeholder="副标题" value={cfg.site?.pages?.[key]?.subtitle || ''}
+                                    onChange={e => up(`site.pages.${key}.subtitle`, e.target.value)} />
+                            </div>
+                        ))}
+                    </div>
+                </Section>
+                <Section title="首页打字机">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <ToggleField label="一言 API 句子" hint="关闭用下方本地句子，API 失败自动回退"
+                            checked={cfg.site?.pages?.home?.typewriterApi ?? true}
+                            onChange={v => up('site.pages.home.typewriterApi', v)} />
+                        <NumField label="API 句子最长字数" min={1} value={cfg.site?.pages?.home?.typewriterMaxLength}
+                            onChange={v => up('site.pages.home.typewriterMaxLength', v)} />
+                    </div>
+                    <div className="mt-4">
+                        <div className="mb-2 text-xs font-medium text-base-content/70">本地句子</div>
+                        <DragList
+                            items={typewriterTexts}
+                            onReorder={next => up('site.pages.home.typewriterTexts', next)}
+                            onAdd={() => up('site.pages.home.typewriterTexts', [...typewriterTexts, ''])}
+                            addLabel="添加句子"
+                            hint={DRAG_HINT}
+                            renderItem={(text: string, index: number) => (
+                                <div className="flex items-center gap-2 pr-1">
+                                    <input type="text" className="input input-sm input-bordered min-w-0 flex-1 rounded-xl bg-base-100 focus:border-primary focus:outline-none"
+                                        placeholder="打字机句子" value={text}
+                                        onChange={e => { const next = [...typewriterTexts]; next[index] = e.target.value; up('site.pages.home.typewriterTexts', next) }} />
+                                    <RemoveButton onClick={() => up('site.pages.home.typewriterTexts', typewriterTexts.filter((_, i) => i !== index))} />
+                                </div>
+                            )}
+                        />
+                    </div>
+                </Section>
+            </div>
+        )
+    }
+    const renderMusic = () => {
+        const playlists: any[] = cfg.music?.playlists || []
+        return (
+            <div className="space-y-4">
+                <Section title="音乐 API">
+                    <TextField label="API 地址" mono span value={cfg.music?.api || ''} onChange={v => up('music.api', v.trim())}
+                        placeholder="https://music.kobari.de5.net/api"
+                        hint="填可拼接查询参数的基址（不要带 ? 及后面的参数），请求时自动追加 ?server=netease|tencent&type=playlist&id=歌单ID" />
+                </Section>
+                <Section title="歌单列表" hint={`${playlists.length} 个歌单 · ${DRAG_HINT}`}>
+                    <DragList
+                        items={playlists}
+                        onReorder={ed.reorderPlaylists}
+                        onAdd={ed.addPlaylistEntry}
+                        addLabel="添加歌单"
+                        isDraggable={item => selectedPlaylistId !== item.id}
+                        renderItem={(item: any, index: number) => {
+                            const isSelected = selectedPlaylistId === item.id
+                            return (
+                                <div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedPlaylistId(isSelected ? null : item.id || null)}
+                                        className="flex w-full items-center gap-2.5 p-2.5 text-left"
+                                    >
+                                        <span className={`badge badge-sm shrink-0 font-mono ${isSelected ? 'badge-primary' : ''}`}>
+                                            {String(index + 1).padStart(2, '0')}
+                                        </span>
+                                        <span className="min-w-0 flex-1 truncate text-sm font-medium">{item.name || '未命名歌单'}</span>
+                                        {item.type !== 'custom' && (
+                                            <span className="badge badge-xs badge-outline h-auto shrink-0 py-0.5">
+                                                {(item.server || 'netease') === 'tencent' ? 'QQ音乐' : '网易云'}
+                                            </span>
+                                        )}
+                                        <span className={`badge badge-xs h-auto max-w-28 shrink-0 truncate py-0.5 font-mono ${item.type === 'custom' ? 'badge-info' : 'badge-ghost'}`}>
+                                            {item.type === 'custom' ? '自定义' : isTempId(item.id) ? '未设置' : item.id}
+                                        </span>
+                                        <svg className={`h-4 w-4 shrink-0 text-base-content/40 transition-transform ${isSelected ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+                                    </button>
+                                    {isSelected && (
+                                        <div className="space-y-3 border-t border-base-200 p-3">
+                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                <TextField label="歌单名称" value={item.name || ''} placeholder="例如: 我的最爱"
+                                                    onChange={v => updatePlaylistEntry(index, 'name', v)} />
+                                                <SelectField label="歌单类型" value={item.type || 'id'}
+                                                    onChange={v => updatePlaylistEntry(index, 'type', v)}
+                                                    options={[
+                                                        { value: 'id', label: '在线平台歌单 ID' },
+                                                        { value: 'custom', label: '自定义音乐 (JSON)' },
+                                                    ]} />
+                                                {(item.type || 'id') !== 'custom' && (
+                                                    <SelectField label="音乐来源" value={item.server || 'netease'}
+                                                        onChange={v => updatePlaylistEntry(index, 'server', v)}
+                                                        options={[
+                                                            { value: 'netease', label: '网易云音乐 (netease)' },
+                                                            { value: 'tencent', label: 'QQ 音乐 (tencent)' },
+                                                        ]} />
+                                                )}
+                                                <Field label={item.type === 'custom' ? '自定义歌单 ID' : (item.server || 'netease') === 'tencent' ? 'QQ 音乐歌单 ID' : '网易云歌单 ID'}>
+                                                    <input
+                                                        type="text"
+                                                        className={`${inputCls} font-mono text-xs`}
+                                                        placeholder={item.type === 'custom' ? '例如: my_playlist_01' : (item.server || 'netease') === 'tencent' ? '例如: 8252069661' : '例如: 17957187425'}
+                                                        defaultValue={isTempId(item.id) ? '' : item.id || ''}
+                                                        onBlur={e => {
+                                                            const newVal = e.target.value || `__new_${index}`
+                                                            updatePlaylistEntry(index, 'id', newVal)
+                                                            setSelectedPlaylistId(newVal)
+                                                        }}
+                                                    />
+                                                </Field>
+                                            </div>
+                                            {item.type === 'custom' && (
+                                                <Field label="自定义音乐 JSON">
+                                                    <textarea
+                                                        className="textarea textarea-bordered h-56 w-full rounded-xl bg-base-100 font-mono text-xs focus:border-primary focus:outline-none"
+                                                        placeholder={'{\n  "songs": [\n    { "title": "歌曲名称", "artist": "歌手名", "cover": "封面URL", "url": "音频URL", "lrc": "歌词URL(可选)" }\n  ]\n}'}
+                                                        value={customPlaylistText[item.id] ?? getCustomPlaylistSongs(item.id)}
+                                                        onChange={e => {
+                                                            const rawText = e.target.value
+                                                            setCustomPlaylistText(prev => ({ ...prev, [item.id]: rawText }))
+                                                            setMusicDataDirty(true)
+                                                            setIsDirty(true)
+                                                            try {
+                                                                let songs: any[] = []
+                                                                if (rawText.trim()) songs = JSON.parse(rawText).songs || []
+                                                                setMusicData((prev: any) => {
+                                                                    const newData = JSON.parse(JSON.stringify(prev || { songs: [], playlistCounts: {}, playlistSongs: {} }))
+                                                                    if (!newData.playlistSongs) newData.playlistSongs = {}
+                                                                    newData.playlistSongs[item.id] = songs
+                                                                    if (!newData.playlistCounts) newData.playlistCounts = {}
+                                                                    newData.playlistCounts[item.id] = songs.length
+                                                                    const songMap = new Map()
+                                                                    Object.values(newData.playlistSongs || {}).forEach(plSongs => {
+                                                                        ;(plSongs as any[]).forEach(song => { if (song.url) songMap.set(song.url, song) })
+                                                                    })
+                                                                    newData.songs = Array.from(songMap.values())
+                                                                    return newData
+                                                                })
+                                                            } catch (_) { /* JSON 未写完，保留原文 */ }
+                                                        }}
+                                                        spellCheck={false}
+                                                    />
+                                                </Field>
+                                            )}
+                                            <div className="flex justify-end border-t border-base-200 pt-2">
+                                                <button type="button" onClick={() => removePlaylistEntry(index)} className="btn btn-xs btn-outline btn-error rounded-lg">
+                                                    删除歌单
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )
+                        }}
+                    />
+                </Section>
+            </div>
+        )
+    }
+
+    const renderComments = () => (
+        <div className="space-y-4">
+            <Section title="评论系统">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <ToggleField label="启用评论" checked={cfg.comments?.enable ?? false} onChange={v => up('comments.enable', v)} />
+                    <SelectField label="评论插件" value={cfg.comments?.type || 'giscus'} onChange={v => up('comments.type', v)} options={COMMENT_PROVIDERS} />
+                </div>
+            </Section>
+            {cfg.comments?.type === 'twikoo' && (
+                <Section title="Twikoo">
+                    <TextField label="Env ID" mono span value={cfg.comments?.twikoo?.envId || ''} onChange={v => up('comments.twikoo.envId', v)} placeholder="https://twikoo.example.com/" />
+                </Section>
+            )}
+            {cfg.comments?.type === 'waline' && (
+                <Section title="Waline">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <TextField label="Server URL" mono value={cfg.comments?.waline?.serverURL || ''} onChange={v => up('comments.waline.serverURL', v)} placeholder="https://your-waline.vercel.app" />
+                        <TextField label="语言" mono value={cfg.comments?.waline?.lang || ''} onChange={v => up('comments.waline.lang', v)} placeholder="zh" />
+                    </div>
+                </Section>
+            )}
+            {cfg.comments?.type === 'giscus' && (
+                <Section title="Giscus">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <TextField label="Repo" mono value={cfg.comments?.giscus?.repo || ''} onChange={v => up('comments.giscus.repo', v)} placeholder="owner/repo" />
+                        <TextField label="Repo ID" mono value={cfg.comments?.giscus?.repoId || ''} onChange={v => up('comments.giscus.repoId', v)} />
+                        <TextField label="Category" value={cfg.comments?.giscus?.category || ''} onChange={v => up('comments.giscus.category', v)} />
+                        <TextField label="Category ID" mono value={cfg.comments?.giscus?.categoryId || ''} onChange={v => up('comments.giscus.categoryId', v)} />
+                        <SelectField label="映射方式 mapping" value={cfg.comments?.giscus?.mapping || 'pathname'} onChange={v => up('comments.giscus.mapping', v)}
+                            options={['pathname', 'url', 'title', 'og:title', 'specific', 'number'].map(v => ({ value: v, label: v }))} />
+                        <TextField label="语言" mono value={cfg.comments?.giscus?.lang || ''} onChange={v => up('comments.giscus.lang', v)} placeholder="zh-CN" />
+                        <SelectField label="输入框位置" value={cfg.comments?.giscus?.inputPosition || 'top'} onChange={v => up('comments.giscus.inputPosition', v)}
+                            options={[{ value: 'top', label: '顶部 (top)' }, { value: 'bottom', label: '底部 (bottom)' }]} />
+                        <SelectField label="加载方式" value={cfg.comments?.giscus?.loading || 'lazy'} onChange={v => up('comments.giscus.loading', v)}
+                            options={[{ value: 'lazy', label: '懒加载 (lazy)' }, { value: 'eager', label: '立即 (eager)' }]} />
+                        <ToggleField label="表情回应 reactionsEnabled" checked={String(cfg.comments?.giscus?.reactionsEnabled ?? '1') === '1'}
+                            onChange={v => up('comments.giscus.reactionsEnabled', v ? '1' : '0')} />
+                        <ToggleField label="发送元数据 emitMetadata" checked={String(cfg.comments?.giscus?.emitMetadata ?? '0') === '1'}
+                            onChange={v => up('comments.giscus.emitMetadata', v ? '1' : '0')} />
+                    </div>
+                </Section>
+            )}
+        </div>
+    )
+
+
+    const renderFeatures = () => (
+        <div className="space-y-4">
+            <Section title="GitHub 仓库" hint="在线编辑保存目标">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <TextField label="Owner" mono value={cfg.github?.owner || ''} onChange={v => up('github.owner', v)} />
+                    <TextField label="Repo" mono value={cfg.github?.repo || ''} onChange={v => up('github.repo', v)} />
+                    <TextField label="Branch" mono value={cfg.github?.branch || ''} onChange={v => up('github.branch', v)} placeholder="main" />
+                    <TextField label="GitHub App ID" mono value={String(cfg.github?.appId ?? '')} onChange={v => up('github.appId', v)} />
+                    <TextField label="加密密钥 encryptKey" mono span value={cfg.github?.encryptKey || ''} onChange={v => up('github.encryptKey', v)}
+                        hint="PEM 混淆加密用，留空用内置默认值" />
+                </div>
+            </Section>
+            <Section title="追番">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <TextField label="Bilibili UID" mono value={String(cfg.anime?.bilibili?.uid ?? '')} onChange={v => up('anime.bilibili.uid', v)} placeholder="例如：1536411565" />
+                    <TextField label="TMDB List ID" mono value={String(cfg.anime?.tmdb?.listId ?? '')} onChange={v => up('anime.tmdb.listId', v)} />
+                    <TextField label="TMDB API Key" mono span value={cfg.anime?.tmdb?.apiKey || ''} onChange={v => up('anime.tmdb.apiKey', v)} />
+                </div>
+            </Section>
+            <Section title="Umami 统计">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <ToggleField label="启用 Umami" checked={cfg.umami?.enable ?? false} onChange={v => up('umami.enable', v)} />
+                    <TextField label="时区" mono value={cfg.umami?.timezone || ''} onChange={v => up('umami.timezone', v)} placeholder="Asia/Shanghai" />
+                    <TextField label="Base URL" mono span value={cfg.umami?.baseUrl || ''} onChange={v => up('umami.baseUrl', v)} placeholder="https://cloud.umami.is" />
+                    <TextField label="Website ID" mono value={cfg.umami?.websiteId || ''} onChange={v => up('umami.websiteId', v)} />
+                    <TextField label="Share ID" mono value={cfg.umami?.shareId || ''} onChange={v => up('umami.shareId', v)} />
+                </div>
+            </Section>
+            <Section title="天气">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <ToggleField label="启用天气" checked={cfg.weather?.enable ?? true} onChange={v => up('weather.enable', v)} />
+                    <TextField label="城市" value={cfg.weather?.city || ''} onChange={v => up('weather.city', v)} placeholder="上海" />
+                    <NumField label="纬度 latitude" step="0.01" value={cfg.weather?.latitude} onChange={v => up('weather.latitude', v)} />
+                    <NumField label="经度 longitude" step="0.01" value={cfg.weather?.longitude} onChange={v => up('weather.longitude', v)} />
+                </div>
+            </Section>
+        </div>
+    )
+
+    const renderCategory = () => {
+        switch (category) {
+            case 'basic': return renderBasic()
+            case 'visual': return renderVisual()
+            case 'social': return renderSocial()
+            case 'theme': return renderTheme()
+            case 'music': return renderMusic()
+            case 'comments': return renderComments()
+            case 'features': return renderFeatures()
+        }
+    }
+
+    /* ---------- 页面骨架：左侧深色分类栏 + 右侧共用卡片 + 底部操作栏 ---------- */
+
+    return (
+        <div className="mx-auto my-8 w-full max-w-5xl px-3 font-sans sm:px-4">
+            <AppToaster />
+            <input ref={keyInputRef} type="file" accept=".pem" className="hidden"
                 onChange={async e => {
                     const f = e.target.files?.[0]
                     if (f) await onChoosePrivateKey(f)
                     if (e.currentTarget) e.currentTarget.value = ''
-                }}
-            />
+                }} />
+            <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelect} />
 
-            <input
-                ref={imageInputRef}
-                type='file'
-                accept='image/*'
-                className='hidden'
-                onChange={handleImageSelect}
-            />
-
-            <div className="rounded-3xl bg-base-100 shadow-2xl flex flex-col overflow-hidden border border-base-200 min-h-[600px]">
-                {/* Header */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between px-8 py-5 border-b border-base-200 bg-base-100/50 backdrop-blur-sm sticky top-0 z-10 space-y-3 sm:space-y-0">
-                    <div className="flex items-center gap-3">
-                        <div className="w-1 h-6 bg-primary rounded-full"></div>
-                        <h2 className="text-xl font-bold text-primary">站点配置</h2>
+            <div className="flex min-h-[600px] flex-col overflow-hidden rounded-3xl border border-base-200 bg-base-200/40 shadow-2xl md:flex-row">
+                {/* 左侧深色分类栏（移动端变顶部横向 pill） */}
+                <aside className="shrink-0 bg-neutral text-neutral-content md:w-52">
+                    <div className="px-5 pb-2 pt-5 md:pb-4">
+                        <div className="text-base font-bold">站点配置</div>
+                        <div className="mt-0.5 text-xs text-neutral-content/55">外观与偏好设置</div>
                     </div>
-
-                    <div className="flex items-center gap-3">
-                        <div className="join bg-base-200 p-1 rounded-lg">
-                            <button
-                                className={`join-item btn btn-sm border-none ${mode === 'visual' ? 'btn-primary shadow-md' : 'btn-ghost text-base-content/60'}`}
-                                onClick={() => setMode('visual')}
-                                disabled={false}
-                            >
-                                可视化
+                    <nav className="flex gap-1.5 overflow-x-auto px-4 pb-4 md:flex-col md:overflow-visible md:px-3">
+                        {CATEGORIES.map(c => (
+                            <button key={c.id} type="button" onClick={() => setCategory(c.id)}
+                                className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full px-3.5 py-2 text-left text-sm transition-all md:rounded-xl ${
+                                    category === c.id
+                                        ? 'bg-primary font-semibold text-primary-content shadow-md shadow-primary/30'
+                                        : 'text-neutral-content/70 hover:bg-neutral-content/10 hover:text-neutral-content'
+                                }`}>
+                                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                                    {ICONS[c.id]}
+                                </svg>
+                                {c.label}
                             </button>
-                            <button
-                                className={`join-item btn btn-sm border-none ${mode === 'code' ? 'btn-primary shadow-md' : 'btn-ghost text-base-content/60'}`}
-                                onClick={() => setMode('code')}
-                                disabled={false}
-                            >
-                                代码
+                        ))}
+                    </nav>
+                </aside>
+
+                {/* 右侧内容 */}
+                <div className="flex min-w-0 flex-1 flex-col">
+                    {loading ? (
+                        <div className="flex h-64 items-center justify-center">
+                            <span className="loading loading-spinner loading-lg text-primary" />
+                        </div>
+                    ) : !isAuth && !configContent ? (
+                        <div className="flex flex-1 flex-col items-center justify-center space-y-5 p-12 text-center">
+                            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-base-200 text-primary">
+                                <svg className="h-9 w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                            </div>
+                            <div className="space-y-1.5">
+                                <h3 className="text-lg font-bold">需要身份验证</h3>
+                                <p className="text-sm text-base-content/60">请导入您的私钥以开始编辑配置</p>
+                            </div>
+                            <button type="button" onClick={handleImportKey} className="btn btn-primary btn-wide rounded-xl shadow-lg shadow-primary/20">
+                                导入密钥 (.pem)
                             </button>
                         </div>
-                        {!isAuth && (
-                            <button onClick={handleImportKey} className="btn btn-sm btn-ghost bg-base-200 gap-1" title="导入密钥以解锁保存功能">
-                                <span className="text-lg">🔑</span>
-                                <span className="hidden sm:inline">验证</span>
-                            </button>
-                        )}
-                        <button onClick={handleSave} disabled={saving || loading || !isAuth} className="btn btn-sm btn-primary px-6 shadow-lg shadow-primary/20">
-                            {saving ? '保存中...' : '保存配置'}
-                        </button>
-                    </div>
-                </div>
-
-                {loading ? (
-                    <div className="flex h-64 items-center justify-center text-base-content/50">
-                        <span className="loading loading-spinner loading-lg text-primary"></span>
-                    </div>
-                ) : (!isAuth && !configContent) ? (
-                    <div className="flex flex-col items-center justify-center h-full flex-1 p-12 text-center space-y-6">
-                        <div className="w-24 h-24 bg-base-200 rounded-full flex items-center justify-center mb-4">
-                            <span className="text-4xl">🔒</span>
-                        </div>
-                        <div className="space-y-2">
-                            <h3 className="text-xl font-bold">需要身份验证</h3>
-                            <p className="text-base-content/60">请导入您的私钥以开始编辑配置</p>
-                        </div>
-                        <button onClick={handleImportKey} className="btn btn-primary btn-wide shadow-lg shadow-primary/20">
-                            导入密钥 (.pem)
-                        </button>
-                    </div>
-                ) : (
-                    <div className="flex-1 overflow-y-auto bg-base-200/30 p-4 md:p-8">
-                        {mode === 'code' ? (
-                            <textarea
-                                className="h-[600px] w-full rounded-xl border border-base-300 bg-base-100 p-6 font-mono text-sm focus:border-primary focus:outline-none resize-none shadow-inner"
-                                value={configContent}
-                                onChange={(e) => { setConfigContent(e.target.value); setIsDirty(true) }}
-                                spellCheck={false}
-                            />
-                        ) : (
-                            <div className="max-w-3xl mx-auto space-y-10">
-                                {/* Icons */}
-                                <div className="grid grid-cols-2 gap-4 md:gap-12">
-                                    <div className="space-y-3">
-                                        <div className="text-xs font-medium text-base-content/70 ml-1">网站图标</div>
-                                        <div className="group relative flex justify-center p-4 md:p-8 bg-base-100 rounded-2xl md:rounded-3xl border border-base-200 shadow-sm hover:shadow-md transition-all duration-300">
-                                            <div className="w-16 h-16 md:w-24 md:h-24 rounded-xl md:rounded-2xl overflow-hidden bg-base-200 ring-4 ring-base-100 shadow-xl group-hover:scale-105 transition-transform duration-300">
-                                                <img src={parsedConfig?.site?.favicon || '/favicon.ico'} alt="Favicon" className="w-full h-full object-cover" />
-                                            </div>
-                                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-base-100/50 backdrop-blur-sm rounded-2xl md:rounded-3xl cursor-pointer" onClick={() => triggerImageUpload('site.favicon')}>
-                                                <button className="btn btn-circle btn-primary shadow-lg scale-90 group-hover:scale-100 transition-transform">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" /></svg>
-                                                </button>
-                                            </div>
-                                            {uploadingImage && uploadTarget === 'site.favicon' && (
-                                                <div className="absolute inset-0 flex items-center justify-center bg-base-100/80 rounded-2xl md:rounded-3xl z-10">
-                                                    <span className="loading loading-spinner loading-md text-primary"></span>
-                                                </div>
-                                            )}
+                    ) : (
+                        <>
+                            <div className="flex-1 p-4 sm:p-6">
+                                {mode === 'code' ? (
+                                    <textarea
+                                        className="h-[600px] w-full resize-none rounded-3xl border border-base-300 bg-base-100 p-5 font-mono text-sm shadow-inner focus:border-primary focus:outline-none"
+                                        value={configContent}
+                                        onChange={e => { setConfigContent(e.target.value); setIsDirty(true) }}
+                                        spellCheck={false}
+                                    />
+                                ) : (
+                                    <>
+                                        <div className="mb-4 px-1">
+                                            <h2 className="text-lg font-bold">{activeCat.label}</h2>
+                                            <p className="mt-0.5 text-xs text-base-content/55">{activeCat.desc}</p>
                                         </div>
-                                        <input
-                                            type="text"
-                                            className="input input-sm input-bordered w-full text-center text-xs rounded-full bg-base-100 shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                            value={parsedConfig?.site?.favicon || ''}
-                                            onChange={e => updateConfigValue('site.favicon', e.target.value)}
-                                            placeholder="图标 URL 或上传图片（将重命名为 favicon.ico）"
-                                        />
-                                    </div>
-                                    <div className="space-y-3">
-                                        <div className="text-xs font-medium text-base-content/70 ml-1">用户头像</div>
-                                        <div className="group relative flex justify-center p-4 md:p-8 bg-base-100 rounded-2xl md:rounded-3xl border border-base-200 shadow-sm hover:shadow-md transition-all duration-300">
-                                            <div className="w-16 h-16 md:w-24 md:h-24 rounded-xl md:rounded-2xl overflow-hidden bg-base-200 ring-4 ring-base-100 shadow-xl group-hover:scale-105 transition-transform duration-300">
-                                                <img src={parsedConfig?.user?.avatar || '/avatar.png'} alt="Avatar" className="w-full h-full object-cover" />
-                                            </div>
-                                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-base-100/50 backdrop-blur-sm rounded-2xl md:rounded-3xl cursor-pointer" onClick={() => triggerImageUpload('user.avatar')}>
-                                                <button className="btn btn-circle btn-primary shadow-lg scale-90 group-hover:scale-100 transition-transform">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" /></svg>
-                                                </button>
-                                            </div>
-                                            {uploadingImage && uploadTarget === 'user.avatar' && (
-                                                <div className="absolute inset-0 flex items-center justify-center bg-base-100/80 rounded-2xl md:rounded-3xl z-10">
-                                                    <span className="loading loading-spinner loading-md text-primary"></span>
-                                                </div>
-                                            )}
-                                        </div>
-                                        <input
-                                            type="text"
-                                            className="input input-sm input-bordered w-full text-center text-xs rounded-full bg-base-100 shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                            value={parsedConfig?.user?.avatar || ''}
-                                            onChange={e => updateConfigValue('user.avatar', e.target.value)}
-                                            placeholder="头像 URL"
-                                        />
-                                    </div>
-
+                                        {renderCategory()}
+                                    </>
+                                )}
+                            </div>
+                            {/* 底部操作栏 */}
+                            <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-base-200 bg-base-100/85 px-4 py-3 backdrop-blur-sm sm:px-6">
+                                <div className="join rounded-xl bg-base-200 p-1">
+                                    {(['visual', 'code'] as const).map(m => (
+                                        <button key={m} type="button" onClick={() => setMode(m)}
+                                            className={`join-item btn btn-sm border-none ${mode === m ? 'btn-primary shadow' : 'btn-ghost text-base-content/60'}`}>
+                                            {m === 'visual' ? '可视化' : '代码'}
+                                        </button>
+                                    ))}
                                 </div>
-
-                                {/* Reward QR Codes */}
-                                <div className="space-y-3 mt-6">
-                                    <div className="text-xs font-medium text-base-content/70 ml-1">打赏二维码</div>
-                                    <div className="grid grid-cols-2 gap-4 md:gap-12">
-                                        <div className="space-y-3">
-                                            <div className="text-xs text-base-content/50 ml-1">微信赞赏码</div>
-                                            <div className="group relative flex justify-center p-4 md:p-8 bg-base-100 rounded-2xl md:rounded-3xl border border-base-200 shadow-sm hover:shadow-md transition-all duration-300">
-                                                <div className="w-24 h-24 md:w-32 md:h-32 rounded-xl md:rounded-2xl overflow-hidden bg-base-200 ring-4 ring-base-100 shadow-xl group-hover:scale-105 transition-transform duration-300">
-                                                    <img src={parsedConfig?.user?.qr_wechat || '/WeChat.jpg'} alt="微信赞赏码" className="w-full h-full object-cover" />
-                                                </div>
-                                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-base-100/50 backdrop-blur-sm rounded-2xl md:rounded-3xl cursor-pointer" onClick={() => triggerImageUpload('user.qr_wechat')}>
-                                                    <button className="btn btn-circle btn-primary shadow-lg scale-90 group-hover:scale-100 transition-transform">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" /></svg>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <input
-                                                type="text"
-                                                className="input input-sm input-bordered w-full text-center text-xs rounded-full bg-base-100 shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                value={parsedConfig?.user?.qr_wechat || ''}
-                                                onChange={e => updateConfigValue('user.qr_wechat', e.target.value)}
-                                                placeholder="微信赞赏码 URL 或上传图片"
-                                            />
-                                        </div>
-                                        <div className="space-y-3">
-                                            <div className="text-xs text-base-content/50 ml-1">支付宝收款码</div>
-                                            <div className="group relative flex justify-center p-4 md:p-8 bg-base-100 rounded-2xl md:rounded-3xl border border-base-200 shadow-sm hover:shadow-md transition-all duration-300">
-                                                <div className="w-24 h-24 md:w-32 md:h-32 rounded-xl md:rounded-2xl overflow-hidden bg-base-200 ring-4 ring-base-100 shadow-xl group-hover:scale-105 transition-transform duration-300">
-                                                    <img src={parsedConfig?.user?.qr_alipay || '/Alipay.jpg'} alt="支付宝收款码" className="w-full h-full object-cover" />
-                                                </div>
-                                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-base-100/50 backdrop-blur-sm rounded-2xl md:rounded-3xl cursor-pointer" onClick={() => triggerImageUpload('user.qr_alipay')}>
-                                                    <button className="btn btn-circle btn-primary shadow-lg scale-90 group-hover:scale-100 transition-transform">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" /></svg>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <input
-                                                type="text"
-                                                className="input input-sm input-bordered w-full text-center text-xs rounded-full bg-base-100 shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                value={parsedConfig?.user?.qr_alipay || ''}
-                                                onChange={e => updateConfigValue('user.qr_alipay', e.target.value)}
-                                                placeholder="支付宝收款码 URL 或上传图片"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* User Info */}
-                                <div className="card bg-base-100 shadow-sm border border-base-200 p-6 rounded-2xl space-y-6">
-                                    <h3 className="font-bold text-lg text-primary border-b border-base-200 pb-2">用户信息</h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                                        <div className="form-control w-full">
-                                            <label className="label"><span className="label-text font-medium">用户名称</span></label>
-                                            <input type="text" className="input input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                                                value={parsedConfig?.user?.name || ''}
-                                                onChange={e => updateConfigValue('user.name', e.target.value)} />
-                                        </div>
-                                        <div className="form-control w-full">
-                                            <label className="label"><span className="label-text font-medium">个人主页</span></label>
-                                            <input type="text" className="input input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                                                value={parsedConfig?.user?.site || ''}
-                                                onChange={e => updateConfigValue('user.site', e.target.value)} />
-                                        </div>
-                                    </div>
-                                    <div className="form-control w-full">
-                                        <label className="label"><span className="label-text font-medium">个人描述</span></label>
-                                        <input type="text" className="input input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                                            placeholder="Ciallo～(∠・ω<)⌒★"
-                                            value={parsedConfig?.user?.description || ''}
-                                            onChange={e => updateConfigValue('user.description', e.target.value)} />
-                                    </div>
-                                    {/* Social Buttons (moved here) */}
-                                    <div className="space-y-4">
-                                        <div className="text-sm font-medium text-base-content/70 ml-1">社交按钮</div>
-                                        <div className="text-sm font-medium text-base-content/70 ml-1">填写邮箱请用格式'mailto:abc@def.com'</div>
-                                        <div className="card bg-base-100 shadow-sm border border-base-200 p-2 rounded-2xl">
-                                            <div className="space-y-2 p-2">
-                                                {(parsedConfig?.user?.sidebar?.social || []).map((item: any, index: number) => (
-                                                    <div key={index} className="flex items-center gap-3 group p-2 hover:bg-base-200/50 rounded-xl transition-colors">
-                                                        <div className="w-32">
-                                                            <CustomSelect
-                                                                value={SOCIAL_PRESETS.find(p => p.value === item.svg)?.value || 'ri:link'}
-                                                                onChange={val => handleSocialChange(index, 'svg', val)}
-                                                                options={SOCIAL_PRESETS}
-                                                            />
-                                                        </div>
-
-                                                        <input
-                                                            type="text"
-                                                            className="input input-sm input-bordered flex-1 bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                                                            placeholder="链接地址"
-                                                            value={item.href}
-                                                            onChange={e => handleSocialChange(index, 'href', e.target.value)}
-                                                        />
-
-                                                        <div className="join bg-base-200 rounded-lg p-1">
-                                                            <div className="w-8 h-6 flex items-center justify-center text-xs font-mono text-base-content/50">
-                                                                {index + 1}
-                                                            </div>
-                                                        </div>
-
-                                                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                            <button onClick={() => moveSocial(index, 'up')} className="btn btn-xs btn-ghost btn-square" disabled={index === 0}>↑</button>
-                                                            <button onClick={() => moveSocial(index, 'down')} className="btn btn-xs btn-ghost btn-square" disabled={index === (parsedConfig?.user?.sidebar?.social?.length || 0) - 1}>↓</button>
-                                                            <button onClick={() => removeSocial(index)} className="btn btn-xs btn-ghost btn-square text-error bg-error/10 hover:bg-error hover:text-white">✕</button>
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                            <div className="p-2">
-                                                <button onClick={addSocial} className="btn btn-outline btn-sm w-full border-dashed border-2 text-base-content/50 hover:text-primary hover:border-primary hover:bg-primary/5">
-                                                    + 添加按钮
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                </div>
-
-                                {/* Footer Social Buttons */}
-                                <div className="space-y-4 mt-6">
-                                    <div className="text-sm font-medium text-base-content/70 ml-1">页脚社交按钮</div>
-                                    <div className="card bg-base-100 shadow-sm border border-base-200 p-2 rounded-2xl">
-                                        <div className="space-y-2 p-2">
-                                            {(parsedConfig?.user?.footer?.social || []).map((item: any, index: number) => (
-                                                <div key={index} className="flex items-center gap-3 group p-2 hover:bg-base-200/50 rounded-xl transition-colors">
-                                                    <div className="w-32">
-                                                        <CustomSelect
-                                                            value={SOCIAL_PRESETS.find(p => p.value === item.svg)?.value || 'ri:link'}
-                                                            onChange={val => handleFooterSocialChange(index, 'svg', val)}
-                                                            options={SOCIAL_PRESETS}
-                                                        />
-                                                    </div>
-
-                                                    <input
-                                                        type="text"
-                                                        className="input input-sm input-bordered flex-1 bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                                                        placeholder="链接地址"
-                                                        value={item.href}
-                                                        onChange={e => handleFooterSocialChange(index, 'href', e.target.value)}
-                                                    />
-
-                                                    <div className="join bg-base-200 rounded-lg p-1">
-                                                        <div className="w-8 h-6 flex items-center justify-center text-xs font-mono text-base-content/50">
-                                                            {index + 1}
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                        <button onClick={() => moveFooterSocial(index, 'up')} className="btn btn-xs btn-ghost btn-square" disabled={index === 0}>↑</button>
-                                                        <button onClick={() => moveFooterSocial(index, 'down')} className="btn btn-xs btn-ghost btn-square" disabled={index === (parsedConfig?.user?.footer?.social?.length || 0) - 1}>↓</button>
-                                                        <button onClick={() => removeFooterSocial(index)} className="btn btn-xs btn-ghost btn-square text-error bg-error/10 hover:bg-error hover:text-white">✕</button>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        <div className="p-2">
-                                            <button onClick={addFooterSocial} className="btn btn-outline btn-sm w-full border-dashed border-2 text-base-content/50 hover:text-primary hover:border-primary hover:bg-primary/5">
-                                                + 添加按钮
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Basic Info */}
-                                <div className="card bg-base-100 shadow-sm border border-base-200 p-6 rounded-2xl space-y-6">
-                                    <h3 className="font-bold text-lg text-primary border-b border-base-200 pb-2">站点信息</h3>
-                                    <div className="space-y-4">
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 items-start">
-                                            {/* Left: Site image + upload */}
-                                            <div className="h-full flex flex-col justify-between">
-                                                <label className="label"><span className="label-text font-medium">站点标题图片（若选择图片显示）</span></label>
-
-                                                <div className="group relative flex justify-center p-4 md:p-8 bg-base-100 rounded-2xl md:rounded-3xl border border-base-200 shadow-sm hover:shadow-md transition-all duration-300 w-full h-40 md:h-48">
-                                                    <img src={parsedConfig?.user?.title_image || parsedConfig?.user?.titleImage || '/logo.png'} alt="Site Title" className="max-w-full max-h-full object-contain transform scale-125 group-hover:scale-150 transition-transform duration-300" />
-                                                </div>
-
-                                                <div className="mt-2">
-                                                    <input
-                                                        type="text"
-                                                        className="input input-bordered h-10 w-full text-center rounded-full bg-base-100 shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                        value={parsedConfig?.user?.title_image || parsedConfig?.user?.titleImage || ''}
-                                                        onChange={e => updateConfigValue('user.title_image', e.target.value)}
-                                                        placeholder="标题图片 URL"
-                                                    />
-                                                </div>
-
-                                                <div className="flex justify-center">
-                                                    <button className="btn btn-sm btn-primary" onClick={() => triggerImageUpload('user.title_image')}>上传图片</button>
-                                                </div>
-                                            </div>
-
-                                            {/* Right: vertical box with title and tab + toggle at bottom */}
-                                            <div className="flex flex-col justify-between space-y-4 w-full md:w-auto p-2 md:p-4 h-full">
-                                                {/* normalize title type value for toggles */}
-                                                {/**/}
-                                                <div className="space-y-4">
-                                                    <div className="form-control w-full">
-                                                        <label className="label"><span className="label-text font-medium">站点标题</span></label>
-                                                        <input type="text" className="input input-bordered h-10 w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                                                            value={parsedConfig?.site?.title || ''}
-                                                            onChange={e => updateConfigValue('site.title', e.target.value)} />
-                                                    </div>
-
-                                                    <div className="form-control w-full">
-                                                        <label className="label"><span className="label-text font-medium">浏览器标签</span></label>
-                                                        <input type="text" className="input input-bordered h-10 w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                                                            value={parsedConfig?.site?.tab || ''}
-                                                            onChange={e => updateConfigValue('site.tab', e.target.value)} />
-                                                    </div>
-                                                </div>
-
-                                                <div>
-                                                    <label className="label"><span className="label-text text-sm">标题显示方式</span></label>
-
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="flex items-center gap-2">
-                                                            <label className={`btn btn-sm ${currentTitleType === 'image' ? 'btn-primary shadow-md' : 'btn-ghost text-base-content/60'}`}>
-                                                                <input type="radio" name="siteTitleType" value="image" checked={currentTitleType === 'image'} onChange={() => handleSetTitleType('image')} className="sr-only" />
-                                                                图片
-                                                            </label>
-                                                            <label className={`btn btn-sm ${currentTitleType === 'text' ? 'btn-primary shadow-md' : 'btn-ghost text-base-content/60'}`}>
-                                                                <input type="radio" name="siteTitleType" value="text" checked={currentTitleType === 'text'} onChange={() => handleSetTitleType('text')} className="sr-only" />
-                                                                文本
-                                                            </label>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="form-control w-full">
-                                            <label className="label"><span className="label-text font-medium">站点描述</span></label>
-                                            <textarea className="textarea textarea-bordered w-full h-24 bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all resize-none"
-                                                value={parsedConfig?.site?.description || ''}
-                                                onChange={e => updateConfigValue('site.description', e.target.value)} />
-                                        </div>
-                                    </div>
-
-                                    {/* 默认主题与 Banner 模式 */}
-                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
-                                        <div className="form-control w-full">
-                                            <label className="label"><span className="label-text font-medium">默认主题模式</span></label>
-                                            <CustomSelect
-                                                value={parsedConfig?.site?.theme?.default || 'light'}
-                                                onChange={val => updateConfigValue('site.theme.default', val)}
-                                                options={[
-                                                    { value: 'light', label: '浅色 (light)' },
-                                                    { value: 'dark', label: '深色 (dark)' },
-                                                    { value: 'system', label: '跟随系统 (system)' },
-                                                ]}
-                                            />
-                                            <label className="label py-1"><span className="label-text-alt text-base-content/50">仅首次访问生效，访客手动切换后以其选择为准</span></label>
-                                        </div>
-                                        <div className="form-control w-full">
-                                            <label className="label"><span className="label-text font-medium">默认 Banner 模式</span></label>
-                                            <CustomSelect
-                                                value={parsedConfig?.site?.banner?.defaultMode || 'normal'}
-                                                onChange={val => updateConfigValue('site.banner.defaultMode', val)}
-                                                options={[
-                                                    { value: 'normal', label: 'Banner 模式 (normal)' },
-                                                    { value: 'fullscreen', label: '全屏模式 (fullscreen)' },
-                                                    { value: 'background', label: '背景模式 (background)' },
-                                                    { value: 'hidden', label: '隐藏壁纸 (hidden)' },
-                                                ]}
-                                            />
-                                            <label className="label py-1"><span className="label-text-alt text-base-content/50">仅首次访问生效，访客手动切换后以其选择为准</span></label>
-                                        </div>
-                                        <div className="form-control w-full">
-                                            <label className="label"><span className="label-text font-medium">默认导航布局</span></label>
-                                            <CustomSelect
-                                                value={parsedConfig?.site?.layout?.navbar || 'rail'}
-                                                onChange={val => updateConfigValue('site.layout.navbar', val)}
-                                                options={[
-                                                    { value: 'rail', label: '左侧栏 (rail)' },
-                                                    { value: 'top', label: '顶部胶囊 (top)' },
-                                                    { value: 'dock', label: '底部 Dock (dock)' },
-                                                ]}
-                                            />
-                                            <label className="label py-1"><span className="label-text-alt text-base-content/50">访客可在导航栏「布局」面板切换</span></label>
-                                        </div>
-                                        <div className="form-control w-full">
-                                            <label className="label"><span className="label-text font-medium">默认文章布局</span></label>
-                                            <CustomSelect
-                                                value={parsedConfig?.site?.layout?.posts || 'magazine'}
-                                                onChange={val => updateConfigValue('site.layout.posts', val)}
-                                                options={[
-                                                    { value: 'magazine', label: '杂志网格 (magazine)' },
-                                                    { value: 'magazine-list', label: '杂志列表 (magazine-list)' },
-                                                    { value: 'grid', label: '双列网格 (grid)' },
-                                                    { value: 'list', label: '横向列表 (list)' },
-                                                ]}
-                                            />
-                                            <label className="label py-1"><span className="label-text-alt text-base-content/50">左侧栏自动隐藏在配置 site.layout.autohide</span></label>
-                                        </div>
-                                    </div>
-
-                                    {/* ICP Info */}
-                                    <div className="space-y-3">
-                                        <div className="text-sm font-medium text-base-content/70">备案信息</div>
-                                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
-                                            <input type="text" className="input input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                                                placeholder="例如：京ICP备12345678号"
-                                                value={parsedConfig?.site?.icp || ''}
-                                                onChange={e => updateConfigValue('site.icp', e.target.value)} />
-                                            <input type="text" className="input input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                                                placeholder="https://beian.miit.gov.cn/"
-                                                value={parsedConfig?.site?.icp_link || ''}
-                                                onChange={e => updateConfigValue('site.icp_link', e.target.value)} />
-                                        </div>
-                                    </div>
-                                </div>
-
-
-                                {/* Features: Bangumi & TMDB */}
-                                <div className="space-y-6">
-                                    <div className="flex items-center gap-2 pb-2 border-b border-base-200">
-                                        <h3 className="font-bold text-lg text-primary">功能配置</h3>
-                                    </div>
-
-                                    <div className="card bg-base-100 shadow-sm border border-base-200 p-6 rounded-2xl space-y-8">
-                                        {/* Bilibili Bangumi */}
-                                        <div className="space-y-3">
-                                            <div className="flex items-center gap-2">
-                                                <div className="badge badge-primary badge-outline">Bilibili</div>
-                                                <span className="text-sm font-medium">追番列表</span>
-                                            </div>
-                                            <div className="grid grid-cols-1 gap-4">
-                                                <div className="form-control w-full">
-                                                    <label className="label"><span className="label-text text-xs text-base-content/60">Bilibili UID</span></label>
-                                                    <input type="text" className="input input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                                                        placeholder="例如：1536411565"
-                                                        value={parsedConfig?.anime?.bilibili?.uid || parsedConfig?.site?.bilibili?.uid || ''}
-                                                        onChange={e => updateConfigValue('anime.bilibili.uid', e.target.value)} />
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="divider my-0"></div>
-
-                                        {/* TMDB */}
-                                        <div className="space-y-3">
-                                            <div className="flex items-center gap-2">
-                                                <div className="badge badge-secondary badge-outline">TMDB</div>
-                                                <span className="text-sm font-medium">电影/剧集</span>
-                                            </div>
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                                                <div className="form-control w-full">
-                                                    <label className="label"><span className="label-text text-xs text-base-content/60">API Key</span></label>
-                                                    <input type="text" className="input input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                                                        value={parsedConfig?.anime?.tmdb?.apiKey || parsedConfig?.site?.tmdb?.apiKey || ''}
-                                                        onChange={e => updateConfigValue('anime.tmdb.apiKey', e.target.value)} />
-                                                </div>
-                                                <div className="form-control w-full">
-                                                    <label className="label"><span className="label-text text-xs text-base-content/60">List ID</span></label>
-                                                    <input type="text" className="input input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                                                        value={parsedConfig?.anime?.tmdb?.listId || parsedConfig?.site?.tmdb?.listId || ''}
-                                                        onChange={e => updateConfigValue('anime.tmdb.listId', e.target.value)} />
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                    </div>
-                                </div>
-
-                                {/* 音乐配置 */}
-                                <div className="space-y-6">
-                                    <div className="flex items-center gap-2 pb-2 border-b border-base-200">
-                                        <div className="w-1 h-5 rounded-full" style={{ backgroundColor: 'oklch(var(--p))' }}></div>
-                                        <h3 className="font-bold text-lg" style={{ color: 'oklch(var(--p))' }}>音乐配置</h3>
-                                    </div>
-                                    <div className="card bg-base-100 shadow-sm border border-base-200 p-6 rounded-2xl space-y-8">
-
-                                        {/* Meting API 地址 */}
-                                        <div className="space-y-3">
-                                            <div className="flex items-center gap-2">
-                                                <div className="badge badge-accent badge-outline">API</div>
-                                                <span className="text-sm font-medium">音乐 API 地址</span>
-                                            </div>
-                                            <div className="form-control w-full">
-                                                <input
-                                                    type="url"
-                                                    className="input input-sm input-bordered w-full bg-base-100 focus:border-primary font-mono text-xs"
-                                                    placeholder="https://meting.sdcom.top/api"
-                                                    value={parsedConfig?.music?.api || ''}
-                                                    onChange={e => updateConfigValue('music.api', e.target.value.trim())}
-                                                />
-                                                <label className="label py-1">
-                                                    <span className="label-text-alt text-base-content/50">
-                                                        填写可拼接查询参数的 API 基址（不要带 ? 及后面的参数）。请求时会自动追加
-                                                        ?server=netease|tencent&amp;type=playlist&amp;id=歌单ID，
-                                                        例如 https://meting.sdcom.top/api 或 https://163.hyc.moe
-                                                    </span>
-                                                </label>
-                                            </div>
-                                        </div>
-
-                                        {/* 歌单列表管理 */}
-                                        <div className="space-y-3">
-                                            <div className="flex items-center gap-2">
-                                                <div className="badge badge-accent badge-outline">歌单</div>
-                                                <span className="text-sm font-medium">歌单列表</span>
-                                                <span className="text-xs text-base-content/50 ml-auto">{(parsedConfig?.music?.playlists || []).length} 个歌单</span>
-                                            </div>
-
-                                            <div className="space-y-2">
-                                                {(parsedConfig?.music?.playlists || []).map((item: any, index: number) => {
-                                                    const isSelected = selectedPlaylistId === item.id
-                                                    return (
-                                                        <div
-                                                            key={index}
-                                                            onClick={() => setSelectedPlaylistId(item.id || null)}
-                                                            className={`collapse collapse-arrow bg-base-200/50 rounded-xl border cursor-pointer transition-all ${isSelected ? 'border-primary/50 bg-primary/5' : 'border-base-300 hover:border-primary/30'}`}
-                                                        >
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={isSelected}
-                                                                onChange={() => setSelectedPlaylistId(item.id || null)}
-                                                                className="peer"
-                                                            />
-                                                            <div className="collapse-title text-sm font-medium flex items-center gap-3 pr-10 min-h-0 py-3">
-                                                                <span className={`badge badge-sm font-mono ${isSelected ? 'badge-primary' : ''}`}>{String(index + 1).padStart(2, '0')}</span>
-                                                                <span className="flex-1 truncate">{item.name || '未命名歌单'}</span>
-                                                                {item.type !== 'custom' && (
-                                                                    <span className="badge badge-xs badge-outline font-mono text-xs shrink-0">
-                                                                        {(item.server || 'netease') === 'tencent' ? 'QQ音乐' : '网易云'}
-                                                                    </span>
-                                                                )}
-                                                                <span className={`badge badge-xs font-mono text-xs truncate max-w-[100px] ${item.type === 'custom' ? 'badge-info' : 'badge-ghost'}`}>
-                                                                    {item.type === 'custom' ? '自定义' : (isTempId(item.id) ? '未设置' : item.id)}
-                                                                </span>
-                                                            </div>
-                                                            <div className="collapse-content">
-                                                                <div className="space-y-3 pt-2 pb-1">
-                                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                                                        <div className="form-control w-full">
-                                                                            <label className="label py-0.5"><span className="label-text text-xs text-base-content/60">歌单名称</span></label>
-                                                                            <input type="text" className="input input-sm input-bordered w-full bg-base-100 focus:border-primary"
-                                                                                placeholder="例如: 我的最爱"
-                                                                                value={item.name || ''}
-                                                                                onClick={e => e.stopPropagation()}
-                                                                                onChange={e => updatePlaylistEntry(index, 'name', e.target.value)} />
-                                                                        </div>
-                                                                        <div className="form-control w-full">
-                                                                            <label className="label py-0.5"><span className="label-text text-xs text-base-content/60">歌单类型</span></label>
-                                                                            <div onClick={e => e.stopPropagation()}>
-                                                                                <CustomSelect
-                                                                                    value={item.type || 'id'}
-                                                                                    onChange={val => updatePlaylistEntry(index, 'type', val)}
-                                                                                    options={[
-                                                                                        { value: 'id', label: '在线平台歌单 ID' },
-                                                                                        { value: 'custom', label: '自定义音乐 (JSON)' }
-                                                                                    ]}
-                                                                                    className="w-full"
-                                                                                />
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-
-                                                                    {/* 在线平台歌单：来源选择 */}
-                                                                    {(item.type || 'id') !== 'custom' && (
-                                                                        <div className="form-control w-full">
-                                                                            <label className="label py-0.5"><span className="label-text text-xs text-base-content/60">音乐来源</span></label>
-                                                                            <div onClick={e => e.stopPropagation()}>
-                                                                                <CustomSelect
-                                                                                    value={item.server || 'netease'}
-                                                                                    onChange={val => updatePlaylistEntry(index, 'server', val)}
-                                                                                    options={[
-                                                                                        { value: 'netease', label: '网易云音乐 (netease)' },
-                                                                                        { value: 'tencent', label: 'QQ 音乐 (tencent)' }
-                                                                                    ]}
-                                                                                    className="w-full"
-                                                                                />
-                                                                            </div>
-                                                                        </div>
-                                                                    )}
-
-                                                                    {/* 歌单 ID 编辑（两种类型都显示） */}
-                                                                    <div className="form-control w-full">
-                                                                        <label className="label py-0.5">
-                                                                            <span className="label-text text-xs text-base-content/60">
-                                                                                {item.type === 'custom'
-                                                                                    ? '自定义歌单 ID'
-                                                                                    : ((item.server || 'netease') === 'tencent' ? 'QQ 音乐歌单 ID' : '网易云歌单 ID')}
-                                                                            </span>
-                                                                        </label>
-                                                                        <input type="text" className="input input-sm input-bordered w-full bg-base-100 focus:border-primary font-mono text-xs"
-                                                                            placeholder={item.type === 'custom'
-                                                                                ? '例如: my_playlist_01'
-                                                                                : ((item.server || 'netease') === 'tencent' ? '例如: 8252069661' : '例如: 17957187425')}
-                                                                            defaultValue={isTempId(item.id) ? '' : (item.id || '')}
-                                                                            onClick={e => e.stopPropagation()}
-                                                                            onBlur={e => {
-                                                                                const newVal = e.target.value || `__new_${index}`
-                                                                                updatePlaylistEntry(index, 'id', newVal)
-                                                                                setSelectedPlaylistId(newVal)
-                                                                            }} />
-                                                                    </div>
-
-                                                                    {/* 自定义歌单的 JSON 编辑 */}
-                                                                    {item.type === 'custom' && (
-                                                                        <div className="form-control w-full">
-                                                                            <label className="label py-0.5"><span className="label-text text-xs text-base-content/60">自定义音乐 JSON</span></label>
-                                                                            <textarea
-                                                                                className="textarea textarea-bordered w-full h-64 bg-base-100 focus:border-primary font-mono text-xs"
-                                                                                placeholder='{
-  "songs": [
-    {
-      "title": "歌曲名称",
-      "artist": "歌手名",
-      "cover": "封面图片URL",
-      "url": "音频文件URL",
-      "lrc": "歌词URL(可选)",
-    }
-  ]
-}'
-                                                                                value={customPlaylistText[item.id] ?? getCustomPlaylistSongs(item.id)}
-                                                                                onClick={e => e.stopPropagation()}
-                                                                                onChange={e => {
-                                                                                    const rawText = e.target.value
-                                                                                    setCustomPlaylistText(prev => ({ ...prev, [item.id]: rawText }))
-                                                                                    setMusicDataDirty(true)
-                                                                                    setIsDirty(true)
-                                                                                    // 尝试解析 JSON，如果有效则同步更新 musicData
-                                                                                    try {
-                                                                                        let songs: any[] = []
-                                                                                        if (rawText.trim()) {
-                                                                                            const parsed = JSON.parse(rawText)
-                                                                                            songs = parsed.songs || []
-                                                                                        }
-                                                                                        setMusicData((prev: any) => {
-                                                                                            const newData = JSON.parse(JSON.stringify(prev || { songs: [], playlistCounts: {}, playlistSongs: {} }))
-                                                                                            if (!newData.playlistSongs) newData.playlistSongs = {}
-                                                                                            newData.playlistSongs[item.id] = songs
-                                                                                            if (!newData.playlistCounts) newData.playlistCounts = {}
-                                                                                            newData.playlistCounts[item.id] = songs.length
-                                                                                            const songMap = new Map()
-                                                                                            Object.values(newData.playlistSongs || {}).forEach(plSongs => {
-                                                                                                (plSongs as any[]).forEach(song => {
-                                                                                                    if (song.url) songMap.set(song.url, song)
-                                                                                                })
-                                                                                            })
-                                                                                            newData.songs = Array.from(songMap.values())
-                                                                                            return newData
-                                                                                        })
-                                                                                    } catch (_) {
-                                                                                        // JSON 还不完整，保留原始文本等用户继续编辑
-                                                                                    }
-                                                                                }}
-                                                                                spellCheck={false}
-                                                                            />
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                                <div className="flex items-center gap-2 mt-3 pt-2 border-t border-base-300">
-                                                                    <button onClick={(e) => { e.stopPropagation(); movePlaylistEntry(item.id, 'up'); }} disabled={index === 0} className="btn btn-xs btn-ghost">↑</button>
-                                                                    <button onClick={(e) => { e.stopPropagation(); movePlaylistEntry(item.id, 'down'); }} disabled={index === (parsedConfig?.music?.playlists?.length || 0) - 1} className="btn btn-xs btn-ghost">↓</button>
-                                                                    <div className="flex-1"></div>
-                                                                    <button onClick={() => removePlaylistEntry(index)} className="btn btn-xs btn-outline btn-error">删除</button>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    )
-                                                })}
-                                            </div>
-                                            <button onClick={addPlaylistEntry} className="btn btn-outline btn-sm w-full border-dashed border-2 text-base-content/50 hover:text-accent hover:border-accent hover:bg-accent/5">
-                                                + 添加歌单
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Comments */}
-                                <div className="space-y-6">
-                                    <div className="flex items-center justify-between pb-2 border-b border-base-200">
-                                        <h3 className="font-bold text-lg text-primary">评论系统</h3>
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-sm text-base-content/60">启用</span>
-                                            <input type="checkbox" className="toggle toggle-sm toggle-primary"
-                                                checked={parsedConfig?.comments?.enable || false}
-                                                onChange={e => updateConfigValue('comments.enable', e.target.checked)} />
-                                        </div>
-                                    </div>
-
-                                    {parsedConfig?.comments?.enable && (
-                                        <div className="card bg-base-100 shadow-sm border border-base-200 p-6 rounded-2xl space-y-4">
-                                            <div className="form-control w-full">
-                                                <label className="label"><span className="label-text font-medium">评论插件</span></label>
-                                                <CustomSelect
-                                                    value={parsedConfig?.comments?.type || 'giscus'}
-                                                    onChange={val => updateConfigValue('comments.type', val)}
-                                                    options={COMMENT_PROVIDERS}
-                                                />
-                                            </div>
-
-                                            {parsedConfig?.comments?.type === 'giscus' && (
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                    <div className="form-control w-full">
-                                                        <label className="label"><span className="label-text text-xs text-base-content/60">Repo</span></label>
-                                                        <input type="text" className="input input-sm input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                            placeholder="owner/repo"
-                                                            value={parsedConfig?.comments?.giscus?.repo || ''}
-                                                            onChange={e => updateConfigValue('comments.giscus.repo', e.target.value)} />
-                                                    </div>
-                                                    <div className="form-control w-full">
-                                                        <label className="label"><span className="label-text text-xs text-base-content/60">Repo ID</span></label>
-                                                        <input type="text" className="input input-sm input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                            value={parsedConfig?.comments?.giscus?.repoId || ''}
-                                                            onChange={e => updateConfigValue('comments.giscus.repoId', e.target.value)} />
-                                                    </div>
-                                                    <div className="form-control w-full">
-                                                        <label className="label"><span className="label-text text-xs text-base-content/60">Category</span></label>
-                                                        <input type="text" className="input input-sm input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                            value={parsedConfig?.comments?.giscus?.category || ''}
-                                                            onChange={e => updateConfigValue('comments.giscus.category', e.target.value)} />
-                                                    </div>
-                                                    <div className="form-control w-full">
-                                                        <label className="label"><span className="label-text text-xs text-base-content/60">Category ID</span></label>
-                                                        <input type="text" className="input input-sm input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                            value={parsedConfig?.comments?.giscus?.categoryId || ''}
-                                                            onChange={e => updateConfigValue('comments.giscus.categoryId', e.target.value)} />
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            {parsedConfig?.comments?.type === 'waline' && (
-                                                <div className="form-control w-full">
-                                                    <label className="label"><span className="label-text text-xs text-base-content/60">Server URL</span></label>
-                                                    <input type="text" className="input input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                        placeholder="https://your-waline-server.vercel.app"
-                                                        value={parsedConfig?.comments?.waline?.serverURL || ''}
-                                                        onChange={e => updateConfigValue('comments.waline.serverURL', e.target.value)} />
-                                                </div>
-                                            )}
-
-                                            {parsedConfig?.comments?.type === 'twikoo' && (
-                                                <div className="form-control w-full">
-                                                    <label className="label"><span className="label-text text-xs text-base-content/60">Env ID</span></label>
-                                                    <input type="text" className="input input-sm input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                        placeholder="Twikoo environment ID"
-                                                        value={parsedConfig?.comments?.twikoo?.envId || ''}
-                                                        onChange={e => updateConfigValue('comments.twikoo.envId', e.target.value)} />
-                                                </div>
-                                            )}
-                                        </div>
+                                <div className="flex items-center gap-2.5">
+                                    {!isAuth && (
+                                        <button type="button" onClick={handleImportKey}
+                                            className="btn btn-sm btn-ghost gap-1.5 rounded-xl bg-base-200" title="导入密钥以解锁保存功能">
+                                            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6" /><path d="m15.5 7.5 3 3L22 7l-3-3" /></svg>
+                                            验证
+                                        </button>
                                     )}
-                                </div>
-
-                                {/* Umami Analytics */}
-                                <div className="space-y-6">
-                                    <div className="flex items-center justify-between pb-2 border-b border-base-200">
-                                        <h3 className="font-bold text-lg text-primary">Umami 统计</h3>
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-sm text-base-content/60">启用</span>
-                                            <input type="checkbox" className="toggle toggle-sm toggle-primary"
-                                                checked={parsedConfig?.umami?.enable || false}
-                                                onChange={e => updateConfigValue('umami.enable', e.target.checked)} />
-                                        </div>
-                                    </div>
-
-                                    {parsedConfig?.umami?.enable && (
-                                        <div className="card bg-base-100 shadow-sm border border-base-200 p-6 rounded-2xl space-y-4">
-                                            <div className="form-control w-full">
-                                                <label className="label"><span className="label-text text-xs text-base-content/60">Base URL</span></label>
-                                                <input type="text" className="input input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                    placeholder="https://cloud.umami.is"
-                                                    value={parsedConfig?.umami?.baseUrl || ''}
-                                                    onChange={e => updateConfigValue('umami.baseUrl', e.target.value)} />
-                                            </div>
-                                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
-                                                <div className="form-control w-full">
-                                                    <label className="label"><span className="label-text text-xs text-base-content/60">Website ID</span></label>
-                                                    <input type="text" className="input input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                        value={parsedConfig?.umami?.websiteId || ''}
-                                                        onChange={e => updateConfigValue('umami.websiteId', e.target.value)} />
-                                                </div>
-                                                <div className="form-control w-full">
-                                                    <label className="label"><span className="label-text text-xs text-base-content/60">Share ID</span></label>
-                                                    <input type="text" className="input input-bordered w-full bg-base-100 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                        value={parsedConfig?.umami?.shareId || ''}
-                                                        onChange={e => updateConfigValue('umami.shareId', e.target.value)} />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
+                                    <button type="button" onClick={handleSave} disabled={saving || loading || !isAuth}
+                                        className="btn btn-sm btn-primary rounded-xl px-6 shadow-lg shadow-primary/20">
+                                        {saving ? '保存中...' : '保存配置'}
+                                    </button>
                                 </div>
                             </div>
-                        )}
-                    </div>
-                )}
+                        </>
+                    )}
+                </div>
             </div>
         </div>
     )
