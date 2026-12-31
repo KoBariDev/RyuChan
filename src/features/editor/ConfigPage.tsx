@@ -222,26 +222,36 @@ function RemoveButton({ onClick, label = '删除' }: { onClick: () => void; labe
 
 const DRAG_HINT = '按住每行左侧手柄可上下拖拽调整顺序'
 
-/* ---------- 分类定义（照 2025blog 在线站点配置） ---------- */
+/* ---------- 分类定义 ---------- */
 
 const ICONS: Record<string, ReactNode> = {
-    basic: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></>,
-    visual: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="m21 15-4.5-4.5L6 21" /></>,
+    site: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" /></>,
+    owner: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></>,
     social: <><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></>,
+    images: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="m21 15-4.5-4.5L6 21" /></>,
+    banner: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 15c3-2 6-2 9 0s6 2 9 0" /></>,
     theme: <><circle cx="12" cy="12" r="9" /><circle cx="8.5" cy="10" r="1" fill="currentColor" /><circle cx="12" cy="7.5" r="1" fill="currentColor" /><circle cx="15.5" cy="10" r="1" fill="currentColor" /><path d="M12 21c4 0 9-2.5 9-9" /></>,
+    layout: <><rect x="3" y="3" width="7" height="18" rx="2" /><rect x="14" y="3" width="7" height="8" rx="2" /><rect x="14" y="15" width="7" height="6" rx="2" /></>,
+    pages: <><path d="M5 3h11l3 3v15H5z" /><path d="M9 9h6M9 13h6" /></>,
     music: <><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></>,
     comments: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
-    features: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z" /></>,
+    stats: <><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" /></>,
+    repo: <><circle cx="6" cy="6" r="2.5" /><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="8" r="2.5" /><path d="M6 8.5v7M18 10.5c0 4-5 3-8 5" /></>,
 }
 
 const CATEGORIES = [
-    { id: 'basic', label: '基本资料', desc: '站点与站长的基本信息，展示在首页、页脚与浏览器标签上。' },
-    { id: 'visual', label: '视觉素材', desc: '图标、头像、打赏码与 Banner 壁纸。' },
-    { id: 'social', label: '社交外链', desc: '侧边栏与页脚的社交按钮，按住手柄拖拽排序。' },
-    { id: 'theme', label: '主题风格', desc: '默认主题、布局、导航菜单与各页面标题。' },
-    { id: 'music', label: '音乐配置', desc: '音乐 API 与歌单列表。' },
-    { id: 'comments', label: '评论配置', desc: '评论系统开关与各插件参数。' },
-    { id: 'features', label: '功能偏好', desc: 'GitHub 仓库、追番、统计与天气。' },
+    { id: 'site', label: '站点信息', desc: '标题、语言、描述与备案，展示在首页、页脚与浏览器标签上。' },
+    { id: 'owner', label: '站长资料', desc: '站长名称、个人主页与一句话介绍。' },
+    { id: 'social', label: '社交链接', desc: '侧边栏与页脚的社交按钮，按住手柄拖拽排序。' },
+    { id: 'images', label: '图片素材', desc: '头像、浏览器图标、标题图片与打赏二维码。' },
+    { id: 'banner', label: 'Banner 壁纸', desc: '顶部壁纸的模式、高度与图片列表。' },
+    { id: 'theme', label: '主题外观', desc: '默认浅色/深色主题与代码块配色。' },
+    { id: 'layout', label: '布局与导航', desc: '默认导航/文章布局与导航菜单。' },
+    { id: 'pages', label: '页面标题', desc: '各页面标题、副标题与首页打字机。' },
+    { id: 'music', label: '音乐歌单', desc: '音乐 API 与歌单列表。' },
+    { id: 'comments', label: '评论系统', desc: '评论开关与各插件参数。' },
+    { id: 'stats', label: '统计与天气', desc: 'Umami 访问统计与天气卡片。' },
+    { id: 'repo', label: '仓库与追番', desc: 'GitHub 在线编辑目标与追番数据源。' },
 ] as const
 type CategoryId = (typeof CATEGORIES)[number]['id']
 
@@ -282,11 +292,60 @@ export function ConfigPage() {
         triggerImageUpload, updateConfigValue, updatePlaylistEntry,
         uploadTarget, uploadingImage,
     } = ed
-    const [category, setCategory] = useState<CategoryId>('basic')
+    const [category, setCategory] = useState<CategoryId>('site')
     const cfg = parsedConfig || {}
     const up = updateConfigValue
     const themeOptions = THEMES.map(t => ({ value: t.name, label: t.name }))
     const activeCat = CATEGORIES.find(c => c.id === category)!
+
+    /* 实时预览：开启后主题/布局/Banner 模式立即应用到当前页面，
+       关闭或离开页面恢复访客原选择（只改 html 属性，不写 localStorage） */
+    const [livePreview, setLivePreview] = useState(false)
+    const savedAttrsRef = useRef<Record<string, string | null> | null>(null)
+    const previewTheme = cfg.site?.theme?.default === 'dark'
+        ? cfg.site?.theme?.dark
+        : cfg.site?.theme?.default === 'system'
+            ? (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? cfg.site?.theme?.dark : cfg.site?.theme?.light)
+            : cfg.site?.theme?.light
+    useEffect(() => {
+        const el = document.documentElement
+        const ATTRS = ['data-theme', 'data-theme-type', 'data-navbar', 'data-posts', 'data-rail-side', 'data-banner-mode']
+        if (!livePreview) {
+            if (savedAttrsRef.current) {
+                for (const a of ATTRS) {
+                    const v = savedAttrsRef.current[a]
+                    if (v === null) el.removeAttribute(a); else el.setAttribute(a, v)
+                }
+                savedAttrsRef.current = null
+            }
+            return
+        }
+        if (!savedAttrsRef.current) {
+            savedAttrsRef.current = Object.fromEntries(ATTRS.map(a => [a, el.getAttribute(a)]))
+        }
+        const DARK_THEMES = ['dark', 'synthwave', 'halloween', 'forest', 'black', 'luxury', 'dracula', 'business', 'night', 'coffee', 'dim', 'sunset', 'abyss']
+        if (previewTheme) {
+            el.setAttribute('data-theme', previewTheme)
+            el.setAttribute('data-theme-type',
+                previewTheme === cfg.site?.theme?.dark || DARK_THEMES.includes(previewTheme) ? 'dark' : 'light')
+        }
+        if (cfg.site?.layout?.navbar) el.setAttribute('data-navbar', cfg.site.layout.navbar)
+        if (cfg.site?.layout?.posts) el.setAttribute('data-posts', cfg.site.layout.posts)
+        if (cfg.site?.layout?.railSide) el.setAttribute('data-rail-side', cfg.site.layout.railSide)
+        if (cfg.site?.banner?.defaultMode) el.setAttribute('data-banner-mode', cfg.site.banner.defaultMode)
+    }, [livePreview, previewTheme, cfg.site?.theme?.dark, cfg.site?.layout?.navbar,
+        cfg.site?.layout?.posts, cfg.site?.layout?.railSide, cfg.site?.banner?.defaultMode])
+    useEffect(() => () => {
+        // 离开配置页恢复访客原选择
+        const saved = savedAttrsRef.current
+        if (saved) {
+            const el = document.documentElement
+            for (const [a, v] of Object.entries(saved)) {
+                if (v === null) el.removeAttribute(a); else el.setAttribute(a, v)
+            }
+        }
+    }, [])
 
     const socialList = (kind: 'sidebar' | 'footer') => {
         const items: any[] = cfg.user?.[kind]?.social || []
@@ -322,7 +381,7 @@ export function ConfigPage() {
         )
     }
 
-    const renderBasic = () => (
+    const renderSite = () => (
         <div className="space-y-4">
             <Section title="站点信息">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -347,13 +406,6 @@ export function ConfigPage() {
                     <NumField label="每页文章数" min={1} value={cfg.site?.blog?.pageSize} onChange={v => up('site.blog.pageSize', v)} />
                 </div>
             </Section>
-            <Section title="站长信息">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <TextField label="用户名称" value={cfg.user?.name || ''} onChange={v => up('user.name', v)} />
-                    <TextField label="个人主页" value={cfg.user?.site || ''} onChange={v => up('user.site', v)} />
-                    <TextField label="个人描述" span value={cfg.user?.description || ''} onChange={v => up('user.description', v)} placeholder="Ciallo～(∠・ω<)⌒★" />
-                </div>
-            </Section>
             <Section title="备案信息（可选）">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <TextField label="备案号" value={cfg.site?.icp || ''} onChange={v => up('site.icp', v)} placeholder="例如：京ICP备12345678号" />
@@ -363,8 +415,19 @@ export function ConfigPage() {
         </div>
     )
 
-    const renderVisual = () => {
-        const bannerImages: string[] = cfg.site?.banner?.images || []
+    const renderOwner = () => (
+        <div className="space-y-4">
+            <Section title="站长信息">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <TextField label="用户名称" value={cfg.user?.name || ''} onChange={v => up('user.name', v)} />
+                    <TextField label="个人主页" value={cfg.user?.site || ''} onChange={v => up('user.site', v)} />
+                    <TextField label="个人描述" span value={cfg.user?.description || ''} onChange={v => up('user.description', v)} placeholder="Ciallo～(∠・ω<)⌒★" />
+                </div>
+            </Section>
+        </div>
+    )
+
+    const renderImages = () => {
         return (
             <div className="space-y-4">
                 <Section title="图标与头像" hint="更换后保存时统一推送">
@@ -395,6 +458,14 @@ export function ConfigPage() {
                             uploading={uploadingImage && uploadTarget === 'user.qr_alipay'} />
                     </div>
                 </Section>
+            </div>
+        )
+    }
+
+    const renderBanner = () => {
+        const bannerImages: string[] = cfg.site?.banner?.images || []
+        return (
+            <div className="space-y-4">
                 <Section title="Banner 壁纸">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <SelectField label="默认 Banner 模式" value={cfg.site?.banner?.defaultMode || 'normal'} onChange={v => up('site.banner.defaultMode', v)}
@@ -443,8 +514,6 @@ export function ConfigPage() {
     )
 
     const renderTheme = () => {
-        const menu: any[] = cfg.site?.menu || []
-        const typewriterTexts: string[] = cfg.site?.pages?.home?.typewriterTexts || []
         return (
             <div className="space-y-4">
                 <Section title="默认主题" hint="访客手动切换后以其选择为准">
@@ -461,6 +530,13 @@ export function ConfigPage() {
                         <TextField label="代码块深色主题 (Shiki)" mono value={cfg.site?.theme?.codeDark || ''} onChange={v => up('site.theme.codeDark', v)} placeholder="aurora-x" />
                     </div>
                 </Section>
+            </div>
+        )
+    }
+    const renderLayout = () => {
+        const menu: any[] = cfg.site?.menu || []
+        return (
+            <div className="space-y-4">
                 <Section title="默认布局" hint="访客可在导航栏「布局」面板切换">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <SelectField label="导航布局" value={cfg.site?.layout?.navbar || 'rail'} onChange={v => up('site.layout.navbar', v)}
@@ -478,16 +554,13 @@ export function ConfigPage() {
                             ]} />
                         <SelectField label="侧边栏位置" value={cfg.site?.layout?.railSide || 'left'} onChange={v => up('site.layout.railSide', v)}
                             options={[{ value: 'left', label: '左侧 (left)' }, { value: 'right', label: '右侧 (right)' }]} />
-                        <div className="flex items-end"><div className="w-full">
-                            <ToggleField label="侧边栏自动隐藏" hint="关闭则一直显示" checked={cfg.site?.layout?.autohide ?? true} onChange={v => up('site.layout.autohide', v)} />
-                        </div></div>
                     </div>
                 </Section>
                 <Section title="导航菜单">
                     <DragList
                         items={menu}
                         onReorder={next => up('site.menu', next)}
-                        onAdd={() => up('site.menu', [...menu, { id: '', text: '新菜单', href: '/', svg: 'ri:link', target: '_self' }])}
+                        onAdd={() => up('site.menu', [...menu, { id: '', text: '新菜单', href: '/', svg: 'ri:link' }])}
                         addLabel="添加菜单项"
                         hint={DRAG_HINT}
                         renderItem={(item: any, index: number) => {
@@ -501,17 +574,20 @@ export function ConfigPage() {
                                         placeholder="/path" value={item.href || ''} onChange={e => set('href', e.target.value)} />
                                     <input type="text" className="input input-sm input-bordered min-w-28 flex-1 rounded-xl bg-base-100 font-mono text-xs focus:border-primary focus:outline-none"
                                         placeholder="图标 ri:home-line" value={item.svg || ''} onChange={e => set('svg', e.target.value)} />
-                                    <div className="w-28 shrink-0">
-                                        <CustomSelect value={item.target || '_self'} onChange={v => set('target', v)}
-                                            options={[{ value: '_self', label: '本页打开' }, { value: '_blank', label: '新窗口' }]}
-                                            className="[&>button]:rounded-xl [&>button]:py-1.5" />
-                                    </div>
                                     <RemoveButton onClick={() => up('site.menu', menu.filter((_, i) => i !== index))} />
                                 </div>
                             )
                         }}
                     />
                 </Section>
+            </div>
+        )
+    }
+
+    const renderPages = () => {
+        const typewriterTexts: string[] = cfg.site?.pages?.home?.typewriterTexts || []
+        return (
+            <div className="space-y-4">
                 <Section title="页面标题">
                     <div className="space-y-2">
                         {PAGE_KEYS.map(({ key, label }) => (
@@ -534,6 +610,10 @@ export function ConfigPage() {
                             onChange={v => up('site.pages.home.typewriterApi', v)} />
                         <NumField label="API 句子最长字数" min={1} value={cfg.site?.pages?.home?.typewriterMaxLength}
                             onChange={v => up('site.pages.home.typewriterMaxLength', v)} />
+                        <TextField label="一言 API 地址" mono span value={cfg.site?.pages?.home?.typewriterApiUrl || ''}
+                            onChange={v => up('site.pages.home.typewriterApiUrl', v)}
+                            placeholder="https://v1.hitokoto.cn/?c=i&c=d"
+                            hint="完整 URL，返回 JSON 需含 hitokoto 字段；留空用默认一言接口" />
                     </div>
                     <div className="mt-4">
                         <div className="mb-2 text-xs font-medium text-base-content/70">本地句子</div>
@@ -557,6 +637,7 @@ export function ConfigPage() {
             </div>
         )
     }
+
     const renderMusic = () => {
         const playlists: any[] = cfg.music?.playlists || []
         return (
@@ -724,7 +805,7 @@ export function ConfigPage() {
     )
 
 
-    const renderFeatures = () => (
+    const renderRepo = () => (
         <div className="space-y-4">
             <Section title="GitHub 仓库" hint="在线编辑保存目标">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -743,6 +824,11 @@ export function ConfigPage() {
                     <TextField label="TMDB API Key" mono span value={cfg.anime?.tmdb?.apiKey || ''} onChange={v => up('anime.tmdb.apiKey', v)} />
                 </div>
             </Section>
+        </div>
+    )
+
+    const renderStats = () => (
+        <div className="space-y-4">
             <Section title="Umami 统计">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <ToggleField label="启用 Umami" checked={cfg.umami?.enable ?? false} onChange={v => up('umami.enable', v)} />
@@ -765,17 +851,56 @@ export function ConfigPage() {
 
     const renderCategory = () => {
         switch (category) {
-            case 'basic': return renderBasic()
-            case 'visual': return renderVisual()
+            case 'site': return renderSite()
+            case 'owner': return renderOwner()
             case 'social': return renderSocial()
+            case 'images': return renderImages()
+            case 'banner': return renderBanner()
             case 'theme': return renderTheme()
+            case 'layout': return renderLayout()
+            case 'pages': return renderPages()
             case 'music': return renderMusic()
             case 'comments': return renderComments()
-            case 'features': return renderFeatures()
+            case 'stats': return renderStats()
+            case 'repo': return renderRepo()
         }
     }
 
-    /* ---------- 页面骨架：左侧深色分类栏 + 右侧共用卡片 + 底部操作栏 ---------- */
+    /* ---------- 页面骨架：顶部操作栏 + 左侧分类栏 + 右侧共用卡片 ---------- */
+
+    const topBar = (
+        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-base-200 bg-base-100/85 px-4 py-3 backdrop-blur-sm sm:px-5">
+            <div className="flex items-center gap-3">
+                <div className="join rounded-xl bg-base-200 p-1">
+                    {(['visual', 'code'] as const).map(m => (
+                        <button key={m} type="button" onClick={() => setMode(m)}
+                            className={`join-item btn btn-sm border-none ${mode === m ? 'btn-primary shadow' : 'btn-ghost text-base-content/60'}`}>
+                            {m === 'visual' ? '可视化' : '代码'}
+                        </button>
+                    ))}
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-base-content/70"
+                    title="改主题/布局/Banner 模式时立即应用到当前页面，关闭恢复原样">
+                    <input type="checkbox" className="toggle toggle-sm toggle-primary"
+                        checked={livePreview} onChange={e => setLivePreview(e.target.checked)} />
+                    实时预览
+                </label>
+            </div>
+            <div className="flex items-center gap-2.5">
+                {!isAuth && (
+                    <button type="button" onClick={handleImportKey}
+                        className="btn btn-sm btn-ghost gap-1.5 rounded-xl bg-base-200" title="导入密钥以解锁保存功能">
+                        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6" /><path d="m15.5 7.5 3 3L22 7l-3-3" /></svg>
+                        验证
+                    </button>
+                )}
+                <button type="button" onClick={handleSave} disabled={saving || loading || !isAuth}
+                    className="btn btn-sm btn-primary rounded-xl px-6 shadow-lg shadow-primary/20">
+                    {saving ? '保存中...' : '保存配置'}
+                </button>
+            </div>
+        </div>
+    )
 
     return (
         <div className="mx-auto my-8 w-full max-w-5xl px-3 font-sans sm:px-4">
@@ -788,51 +913,52 @@ export function ConfigPage() {
                 }} />
             <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelect} />
 
-            <div className="flex min-h-[600px] flex-col overflow-hidden rounded-3xl border border-base-200 bg-base-200/40 shadow-2xl md:flex-row">
-                {/* 左侧深色分类栏（移动端变顶部横向 pill） */}
-                <aside className="shrink-0 bg-neutral text-neutral-content md:w-52">
-                    <div className="px-5 pb-2 pt-5 md:pb-4">
-                        <div className="text-base font-bold">站点配置</div>
-                        <div className="mt-0.5 text-xs text-neutral-content/55">外观与偏好设置</div>
-                    </div>
-                    <nav className="flex gap-1.5 overflow-x-auto px-4 pb-4 md:flex-col md:overflow-visible md:px-3">
-                        {CATEGORIES.map(c => (
-                            <button key={c.id} type="button" onClick={() => setCategory(c.id)}
-                                className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full px-3.5 py-2 text-left text-sm transition-all md:rounded-xl ${
-                                    category === c.id
-                                        ? 'bg-primary font-semibold text-primary-content shadow-md shadow-primary/30'
-                                        : 'text-neutral-content/70 hover:bg-neutral-content/10 hover:text-neutral-content'
-                                }`}>
-                                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                                    {ICONS[c.id]}
-                                </svg>
-                                {c.label}
-                            </button>
-                        ))}
-                    </nav>
-                </aside>
+            <div className="overflow-hidden rounded-3xl border border-base-200 bg-base-200/30 shadow-2xl">
+                {topBar}
+                <div className="flex min-h-[560px] flex-col md:flex-row">
+                    {/* 左侧分类栏（与右侧同色阶，移动端变顶部横向 pill） */}
+                    <aside className="shrink-0 border-base-200 bg-base-200/70 md:w-48 md:border-r">
+                        <div className="px-5 pb-2 pt-5 md:pb-4">
+                            <div className="text-base font-bold">站点配置</div>
+                            <div className="mt-0.5 text-xs text-base-content/50">外观与偏好设置</div>
+                        </div>
+                        <nav className="flex gap-1.5 overflow-x-auto px-4 pb-4 md:flex-col md:overflow-visible md:px-3">
+                            {CATEGORIES.map(c => (
+                                <button key={c.id} type="button" onClick={() => setCategory(c.id)}
+                                    className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full px-3.5 py-2 text-left text-sm transition-all md:rounded-xl ${
+                                        category === c.id
+                                            ? 'bg-primary font-semibold text-primary-content shadow-md shadow-primary/30'
+                                            : 'text-base-content/65 hover:bg-base-300/60 hover:text-base-content'
+                                    }`}>
+                                    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                                        {ICONS[c.id]}
+                                    </svg>
+                                    {c.label}
+                                </button>
+                            ))}
+                        </nav>
+                    </aside>
 
-                {/* 右侧内容 */}
-                <div className="flex min-w-0 flex-1 flex-col">
-                    {loading ? (
-                        <div className="flex h-64 items-center justify-center">
-                            <span className="loading loading-spinner loading-lg text-primary" />
-                        </div>
-                    ) : !isAuth && !configContent ? (
-                        <div className="flex flex-1 flex-col items-center justify-center space-y-5 p-12 text-center">
-                            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-base-200 text-primary">
-                                <svg className="h-9 w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                    {/* 右侧内容 */}
+                    <div className="flex min-w-0 flex-1 flex-col">
+                        {loading ? (
+                            <div className="flex h-64 items-center justify-center">
+                                <span className="loading loading-spinner loading-lg text-primary" />
                             </div>
-                            <div className="space-y-1.5">
-                                <h3 className="text-lg font-bold">需要身份验证</h3>
-                                <p className="text-sm text-base-content/60">请导入您的私钥以开始编辑配置</p>
+                        ) : !isAuth && !configContent ? (
+                            <div className="flex flex-1 flex-col items-center justify-center space-y-5 p-12 text-center">
+                                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-base-200 text-primary">
+                                    <svg className="h-9 w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <h3 className="text-lg font-bold">需要身份验证</h3>
+                                    <p className="text-sm text-base-content/60">请导入您的私钥以开始编辑配置</p>
+                                </div>
+                                <button type="button" onClick={handleImportKey} className="btn btn-primary btn-wide rounded-xl shadow-lg shadow-primary/20">
+                                    导入密钥 (.pem)
+                                </button>
                             </div>
-                            <button type="button" onClick={handleImportKey} className="btn btn-primary btn-wide rounded-xl shadow-lg shadow-primary/20">
-                                导入密钥 (.pem)
-                            </button>
-                        </div>
-                    ) : (
-                        <>
+                        ) : (
                             <div className="flex-1 p-4 sm:p-6">
                                 {mode === 'code' ? (
                                     <textarea
@@ -851,32 +977,8 @@ export function ConfigPage() {
                                     </>
                                 )}
                             </div>
-                            {/* 底部操作栏 */}
-                            <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-base-200 bg-base-100/85 px-4 py-3 backdrop-blur-sm sm:px-6">
-                                <div className="join rounded-xl bg-base-200 p-1">
-                                    {(['visual', 'code'] as const).map(m => (
-                                        <button key={m} type="button" onClick={() => setMode(m)}
-                                            className={`join-item btn btn-sm border-none ${mode === m ? 'btn-primary shadow' : 'btn-ghost text-base-content/60'}`}>
-                                            {m === 'visual' ? '可视化' : '代码'}
-                                        </button>
-                                    ))}
-                                </div>
-                                <div className="flex items-center gap-2.5">
-                                    {!isAuth && (
-                                        <button type="button" onClick={handleImportKey}
-                                            className="btn btn-sm btn-ghost gap-1.5 rounded-xl bg-base-200" title="导入密钥以解锁保存功能">
-                                            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6" /><path d="m15.5 7.5 3 3L22 7l-3-3" /></svg>
-                                            验证
-                                        </button>
-                                    )}
-                                    <button type="button" onClick={handleSave} disabled={saving || loading || !isAuth}
-                                        className="btn btn-sm btn-primary rounded-xl px-6 shadow-lg shadow-primary/20">
-                                        {saving ? '保存中...' : '保存配置'}
-                                    </button>
-                                </div>
-                            </div>
-                        </>
-                    )}
+                        )}
+                    </div>
                 </div>
             </div>
         </div>
