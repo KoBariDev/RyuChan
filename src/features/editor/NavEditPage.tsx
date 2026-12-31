@@ -441,24 +441,24 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     badgeResults: string[],
     badgeSearching: boolean,
   ) => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-4">
-      <div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-4 gap-y-3">
+      <div className="lg:col-span-3">
         <label className="text-sm font-semibold text-base-content mb-1 block">名称 <span className="text-error">*</span></label>
-        <input className="input input-bordered w-full bg-base-100 text-sm" value={item.name || ''} onChange={e => setItem(prev => ({ ...prev, name: e.target.value }))} placeholder="项目名称" />
+        <input className="input input-bordered w-full bg-base-100 text-sm h-10 min-h-10" value={item.name || ''} onChange={e => setItem(prev => ({ ...prev, name: e.target.value }))} placeholder="项目名称" />
       </div>
-      <div>
+      <div className="lg:col-span-5">
         <label className="text-sm font-semibold text-base-content mb-1 block">网址 URL <span className="text-error">*</span></label>
-        <input className="input input-bordered w-full bg-base-100 text-sm" value={item.url || ''} onChange={e => setItem(prev => ({ ...prev, url: e.target.value }))} placeholder="https://..." type="url" />
+        <input className="input input-bordered w-full bg-base-100 text-sm h-10 min-h-10" value={item.url || ''} onChange={e => setItem(prev => ({ ...prev, url: e.target.value }))} placeholder="https://..." type="url" />
       </div>
-      <div>
+      <div className="lg:col-span-4">
         <label className="text-sm font-semibold text-base-content mb-1 block">封面图片</label>
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl overflow-hidden bg-base-200 ring-1 ring-base-300 shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl overflow-hidden bg-base-200 ring-1 ring-base-300 shrink-0">
             {avatarPreview ? <img src={avatarPreview} alt="" className="w-full h-full object-cover" />
               : item.avatar ? <img src={item.avatar} alt="" className="w-full h-full object-cover" />
               : <div className="flex items-center justify-center w-full h-full text-base-content/30">{svg.image}</div>}
           </div>
-          <div className="flex-1 space-y-2">
+          <div className="flex-1 space-y-1">
             <input className={`${inputCls} text-xs`} value={item.avatar || ''} onChange={e => setItem(prev => ({ ...prev, avatar: e.target.value }))} placeholder="封面 URL" />
             <div className="flex gap-2">
               <button type="button" onClick={() => avatarRef.current?.click()} className="btn btn-xs btn-ghost rounded-lg text-primary">上传图片</button>
@@ -500,20 +500,24 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
           </div>
         )}
       </div>
-      <div>
-        <label className="text-sm font-semibold text-base-content mb-1 block">分类</label>
-        {categories.length > 0 ? (
-          <>
-            <div className="flex gap-2 mb-2">
+      <div className="lg:col-span-4">
+        <div className="flex items-center gap-3 mb-1">
+          <label className="text-sm font-semibold text-base-content">分类</label>
+          {categories.length > 0 && (
+            <div className="flex gap-1">
               <button onClick={() => { setCategoryMode('select'); setCategoryCustom('') }} className={`text-xs px-3 py-1 rounded-lg ${categoryMode === 'select' ? 'bg-primary/15 text-primary font-semibold' : 'bg-base-200 text-base-content/60'}`}>选择已有分类</button>
               <button onClick={() => { setCategoryMode('custom'); setCategoryCustom(item.category || '') }} className={`text-xs px-3 py-1 rounded-lg ${categoryMode === 'custom' ? 'bg-primary/15 text-primary font-semibold' : 'bg-base-200 text-base-content/60'}`}>新建分类</button>
             </div>
+          )}
+        </div>
+        {categories.length > 0 ? (
+          <>
             {categoryMode === 'select' ? (
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setCategoryDropdownOpen(!categoryDropdownOpen)}
-                  className="input input-bordered w-full bg-base-100 text-sm text-left flex items-center justify-between focus:border-primary hover:border-primary hover:bg-primary/5 cursor-pointer"
+                  className="input input-bordered w-full bg-base-100 text-sm h-10 min-h-10 text-left flex items-center justify-between focus:border-primary hover:border-primary hover:bg-primary/5 cursor-pointer"
                 >
                   <span className={item.category ? 'text-base-content' : 'text-base-content/40'}>
                     {item.category || '-- 选择分类 --'}
@@ -555,41 +559,42 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
                 )}
               </div>
             ) : (
-              <input className="input input-bordered w-full bg-base-100 text-sm" value={categoryCustom} onChange={e => { setCategoryCustom(e.target.value); setItem(prev => ({ ...prev, category: e.target.value })) }} placeholder="输入新分类名称" />
+              <input className="input input-bordered w-full bg-base-100 text-sm h-10 min-h-10" value={categoryCustom} onChange={e => { setCategoryCustom(e.target.value); setItem(prev => ({ ...prev, category: e.target.value })) }} placeholder="输入新分类名称" />
             )}
           </>
         ) : (
-          <input className="input input-bordered w-full bg-base-100 text-sm" value={item.category || ''} onChange={e => setItem(prev => ({ ...prev, category: e.target.value }))} placeholder="输入分类名称" />
+          <input className="input input-bordered w-full bg-base-100 text-sm h-10 min-h-10" value={item.category || ''} onChange={e => setItem(prev => ({ ...prev, category: e.target.value }))} placeholder="输入分类名称" />
         )}
       </div>
-      <div className="sm:col-span-2">
+      <div className="sm:col-span-2 lg:col-span-8">
         <label className="text-sm font-semibold text-base-content mb-1 block">描述</label>
-        <textarea className="textarea textarea-bordered w-full bg-base-100 text-sm leading-relaxed" rows={2} value={item.description || ''} onChange={e => setItem(prev => ({ ...prev, description: e.target.value }))} placeholder="简短描述" />
+        <textarea className="textarea textarea-bordered w-full bg-base-100 text-sm leading-relaxed h-[4.75rem] min-h-[4.75rem]" rows={2} value={item.description || ''} onChange={e => setItem(prev => ({ ...prev, description: e.target.value }))} placeholder="简短描述" />
       </div>
-      <details className="sm:col-span-2 lg:col-span-3 group/badge" open={!!item.badge}>
+      <details className="sm:col-span-2 lg:col-span-12 group/badge" open={!!item.badge}>
         <summary className="flex items-center gap-2 cursor-pointer select-none text-sm font-semibold text-base-content/70 hover:text-primary transition-colors list-none [&::-webkit-details-marker]:hidden">
           <span className="transition-transform duration-200 group-open/badge:rotate-90 text-xs">▶</span>
           徽章（可选）
           {item.badge && <span className="text-xs font-normal text-base-content/40">{item.badge}</span>}
         </summary>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-4 mt-3">
-        <div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-4 gap-y-3 mt-3">
+        <div className="lg:col-span-3">
           <label className="text-sm font-semibold text-base-content mb-1 block">徽章文字</label>
-          <input className="input input-bordered w-full bg-base-100 text-sm" value={item.badge || ''} onChange={e => setItem(prev => ({ ...prev, badge: e.target.value }))} placeholder="可选徽章文字" />
+          <input className="input input-bordered w-full bg-base-100 text-sm h-10 min-h-10" value={item.badge || ''} onChange={e => setItem(prev => ({ ...prev, badge: e.target.value }))} placeholder="可选徽章文字" />
         </div>
-        <div>
+        <div className="lg:col-span-3">
           <label className="text-sm font-semibold text-base-content mb-1 block">徽章颜色</label>
           <div className="flex items-center gap-2">
-            <input type="color" value={/^#[0-9a-fA-F]{3,8}$/.test(item.badgeColor || '') ? item.badgeColor! : '#6366f1'} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} className="w-10 h-10 rounded-lg cursor-pointer border p-0 bg-transparent" title="选择颜色" />
-            <input className="input input-bordered flex-1 bg-base-100 text-sm" value={item.badgeColor || ''} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} placeholder="颜色值 (如 #6366f1 或 primary)" />
+            <input type="color" value={/^#[0-9a-fA-F]{3,8}$/.test(item.badgeColor || '') ? item.badgeColor! : '#6366f1'} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} className="w-10 h-10 shrink-0 rounded-lg cursor-pointer border p-0 bg-transparent" title="选择颜色" />
+            <input className="input input-bordered flex-1 bg-base-100 text-sm h-10 min-h-10" value={item.badgeColor || ''} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} placeholder="颜色值 (如 #6366f1 或 primary)" />
           </div>
         </div>
-        <div className="sm:col-span-2 lg:col-span-3">
+        <div className="sm:col-span-2 lg:col-span-6">
           <label className="text-sm font-semibold text-base-content mb-1 block">徽章图标</label>
           {/* Online icon search */}
-          <div className="relative mb-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="relative min-w-0">
             <input
-              className="input input-bordered w-full bg-base-100 text-base pr-8"
+              className="input input-bordered w-full bg-base-100 text-sm pr-8 h-10 min-h-10"
               value={badgeQuery}
               onChange={e => handleIconSearchInput(e.target.value, 'badge')}
               placeholder="在线搜索图标 (如 home, star, heart)..."
@@ -597,7 +602,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
             {badgeSearching && <span className="absolute right-3 top-1/2 -translate-y-1/2 loading loading-spinner loading-xs text-primary" />}
           </div>
           {badgeResults.length > 0 && (
-            <div className="grid grid-cols-5 gap-2 mb-2 max-h-44 overflow-y-auto p-1">
+            <div className="grid grid-cols-5 gap-2 mt-2 max-h-44 overflow-y-auto p-1 sm:col-span-2">
               {badgeResults.map(ic => {
                 const colonIdx = ic.indexOf(':')
                 const prefix = ic.slice(0, colonIdx)
@@ -617,7 +622,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
             </div>
           )}
           {/* Icon preview + manual input */}
-          <div className="flex items-center gap-2 mb-2">
+          <div className="flex items-center gap-2 min-w-0">
             {item.badgeIcon && (() => {
               const ci = item.badgeIcon.indexOf(':')
               const p = ci > -1 ? item.badgeIcon.slice(0, ci) : 'lucide'
@@ -630,7 +635,8 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
                 </div>
               )
             })()}
-            <input className="input input-bordered flex-1 bg-base-100 text-sm" value={item.badgeIcon || ''} onChange={e => setItem(prev => ({ ...prev, badgeIcon: e.target.value }))} placeholder="图标 (如 lucide:award)" />
+            <input className="input input-bordered flex-1 min-w-0 bg-base-100 text-sm h-10 min-h-10" value={item.badgeIcon || ''} onChange={e => setItem(prev => ({ ...prev, badgeIcon: e.target.value }))} placeholder="图标 (如 lucide:award)" />
+          </div>
           </div>
         </div>
         </div>
