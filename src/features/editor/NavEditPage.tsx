@@ -566,66 +566,75 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
         <label className="text-sm font-semibold text-base-content mb-1 block">描述</label>
         <textarea className="textarea textarea-bordered w-full bg-base-100 text-sm leading-relaxed" rows={2} value={item.description || ''} onChange={e => setItem(prev => ({ ...prev, description: e.target.value }))} placeholder="简短描述" />
       </div>
-      <div>
-        <label className="text-sm font-semibold text-base-content mb-1 block">徽章文字</label>
-        <input className="input input-bordered w-full bg-base-100 text-sm" value={item.badge || ''} onChange={e => setItem(prev => ({ ...prev, badge: e.target.value }))} placeholder="可选徽章文字" />
-      </div>
-      <div className="sm:col-span-2">
-        <label className="text-sm font-semibold text-base-content mb-1 block">徽章图标</label>
-        {/* Online icon search */}
-        <div className="relative mb-2">
-          <input
-            className="input input-bordered w-full bg-base-100 text-base pr-8"
-            value={badgeQuery}
-            onChange={e => handleIconSearchInput(e.target.value, 'badge')}
-            placeholder="在线搜索图标 (如 home, star, heart)..."
-          />
-          {badgeSearching && <span className="absolute right-3 top-1/2 -translate-y-1/2 loading loading-spinner loading-xs text-primary" />}
+      <details className="sm:col-span-2 group/badge" open={!!item.badge}>
+        <summary className="flex items-center gap-2 cursor-pointer select-none text-sm font-semibold text-base-content/70 hover:text-primary transition-colors list-none [&::-webkit-details-marker]:hidden">
+          <span className="transition-transform duration-200 group-open/badge:rotate-90 text-xs">▶</span>
+          徽章（可选）
+          {item.badge && <span className="text-xs font-normal text-base-content/40">{item.badge}</span>}
+        </summary>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4 mt-3">
+        <div>
+          <label className="text-sm font-semibold text-base-content mb-1 block">徽章文字</label>
+          <input className="input input-bordered w-full bg-base-100 text-sm" value={item.badge || ''} onChange={e => setItem(prev => ({ ...prev, badge: e.target.value }))} placeholder="可选徽章文字" />
         </div>
-        {badgeResults.length > 0 && (
-          <div className="grid grid-cols-5 gap-2 mb-2 max-h-44 overflow-y-auto p-1">
-            {badgeResults.map(ic => {
-              const colonIdx = ic.indexOf(':')
-              const prefix = ic.slice(0, colonIdx)
-              const name = ic.slice(colonIdx + 1)
-              const svgUrl = `https://api.iconify.design/${prefix}/${name}.svg?width=24&height=24`
-              const isSelected = item.badgeIcon === ic
-              return (
-                <button key={ic} onClick={() => selectSearchIcon(ic, 'badge', setItem)}
-                  className={`flex flex-col items-center gap-1 p-2 rounded-xl border transition-colors ${isSelected ? 'bg-primary/10 border-primary/30 ring-1 ring-primary/30' : 'bg-base-100 border-base-200 hover:border-primary/30 hover:bg-primary/5'}`}>
-                  <object data={svgUrl} type="image/svg+xml" className="w-6 h-6 pointer-events-none" aria-label={ic}>
-                    <div className="w-6 h-6 bg-base-200 rounded flex items-center justify-center text-[8px] text-base-content/30">{name.slice(0, 3)}</div>
-                  </object>
-                  <span className="text-[10px] text-base-content/50 truncate w-full text-center leading-tight">{name}</span>
-                </button>
-              )
-            })}
+        <div className="sm:col-span-2">
+          <label className="text-sm font-semibold text-base-content mb-1 block">徽章图标</label>
+          {/* Online icon search */}
+          <div className="relative mb-2">
+            <input
+              className="input input-bordered w-full bg-base-100 text-base pr-8"
+              value={badgeQuery}
+              onChange={e => handleIconSearchInput(e.target.value, 'badge')}
+              placeholder="在线搜索图标 (如 home, star, heart)..."
+            />
+            {badgeSearching && <span className="absolute right-3 top-1/2 -translate-y-1/2 loading loading-spinner loading-xs text-primary" />}
           </div>
-        )}
-        {/* Icon preview + manual input */}
-        <div className="flex items-center gap-2 mb-2">
-          {item.badgeIcon && (() => {
-            const ci = item.badgeIcon.indexOf(':')
-            const p = ci > -1 ? item.badgeIcon.slice(0, ci) : 'lucide'
-            const n = ci > -1 ? item.badgeIcon.slice(ci + 1) : item.badgeIcon
-            return (
-              <div className="shrink-0 w-10 h-10 rounded-lg border border-base-200 bg-base-100 flex items-center justify-center p-1.5">
-                <object data={`https://api.iconify.design/${p}/${n}.svg`} type="image/svg+xml" className="w-full h-full pointer-events-none" aria-label={item.badgeIcon}>
-                  <div className="w-full h-full bg-base-200 rounded flex items-center justify-center text-[8px] text-base-content/30">icon</div>
-                </object>
-              </div>
-            )
-          })()}
-          <input className="input input-bordered flex-1 bg-base-100 text-sm" value={item.badgeIcon || ''} onChange={e => setItem(prev => ({ ...prev, badgeIcon: e.target.value }))} placeholder="图标 (如 lucide:award)" />
+          {badgeResults.length > 0 && (
+            <div className="grid grid-cols-5 gap-2 mb-2 max-h-44 overflow-y-auto p-1">
+              {badgeResults.map(ic => {
+                const colonIdx = ic.indexOf(':')
+                const prefix = ic.slice(0, colonIdx)
+                const name = ic.slice(colonIdx + 1)
+                const svgUrl = `https://api.iconify.design/${prefix}/${name}.svg?width=24&height=24`
+                const isSelected = item.badgeIcon === ic
+                return (
+                  <button key={ic} onClick={() => selectSearchIcon(ic, 'badge', setItem)}
+                    className={`flex flex-col items-center gap-1 p-2 rounded-xl border transition-colors ${isSelected ? 'bg-primary/10 border-primary/30 ring-1 ring-primary/30' : 'bg-base-100 border-base-200 hover:border-primary/30 hover:bg-primary/5'}`}>
+                    <object data={svgUrl} type="image/svg+xml" className="w-6 h-6 pointer-events-none" aria-label={ic}>
+                      <div className="w-6 h-6 bg-base-200 rounded flex items-center justify-center text-[8px] text-base-content/30">{name.slice(0, 3)}</div>
+                    </object>
+                    <span className="text-[10px] text-base-content/50 truncate w-full text-center leading-tight">{name}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          {/* Icon preview + manual input */}
+          <div className="flex items-center gap-2 mb-2">
+            {item.badgeIcon && (() => {
+              const ci = item.badgeIcon.indexOf(':')
+              const p = ci > -1 ? item.badgeIcon.slice(0, ci) : 'lucide'
+              const n = ci > -1 ? item.badgeIcon.slice(ci + 1) : item.badgeIcon
+              return (
+                <div className="shrink-0 w-10 h-10 rounded-lg border border-base-200 bg-base-100 flex items-center justify-center p-1.5">
+                  <object data={`https://api.iconify.design/${p}/${n}.svg`} type="image/svg+xml" className="w-full h-full pointer-events-none" aria-label={item.badgeIcon}>
+                    <div className="w-full h-full bg-base-200 rounded flex items-center justify-center text-[8px] text-base-content/30">icon</div>
+                  </object>
+                </div>
+              )
+            })()}
+            <input className="input input-bordered flex-1 bg-base-100 text-sm" value={item.badgeIcon || ''} onChange={e => setItem(prev => ({ ...prev, badgeIcon: e.target.value }))} placeholder="图标 (如 lucide:award)" />
+          </div>
         </div>
-      </div>
-      <div>
-        <label className="text-sm font-semibold text-base-content mb-1 block">徽章颜色</label>
-        <div className="flex items-center gap-2">
-          <input type="color" value={/^#[0-9a-fA-F]{3,8}$/.test(item.badgeColor || '') ? item.badgeColor! : '#6366f1'} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} className="w-10 h-10 rounded-lg cursor-pointer border p-0 bg-transparent" title="选择颜色" />
-          <input className="input input-bordered flex-1 bg-base-100 text-sm" value={item.badgeColor || ''} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} placeholder="颜色值 (如 #6366f1 或 primary)" />
+        <div>
+          <label className="text-sm font-semibold text-base-content mb-1 block">徽章颜色</label>
+          <div className="flex items-center gap-2">
+            <input type="color" value={/^#[0-9a-fA-F]{3,8}$/.test(item.badgeColor || '') ? item.badgeColor! : '#6366f1'} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} className="w-10 h-10 rounded-lg cursor-pointer border p-0 bg-transparent" title="选择颜色" />
+            <input className="input input-bordered flex-1 bg-base-100 text-sm" value={item.badgeColor || ''} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} placeholder="颜色值 (如 #6366f1 或 primary)" />
+          </div>
         </div>
-      </div>
+        </div>
+      </details>
     </div>
   )
 
