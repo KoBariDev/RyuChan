@@ -390,7 +390,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     const isEditingThis = showEditPage && ci === editCatIndex && ii === editItemIndex
     if (isEditingThis) {
       return (
-        <div key={`${ci}-${ii}`} id="nav-inline-form" className="relative md:col-span-2">
+        <div key={`${ci}-${ii}`} id="nav-inline-form" className="relative md:col-span-2 lg:col-span-3">
           <div className="bg-base-100 rounded-[2rem] border border-primary/30 ring-2 ring-primary/20 shadow-lg p-5">
             {renderFormFields(editItem, fn => setEditItem(fn), editAvatarPreview, editAvatarRef, editCategoryMode, setEditCategoryMode, editCategoryCustom, setEditCategoryCustom, filterCategories, categoryDropdownOpen, setCategoryDropdownOpen, coverIconQuery, coverIconResults, coverIconSearching, showCoverSearch, setShowCoverSearch, badgeIconQuery, badgeIconResults, badgeIconSearching)}
             <div className="flex gap-3 mt-5">
@@ -441,7 +441,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     badgeResults: string[],
     badgeSearching: boolean,
   ) => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-4">
       <div>
         <label className="text-sm font-semibold text-base-content mb-1 block">名称 <span className="text-error">*</span></label>
         <input className="input input-bordered w-full bg-base-100 text-sm" value={item.name || ''} onChange={e => setItem(prev => ({ ...prev, name: e.target.value }))} placeholder="项目名称" />
@@ -566,18 +566,25 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
         <label className="text-sm font-semibold text-base-content mb-1 block">描述</label>
         <textarea className="textarea textarea-bordered w-full bg-base-100 text-sm leading-relaxed" rows={2} value={item.description || ''} onChange={e => setItem(prev => ({ ...prev, description: e.target.value }))} placeholder="简短描述" />
       </div>
-      <details className="sm:col-span-2 group/badge" open={!!item.badge}>
+      <details className="sm:col-span-2 lg:col-span-3 group/badge" open={!!item.badge}>
         <summary className="flex items-center gap-2 cursor-pointer select-none text-sm font-semibold text-base-content/70 hover:text-primary transition-colors list-none [&::-webkit-details-marker]:hidden">
           <span className="transition-transform duration-200 group-open/badge:rotate-90 text-xs">▶</span>
           徽章（可选）
           {item.badge && <span className="text-xs font-normal text-base-content/40">{item.badge}</span>}
         </summary>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4 mt-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-4 mt-3">
         <div>
           <label className="text-sm font-semibold text-base-content mb-1 block">徽章文字</label>
           <input className="input input-bordered w-full bg-base-100 text-sm" value={item.badge || ''} onChange={e => setItem(prev => ({ ...prev, badge: e.target.value }))} placeholder="可选徽章文字" />
         </div>
-        <div className="sm:col-span-2">
+        <div>
+          <label className="text-sm font-semibold text-base-content mb-1 block">徽章颜色</label>
+          <div className="flex items-center gap-2">
+            <input type="color" value={/^#[0-9a-fA-F]{3,8}$/.test(item.badgeColor || '') ? item.badgeColor! : '#6366f1'} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} className="w-10 h-10 rounded-lg cursor-pointer border p-0 bg-transparent" title="选择颜色" />
+            <input className="input input-bordered flex-1 bg-base-100 text-sm" value={item.badgeColor || ''} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} placeholder="颜色值 (如 #6366f1 或 primary)" />
+          </div>
+        </div>
+        <div className="sm:col-span-2 lg:col-span-3">
           <label className="text-sm font-semibold text-base-content mb-1 block">徽章图标</label>
           {/* Online icon search */}
           <div className="relative mb-2">
@@ -624,13 +631,6 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
               )
             })()}
             <input className="input input-bordered flex-1 bg-base-100 text-sm" value={item.badgeIcon || ''} onChange={e => setItem(prev => ({ ...prev, badgeIcon: e.target.value }))} placeholder="图标 (如 lucide:award)" />
-          </div>
-        </div>
-        <div>
-          <label className="text-sm font-semibold text-base-content mb-1 block">徽章颜色</label>
-          <div className="flex items-center gap-2">
-            <input type="color" value={/^#[0-9a-fA-F]{3,8}$/.test(item.badgeColor || '') ? item.badgeColor! : '#6366f1'} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} className="w-10 h-10 rounded-lg cursor-pointer border p-0 bg-transparent" title="选择颜色" />
-            <input className="input input-bordered flex-1 bg-base-100 text-sm" value={item.badgeColor || ''} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} placeholder="颜色值 (如 #6366f1 或 primary)" />
           </div>
         </div>
         </div>
@@ -690,7 +690,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start" {...containerProps}>
             {showAddPage && (
-              <div id="nav-inline-form" className="relative md:col-span-2">
+              <div id="nav-inline-form" className="relative md:col-span-2 lg:col-span-3">
                 <div className="bg-base-100 rounded-[2rem] border border-primary/30 ring-2 ring-primary/20 shadow-lg p-5">
                   {renderFormFields(addItem, fn => setAddItem(fn), addAvatarPreview, addAvatarRef, addCategoryMode, setAddCategoryMode, addCategoryCustom, setAddCategoryCustom, filterCategories, categoryDropdownOpen, setCategoryDropdownOpen, coverIconQuery, coverIconResults, coverIconSearching, showCoverSearch, setShowCoverSearch, badgeIconQuery, badgeIconResults, badgeIconSearching)}
                   <div className="flex gap-3 mt-5">

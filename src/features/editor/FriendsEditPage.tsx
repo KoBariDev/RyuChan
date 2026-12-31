@@ -423,7 +423,7 @@ export default function FriendsEditPage({ initialFriends = [] }: Props) {
                 onPointerDown={ip.onPointerDown}
                 style={ip.style}
                 className={`group relative block bg-base-100 rounded-2xl border border-base-200 hover:border-primary/40 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden ${
-                  isEditing ? 'ring-2 ring-primary/30' : ''
+                  isEditing ? 'ring-2 ring-primary/30 sm:col-span-2' : ''
                 } ${ip.className}`}
               >
                 <div className={`flex flex-col h-full ${isEditing ? '' : 'p-4'}`}>
