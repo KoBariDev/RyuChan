@@ -89,6 +89,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     visibleItems: filteredFlatItems,
     getId: (item: FlatItem) => `${item._catIndex}-${item._itemIndex}`,
     enabled: globalEditMode,
+    isDraggable: (item: FlatItem) => !(showEditPage && item._catIndex === editCatIndex && item._itemIndex === editItemIndex),
     onReorder: (next: FlatItem[]) => {
       const byCat: NavItem[][] = navData.map(() => [])
       const newPos = new Map<string, string>()
@@ -120,6 +121,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     Object.values(pendingAvatars).forEach(({ previewUrl }) => URL.revokeObjectURL(previewUrl))
     setPendingAvatars({})
     setNavData(JSON.parse(JSON.stringify(originalNavData)))
+    setShowAddPage(false); setShowEditPage(false)
     setGlobalEditMode(false)
   }
 
@@ -132,6 +134,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
       Object.values(pendingAvatars).forEach(({ previewUrl }) => URL.revokeObjectURL(previewUrl))
       setPendingAvatars({})
       setOriginalNavData(JSON.parse(JSON.stringify(navData)))
+      setShowAddPage(false); setShowEditPage(false)
       setGlobalEditMode(false)
     } catch { } finally { setSaving(false) }
   }
@@ -170,6 +173,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     setBadgeIconQuery(''); setBadgeIconResults([])
     setCategoryDropdownOpen(false)
     setShowAddPage(true)
+    setTimeout(() => document.getElementById('nav-inline-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
   }
 
   const closeAddPage = () => {
@@ -214,6 +218,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     setBadgeIconQuery(''); setBadgeIconResults([])
     setCategoryDropdownOpen(false)
     setShowEditPage(true)
+    setTimeout(() => document.getElementById('nav-inline-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
   }
 
   const closeEditPage = () => {
@@ -382,6 +387,20 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     )
 
     const ip = itemProps(item)
+    const isEditingThis = showEditPage && ci === editCatIndex && ii === editItemIndex
+    if (isEditingThis) {
+      return (
+        <div key={`${ci}-${ii}`} id="nav-inline-form" className="relative md:col-span-2">
+          <div className="bg-base-100 rounded-[2rem] border border-primary/30 ring-2 ring-primary/20 shadow-lg p-5">
+            {renderFormFields(editItem, fn => setEditItem(fn), editAvatarPreview, editAvatarRef, editCategoryMode, setEditCategoryMode, editCategoryCustom, setEditCategoryCustom, filterCategories, categoryDropdownOpen, setCategoryDropdownOpen, coverIconQuery, coverIconResults, coverIconSearching, showCoverSearch, setShowCoverSearch, badgeIconQuery, badgeIconResults, badgeIconSearching)}
+            <div className="flex gap-3 mt-5">
+              <button onClick={closeEditPage} className="btn btn-ghost flex-1 rounded-xl">取消</button>
+              <button onClick={submitEditPage} className="btn btn-primary flex-1 rounded-xl shadow-lg shadow-primary/20 font-semibold">完成</button>
+            </div>
+          </div>
+        </div>
+      )
+    }
     return (
       <div key={`${ci}-${ii}`} data-drag-id={ip['data-drag-id']} onPointerDown={ip.onPointerDown} style={ip.style} className={`relative h-full ${ip.className}`}>
         {globalEditMode ? (
@@ -422,14 +441,14 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     badgeResults: string[],
     badgeSearching: boolean,
   ) => (
-    <div className="space-y-5">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
       <div>
         <label className="text-sm font-semibold text-base-content mb-1 block">名称 <span className="text-error">*</span></label>
-        <input className="input input-bordered w-full bg-base-100 text-base" value={item.name || ''} onChange={e => setItem(prev => ({ ...prev, name: e.target.value }))} placeholder="项目名称" />
+        <input className="input input-bordered w-full bg-base-100 text-sm" value={item.name || ''} onChange={e => setItem(prev => ({ ...prev, name: e.target.value }))} placeholder="项目名称" />
       </div>
       <div>
         <label className="text-sm font-semibold text-base-content mb-1 block">网址 URL <span className="text-error">*</span></label>
-        <input className="input input-bordered w-full bg-base-100 text-base" value={item.url || ''} onChange={e => setItem(prev => ({ ...prev, url: e.target.value }))} placeholder="https://..." type="url" />
+        <input className="input input-bordered w-full bg-base-100 text-sm" value={item.url || ''} onChange={e => setItem(prev => ({ ...prev, url: e.target.value }))} placeholder="https://..." type="url" />
       </div>
       <div>
         <label className="text-sm font-semibold text-base-content mb-1 block">封面图片</label>
@@ -494,7 +513,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
                 <button
                   type="button"
                   onClick={() => setCategoryDropdownOpen(!categoryDropdownOpen)}
-                  className="input input-bordered w-full bg-base-100 text-base text-left flex items-center justify-between focus:border-primary hover:border-primary hover:bg-primary/5 cursor-pointer"
+                  className="input input-bordered w-full bg-base-100 text-sm text-left flex items-center justify-between focus:border-primary hover:border-primary hover:bg-primary/5 cursor-pointer"
                 >
                   <span className={item.category ? 'text-base-content' : 'text-base-content/40'}>
                     {item.category || '-- 选择分类 --'}
@@ -536,22 +555,22 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
                 )}
               </div>
             ) : (
-              <input className="input input-bordered w-full bg-base-100 text-base" value={categoryCustom} onChange={e => { setCategoryCustom(e.target.value); setItem(prev => ({ ...prev, category: e.target.value })) }} placeholder="输入新分类名称" />
+              <input className="input input-bordered w-full bg-base-100 text-sm" value={categoryCustom} onChange={e => { setCategoryCustom(e.target.value); setItem(prev => ({ ...prev, category: e.target.value })) }} placeholder="输入新分类名称" />
             )}
           </>
         ) : (
-          <input className="input input-bordered w-full bg-base-100 text-base" value={item.category || ''} onChange={e => setItem(prev => ({ ...prev, category: e.target.value }))} placeholder="输入分类名称" />
+          <input className="input input-bordered w-full bg-base-100 text-sm" value={item.category || ''} onChange={e => setItem(prev => ({ ...prev, category: e.target.value }))} placeholder="输入分类名称" />
         )}
       </div>
-      <div>
+      <div className="sm:col-span-2">
         <label className="text-sm font-semibold text-base-content mb-1 block">描述</label>
-        <textarea className="textarea textarea-bordered w-full bg-base-100 text-base leading-relaxed" rows={2} value={item.description || ''} onChange={e => setItem(prev => ({ ...prev, description: e.target.value }))} placeholder="简短描述" />
+        <textarea className="textarea textarea-bordered w-full bg-base-100 text-sm leading-relaxed" rows={2} value={item.description || ''} onChange={e => setItem(prev => ({ ...prev, description: e.target.value }))} placeholder="简短描述" />
       </div>
       <div>
         <label className="text-sm font-semibold text-base-content mb-1 block">徽章文字</label>
-        <input className="input input-bordered w-full bg-base-100 text-base" value={item.badge || ''} onChange={e => setItem(prev => ({ ...prev, badge: e.target.value }))} placeholder="可选徽章文字" />
+        <input className="input input-bordered w-full bg-base-100 text-sm" value={item.badge || ''} onChange={e => setItem(prev => ({ ...prev, badge: e.target.value }))} placeholder="可选徽章文字" />
       </div>
-      <div>
+      <div className="sm:col-span-2">
         <label className="text-sm font-semibold text-base-content mb-1 block">徽章图标</label>
         {/* Online icon search */}
         <div className="relative mb-2">
@@ -597,70 +616,26 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
               </div>
             )
           })()}
-          <input className="input input-bordered flex-1 bg-base-100 text-base" value={item.badgeIcon || ''} onChange={e => setItem(prev => ({ ...prev, badgeIcon: e.target.value }))} placeholder="图标 (如 lucide:award)" />
+          <input className="input input-bordered flex-1 bg-base-100 text-sm" value={item.badgeIcon || ''} onChange={e => setItem(prev => ({ ...prev, badgeIcon: e.target.value }))} placeholder="图标 (如 lucide:award)" />
         </div>
       </div>
       <div>
         <label className="text-sm font-semibold text-base-content mb-1 block">徽章颜色</label>
         <div className="flex items-center gap-2">
           <input type="color" value={/^#[0-9a-fA-F]{3,8}$/.test(item.badgeColor || '') ? item.badgeColor! : '#6366f1'} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} className="w-10 h-10 rounded-lg cursor-pointer border p-0 bg-transparent" title="选择颜色" />
-          <input className="input input-bordered flex-1 bg-base-100 text-base" value={item.badgeColor || ''} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} placeholder="颜色值 (如 #6366f1 或 primary)" />
+          <input className="input input-bordered flex-1 bg-base-100 text-sm" value={item.badgeColor || ''} onChange={e => setItem(prev => ({ ...prev, badgeColor: e.target.value }))} placeholder="颜色值 (如 #6366f1 或 primary)" />
         </div>
       </div>
     </div>
   )
-
-  // ============ ADD PAGE ============
-  if (showAddPage) {
-    return (
-      <>
-        <Toaster richColors position="top-center" toastOptions={{ className: 'shadow-xl rounded-2xl border-2 border-primary/20 backdrop-blur-sm', style: { fontSize: '1rem', padding: '14px 20px', borderRadius: '12px' }, duration: 5000 }} />
-        <input ref={addAvatarRef} type="file" accept="image/*" className="hidden" onChange={handleAddAvatarFile} />
-        <div className="min-h-screen bg-base-200/30 -mt-8 pt-8 pb-20 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-xl mx-auto">
-            <button onClick={closeAddPage} className="btn btn-ghost btn-sm gap-2 rounded-xl mb-6">{svg.arrowLeft} 返回导航列表</button>
-            <div className="bg-base-100 rounded-3xl p-6 md:p-10 shadow-lg border border-base-200">
-              <h2 className="text-2xl font-bold mb-8 flex items-center gap-2 text-primary">{svg.plus}<span>添加导航项目</span></h2>
-              {renderFormFields(addItem, fn => setAddItem(fn), addAvatarPreview, addAvatarRef, addCategoryMode, setAddCategoryMode, addCategoryCustom, setAddCategoryCustom, filterCategories, categoryDropdownOpen, setCategoryDropdownOpen, coverIconQuery, coverIconResults, coverIconSearching, showCoverSearch, setShowCoverSearch, badgeIconQuery, badgeIconResults, badgeIconSearching)}
-              <div className="flex gap-3 mt-8">
-                <button onClick={closeAddPage} className="btn btn-ghost flex-1 rounded-xl">取消</button>
-                <button onClick={submitAddPage} className="btn btn-primary flex-1 rounded-xl shadow-lg shadow-primary/20 font-semibold text-base">添加</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </>
-    )
-  }
-
-  // ============ EDIT PAGE ============
-  if (showEditPage) {
-    return (
-      <>
-        <Toaster richColors position="top-center" toastOptions={{ className: 'shadow-xl rounded-2xl border-2 border-primary/20 backdrop-blur-sm', style: { fontSize: '1rem', padding: '14px 20px', borderRadius: '12px' }, duration: 5000 }} />
-        <input ref={editAvatarRef} type="file" accept="image/*" className="hidden" onChange={handleEditAvatarFile} />
-        <div className="min-h-screen bg-base-200/30 -mt-8 pt-8 pb-20 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-xl mx-auto">
-            <button onClick={closeEditPage} className="btn btn-ghost btn-sm gap-2 rounded-xl mb-6">{svg.arrowLeft} 返回导航列表</button>
-            <div className="bg-base-100 rounded-3xl p-6 md:p-10 shadow-lg border border-base-200">
-              <h2 className="text-2xl font-bold mb-8 flex items-center gap-2 text-primary">{svg.edit}<span>编辑导航项目</span></h2>
-              {renderFormFields(editItem, fn => setEditItem(fn), editAvatarPreview, editAvatarRef, editCategoryMode, setEditCategoryMode, editCategoryCustom, setEditCategoryCustom, filterCategories, categoryDropdownOpen, setCategoryDropdownOpen, coverIconQuery, coverIconResults, coverIconSearching, showCoverSearch, setShowCoverSearch, badgeIconQuery, badgeIconResults, badgeIconSearching)}
-              <div className="flex gap-3 mt-8">
-                <button onClick={closeEditPage} className="btn btn-ghost flex-1 rounded-xl">取消</button>
-                <button onClick={submitEditPage} className="btn btn-primary flex-1 rounded-xl shadow-lg shadow-primary/20 font-semibold text-base">保存修改</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </>
-    )
-  }
 
   // ============ MAIN GRID ============
   return (
     <>
       <Toaster richColors position="top-center" toastOptions={{ className: 'shadow-xl rounded-2xl border-2 border-primary/20 backdrop-blur-sm', style: { fontSize: '1rem', padding: '14px 20px', borderRadius: '12px' }, duration: 5000 }} />
       <input ref={keyInputRef} type="file" accept=".pem" className="hidden" onChange={async e => { const f = e.target.files?.[0]; if (f) await onChoosePrivateKey(f); if (e.currentTarget) e.currentTarget.value = '' }} />
+      <input ref={addAvatarRef} type="file" accept="image/*" className="hidden" onChange={handleAddAvatarFile} />
+      <input ref={editAvatarRef} type="file" accept="image/*" className="hidden" onChange={handleEditAvatarFile} />
 
       <div className="nav-container min-h-screen bg-base-200/30 -mt-8 pt-8 pb-20 px-4 sm:px-6 lg:px-8 transition-colors duration-300">
         <div className="max-w-7xl mx-auto space-y-8">
@@ -705,6 +680,17 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start" {...containerProps}>
+            {showAddPage && (
+              <div id="nav-inline-form" className="relative md:col-span-2">
+                <div className="bg-base-100 rounded-[2rem] border border-primary/30 ring-2 ring-primary/20 shadow-lg p-5">
+                  {renderFormFields(addItem, fn => setAddItem(fn), addAvatarPreview, addAvatarRef, addCategoryMode, setAddCategoryMode, addCategoryCustom, setAddCategoryCustom, filterCategories, categoryDropdownOpen, setCategoryDropdownOpen, coverIconQuery, coverIconResults, coverIconSearching, showCoverSearch, setShowCoverSearch, badgeIconQuery, badgeIconResults, badgeIconSearching)}
+                  <div className="flex gap-3 mt-5">
+                    <button onClick={closeAddPage} className="btn btn-ghost flex-1 rounded-xl">取消</button>
+                    <button onClick={submitAddPage} className="btn btn-primary flex-1 rounded-xl shadow-lg shadow-primary/20 font-semibold">添加</button>
+                  </div>
+                </div>
+              </div>
+            )}
             {orderedVisibleItems.map(renderCard)}
           </div>
 
