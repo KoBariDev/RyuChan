@@ -59,8 +59,6 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
   const [addAvatarPreview, setAddAvatarPreview] = useState('')
   const addAvatarRef = useRef<HTMLInputElement>(null)
   const [addTagsText, setAddTagsText] = useState('')
-  const [addCategoryMode, setAddCategoryMode] = useState<'select' | 'custom'>('select')
-  const [addCategoryCustom, setAddCategoryCustom] = useState('')
 
   // === Edit page ===
   const [showEditPage, setShowEditPage] = useState(false)
@@ -71,19 +69,7 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
   const [editAvatarPreview, setEditAvatarPreview] = useState('')
   const editAvatarRef = useRef<HTMLInputElement>(null)
   const [editTagsText, setEditTagsText] = useState('')
-  const [editCategoryMode, setEditCategoryMode] = useState<'select' | 'custom'>('select')
-  const [editCategoryCustom, setEditCategoryCustom] = useState('')
-  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false)
 
-  // === Icon search ===
-  const [coverIconQuery, setCoverIconQuery] = useState('')
-  const [coverIconResults, setCoverIconResults] = useState<string[]>([])
-  const [coverIconSearching, setCoverIconSearching] = useState(false)
-  const [showCoverSearch, setShowCoverSearch] = useState(false)
-  const [badgeIconQuery, setBadgeIconQuery] = useState('')
-  const [badgeIconResults, setBadgeIconResults] = useState<string[]>([])
-  const [badgeIconSearching, setBadgeIconSearching] = useState(false)
-  const iconSearchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
 
   // === Derived data ===
@@ -194,10 +180,6 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     setAddItem({ ...NEW_ITEM_DEFAULT })
     setAddTagsText(activeFilter === 'all' ? '' : activeFilter)
     setAddAvatarFile(null); setAddAvatarPreview('')
-    setAddCategoryMode('select'); setAddCategoryCustom('')
-    setCoverIconQuery(''); setCoverIconResults([]); setShowCoverSearch(false)
-    setBadgeIconQuery(''); setBadgeIconResults([])
-    setCategoryDropdownOpen(false)
     setShowAddPage(true)
     setTimeout(() => document.getElementById('nav-inline-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
   }
@@ -215,8 +197,6 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     setAddAvatarFile(file); setAddAvatarPreview(URL.createObjectURL(file))
     if (e.currentTarget) e.currentTarget.value = ''
   }
-
-  const getAddCategoryValue = () => addCategoryMode === 'custom' ? addCategoryCustom : (addItem.category || '')
 
   const submitAddPage = () => {
     if (!addItem.name?.trim()) { toast.error('名称不能为空'); return }
@@ -241,10 +221,6 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     setEditItem({ ...item })
     setEditTagsText(getTags(item).join(', '))
     setEditAvatarFile(null); setEditAvatarPreview('')
-    setEditCategoryMode('select'); setEditCategoryCustom(item.category || '')
-    setCoverIconQuery(''); setCoverIconResults([]); setShowCoverSearch(false)
-    setBadgeIconQuery(''); setBadgeIconResults([])
-    setCategoryDropdownOpen(false)
     setShowEditPage(true)
     setTimeout(() => document.getElementById('nav-inline-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
   }
@@ -262,8 +238,6 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     setEditAvatarFile(file); setEditAvatarPreview(URL.createObjectURL(file))
     if (e.currentTarget) e.currentTarget.value = ''
   }
-
-  const getEditCategoryValue = () => editCategoryMode === 'custom' ? editCategoryCustom : (editItem.category || '')
 
   const submitEditPage = () => {
     if (!editItem.name?.trim()) { toast.error('名称不能为空'); return }
@@ -287,73 +261,6 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
   // === Display helpers ===
   const getDisplayAvatar = (item: NavItem, catIndex: number, itemIndex: number) => pendingAvatars[`${catIndex}-${itemIndex}`]?.previewUrl || item.avatar
   const getHostname = (url: string) => { try { return new URL(url).hostname } catch { return url } }
-
-  const COLOR_MAP: Record<string, string> = {
-    rose: '#f43f5e', amber: '#f59e0b', sky: '#0ea5e9', primary: '#6366f1',
-    emerald: '#10b981', violet: '#8b5cf6', pink: '#ec4899', blue: '#3b82f6',
-    green: '#22c55e', red: '#ef4444', orange: '#f97316', yellow: '#eab308',
-    teal: '#14b8a6', cyan: '#06b6d4', indigo: '#6366f1', purple: '#a855f7',
-  }
-
-  const resolveBadgeHex = (color?: string) => {
-    if (!color) return '#6366f1'
-    if (/^#[0-9a-fA-F]{3,8}$/.test(color)) return color
-    return COLOR_MAP[color] || '#6366f1'
-  }
-
-  const getIconifySvgUrl = (iconName?: string, color?: string) => {
-    if (!iconName) return ''
-    const ci = iconName.indexOf(':')
-    if (ci === -1) return ''
-    const p = iconName.slice(0, ci)
-    const n = iconName.slice(ci + 1)
-    let url = `https://api.iconify.design/${p}/${n}.svg`
-    if (color) url += `?color=${encodeURIComponent(color)}`
-    return url
-  }
-
-  const searchIconify = async (query: string, target: 'badge' | 'cover') => {
-    if (!query.trim()) {
-      target === 'cover' ? setCoverIconResults([]) : setBadgeIconResults([])
-      return
-    }
-    target === 'cover' ? setCoverIconSearching(true) : setBadgeIconSearching(true)
-    try {
-      const res = await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(query)}&limit=20`)
-      if (!res.ok) throw new Error('search failed')
-      const data = await res.json()
-      const icons = (data.icons || []) as string[]
-      target === 'cover' ? setCoverIconResults(icons) : setBadgeIconResults(icons)
-    } catch {
-      target === 'cover' ? setCoverIconResults([]) : setBadgeIconResults([])
-    } finally {
-      target === 'cover' ? setCoverIconSearching(false) : setBadgeIconSearching(false)
-    }
-  }
-
-  const handleIconSearchInput = (val: string, target: 'badge' | 'cover') => {
-    if (target === 'cover') setCoverIconQuery(val)
-    else setBadgeIconQuery(val)
-    if (iconSearchTimer.current) clearTimeout(iconSearchTimer.current)
-    iconSearchTimer.current = setTimeout(() => searchIconify(val, target), 350)
-  }
-
-  const selectSearchIcon = (iconName: string, target: 'badge' | 'cover', setItem: (updater: (prev: Partial<NavItem>) => Partial<NavItem>) => void) => {
-    if (target === 'cover') {
-      const ci = iconName.indexOf(':')
-      const p = ci > -1 ? iconName.slice(0, ci) : 'lucide'
-      const n = ci > -1 ? iconName.slice(ci + 1) : iconName
-      setItem(prev => ({ ...prev, avatar: `https://api.iconify.design/${p}/${n}.svg` }))
-      setCoverIconResults([])
-      setCoverIconQuery('')
-    } else {
-      setItem(prev => ({ ...prev, badgeIcon: iconName }))
-      setBadgeIconResults([])
-      setBadgeIconQuery('')
-    }
-  }
-
-  const inputCls = 'input input-sm input-bordered w-full bg-base-100 focus:border-primary text-sm'
 
   const svg = {
     search: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-base-content/40"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
