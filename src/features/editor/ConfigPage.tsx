@@ -82,9 +82,11 @@ function SelectField(props: {
     )
 }
 
-function ToggleField(props: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string; flush?: boolean }) {
+function ToggleField(props: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string; flush?: boolean; tall?: boolean }) {
     return (
-        <div className={`${props.flush ? '' : 'mt-[1.625rem]'} flex h-10 w-fit max-w-full items-center gap-3 self-start rounded-xl border border-base-200 bg-base-200/40 px-3.5`}>
+        <div className={props.tall
+            ? 'flex h-[3.5rem] w-full items-center justify-between gap-3 rounded-xl border border-base-200 bg-base-200/40 px-3.5'
+            : `${props.flush ? '' : 'mt-[1.625rem]'} flex h-10 w-fit max-w-full items-center gap-3 self-start rounded-xl border border-base-200 bg-base-200/40 px-3.5`}>
             <div className="min-w-0">
                 <div className="whitespace-nowrap text-xs font-medium text-base-content/80">{props.label}</div>
                 {props.hint && <div className="truncate text-[11px] text-base-content/45">{props.hint}</div>}
@@ -627,8 +629,8 @@ export function ConfigPage() {
                 <Section title="首页打字机">
                     {/* 三项一行：开关按内容、字数固定宽、地址弹性宽 */}
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-                        <div className="shrink-0">
-                            <ToggleField label="一言 API 句子" hint="关闭用本地句子，失败自动回退"
+                        <div className="shrink-0 lg:w-64">
+                            <ToggleField tall label="一言 API 句子" hint="关闭用本地句子，失败自动回退"
                                 checked={cfg.site?.pages?.home?.typewriterApi ?? true}
                                 onChange={v => up('site.pages.home.typewriterApi', v)} />
                         </div>
