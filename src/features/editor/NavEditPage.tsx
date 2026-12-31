@@ -3,6 +3,7 @@
 import { useState, useRef, useMemo } from 'react'
 import { toast, Toaster } from 'sonner'
 import { useAuthStore } from './hooks/use-auth'
+import { useLongPressDragSort } from './hooks/use-long-press-drag-sort'
 import { readFileAsText } from '@/lib/file-utils'
 import { saveNavigationToGitHub } from './services/navigation-service'
 import type { NavCategory, NavItem } from '@/data/navData'
@@ -82,6 +83,33 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     })
   }, [flatItems, searchQuery, activeFilter])
 
+  // === 长按拖拽排序（编辑模式隐藏式，无上下箭头） ===
+  const { drag, orderedVisibleItems, containerProps, itemProps } = useLongPressDragSort({
+    items: flatItems,
+    visibleItems: filteredFlatItems,
+    getId: (item: FlatItem) => `${item._catIndex}-${item._itemIndex}`,
+    enabled: globalEditMode,
+    onReorder: (next: FlatItem[]) => {
+      const byCat: NavItem[][] = navData.map(() => [])
+      const newPos = new Map<string, string>()
+      next.forEach(item => {
+        const { _catIndex, _itemIndex, _itemCategory, ...rest } = item
+        newPos.set(`${_catIndex}-${_itemIndex}`, `${_catIndex}-${byCat[_catIndex].length}`)
+        byCat[_catIndex].push(rest as NavItem)
+      })
+      setNavData(prev => prev.map((c, i) => ({ ...c, items: byCat[i] })))
+      setPendingAvatars(prev => {
+        const remapped: Record<string, PendingAvatar> = {}
+        for (const [key, value] of Object.entries(prev)) {
+          const nk = newPos.get(key) || key
+          const [ci, ii] = nk.split('-').map(Number)
+          remapped[nk] = { ...value, catIndex: ci, itemIndex: ii }
+        }
+        return remapped
+      })
+    },
+  })
+
   const hasChanges = () => JSON.stringify(navData) !== JSON.stringify(originalNavData) || Object.keys(pendingAvatars).length > 0
 
   // === Global Edit ===
@@ -131,27 +159,6 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     setNavData(prev => prev.map((c, i) => i === catIndex ? { ...c, items: c.items.filter((_, ii) => ii !== itemIndex) } : c))
     const key = `${catIndex}-${itemIndex}`
     if (pendingAvatars[key]) { URL.revokeObjectURL(pendingAvatars[key].previewUrl); setPendingAvatars(prev => { const n = { ...prev }; delete n[key]; return n }) }
-  }
-
-  const moveItemUp = (catIndex: number, itemIndex: number) => {
-    if (itemIndex <= 0) return
-    setNavData(prev => prev.map((c, i) => i === catIndex ? { ...c, items: c.items.map((it, ii) => {
-      if (ii === itemIndex - 1) return c.items[itemIndex]
-      if (ii === itemIndex) return c.items[itemIndex - 1]
-      return it
-    })} : c))
-  }
-
-  const moveItemDown = (catIndex: number, itemIndex: number) => {
-    setNavData(prev => {
-      const len = prev[catIndex]?.items.length || 0
-      if (itemIndex >= len - 1) return prev
-      return prev.map((c, i) => i === catIndex ? { ...c, items: c.items.map((it, ii) => {
-        if (ii === itemIndex) return c.items[itemIndex + 1]
-        if (ii === itemIndex + 1) return c.items[itemIndex]
-        return it
-      })} : c)
-    })
   }
 
   // === Add Page ===
@@ -324,8 +331,6 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
     externalLink: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>,
     chevronDown: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0"><path d="m6 9 6 6 6-6"/></svg>,
     image: <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>,
-    arrowUp: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15"/></svg>,
-    arrowDown: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>,
   }
 
   // === Card rendering (view-only; edit goes to full page) ===
@@ -337,12 +342,6 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
       <div className="p-6 flex flex-col h-full">
         {globalEditMode && (
           <div className="flex justify-end gap-2 mb-3">
-            {ii > 0 && (
-              <button onClick={(e) => { e.stopPropagation(); moveItemUp(ci, ii); }} className="btn btn-sm btn-ghost text-primary/50 hover:text-primary hover:bg-primary/10 rounded-lg px-2" title="上移">{svg.arrowUp}</button>
-            )}
-            {ii < navData[ci].items.length - 1 && (
-              <button onClick={(e) => { e.stopPropagation(); moveItemDown(ci, ii); }} className="btn btn-sm btn-ghost text-primary/50 hover:text-primary hover:bg-primary/10 rounded-lg px-2" title="下移">{svg.arrowDown}</button>
-            )}
             <button onClick={(e) => { e.stopPropagation(); openEditPage(ci, ii); }} className="btn btn-sm btn-ghost text-primary hover:bg-primary/10 rounded-lg px-2" title="编辑">{svg.edit}</button>
             <button onClick={(e) => { e.stopPropagation(); removeItem(ci, ii); }} className="btn btn-sm btn-ghost text-error hover:bg-error/10 rounded-lg px-2" title="删除">{svg.trash}</button>
           </div>
@@ -382,8 +381,9 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
       </div>
     )
 
+    const ip = itemProps(item)
     return (
-      <div key={`${ci}-${ii}`} className="relative h-full">
+      <div key={`${ci}-${ii}`} ref={ip.ref} onPointerDown={ip.onPointerDown} style={ip.style} className={`relative h-full ${ip.className}`}>
         {globalEditMode ? (
           <div className="h-full bg-base-100 rounded-[2rem] overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1 border border-base-200 hover:border-primary/20">
             {cardContent}
@@ -704,9 +704,17 @@ export default function NavEditPage({ initialNavData = [] }: Props) {
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
-            {filteredFlatItems.map(renderCard)}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start" {...containerProps}>
+            {orderedVisibleItems.map(renderCard)}
           </div>
+
+          {drag && (
+            <div
+              className="fixed z-50 pointer-events-none shadow-2xl rounded-[2rem] overflow-hidden bg-base-100 scale-[1.02]"
+              style={{ left: drag.x, top: drag.y, width: drag.width, height: drag.height }}
+              dangerouslySetInnerHTML={{ __html: drag.html }}
+            />
+          )}
 
           {navData.length === 0 && !globalEditMode && (
             <div className="flex flex-col items-center justify-center py-24 text-center space-y-4">
