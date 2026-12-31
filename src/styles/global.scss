@@ -3935,3 +3935,27 @@ details.collapse {
   border-radius: 0 99px 99px 0;
 }
 
+
+
+/* 杂志首篇大图：分类/标签/阅读量图标恢复对应颜色，不被白字覆盖 */
+@media (min-width: 768px) {
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .btn-category {
+    color: oklch(var(--p)) !important;
+    background: oklch(var(--p) / 0.22) !important;
+  }
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .btn-tag {
+    color: oklch(var(--s)) !important;
+    background: oklch(var(--s) / 0.22) !important;
+  }
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .btn-category:hover {
+    color: oklch(var(--pc)) !important;
+    background: oklch(var(--p)) !important;
+  }
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .btn-tag:hover {
+    color: oklch(var(--sc)) !important;
+    background: oklch(var(--s)) !important;
+  }
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-meta .text-primary {
+    color: oklch(var(--p)) !important;
+  }
+}
