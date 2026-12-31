@@ -36,8 +36,7 @@ export default defineConfig({
         output: {
           manualChunks(id) {
             if (id.includes('react-syntax-highlighter') || id.includes('refractor') || id.includes('prism')) return 'syntax-highlighter';
-            if (id.includes('katex')) return 'katex';
-            if (id.includes('react-markdown') || id.includes('remark') || id.includes('rehype') || id.includes('micromark') || id.includes('mdast') || id.includes('hast')) return 'markdown';
+            if (id.includes('react-markdown') || id.includes('remark') || id.includes('rehype') || id.includes('micromark') || id.includes('mdast') || id.includes('hast') || id.includes('katex')) return 'markdown';
           },
         },
       },
