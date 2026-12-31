@@ -3968,7 +3968,8 @@ details.collapse {
   [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .btn-tag:hover * {
     color: oklch(var(--sc)) !important;
   }
-  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .pc-meta .text-primary {
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .pc-meta .text-primary,
+  [data-posts^="magazine"] .posts-first > .post-card:first-child .pc-mobile > div:last-child .pc-meta .text-primary * {
     color: oklch(var(--p)) !important;
   }
 }

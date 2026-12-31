@@ -48,7 +48,7 @@ const { city = "上海", latitude = 31.23, longitude = 121.47 } = WEATHER_CONFIG
     el.innerHTML = `
       <div class="weather-main flex items-center gap-3">
         <span class="weather-temp font-bold text-base-content leading-none">${Math.round(d.temp)}°C</span>
-        <div class="weather-cond flex flex-col gap-0.5 border-l border-base-300 pl-3">
+        <div class="weather-cond flex flex-col gap-0.5">
           <span class="weather-cond-text font-semibold leading-tight">${WEATHER_TEXT[d.code] || ""}</span>
           <span class="weather-range text-sm opacity-60 leading-tight">${Math.round(d.min)}°~${Math.round(d.max)}°</span>
         </div>
