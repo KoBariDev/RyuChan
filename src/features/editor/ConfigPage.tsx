@@ -11,10 +11,10 @@ import { THEMES } from '@/lib/themes'
 const inputCls =
     'input input-sm input-bordered w-full rounded-xl bg-base-100 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all'
 
-/** 分组小卡 */
+/** 右侧整卡内的分组：分隔线区分，不再单独浮卡 */
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
     return (
-        <section className="rounded-3xl border border-base-200 bg-base-100 p-4 shadow-sm sm:p-5">
+        <section className="border-t border-base-200 pt-5 first:border-t-0 first:pt-0">
             <div className="mb-3.5 flex items-baseline gap-2">
                 <h3 className="text-sm font-bold">{title}</h3>
                 {hint && <span className="text-xs text-base-content/45">{hint}</span>}
@@ -80,16 +80,57 @@ function SelectField(props: {
     )
 }
 
-function ToggleField(props: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string }) {
+function ToggleField(props: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string; flush?: boolean }) {
     return (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-base-200 bg-base-200/40 px-3.5 py-2.5">
+        <div className={`${props.flush ? '' : 'mt-[1.625rem]'} flex h-10 w-fit max-w-full items-center gap-3 self-start rounded-xl border border-base-200 bg-base-200/40 px-3.5`}>
             <div className="min-w-0">
-                <div className="text-xs font-medium text-base-content/80">{props.label}</div>
-                {props.hint && <div className="text-[11px] text-base-content/45">{props.hint}</div>}
+                <div className="whitespace-nowrap text-xs font-medium text-base-content/80">{props.label}</div>
+                {props.hint && <div className="truncate text-[11px] text-base-content/45">{props.hint}</div>}
             </div>
             <input type="checkbox" className="toggle toggle-sm toggle-primary shrink-0"
                 checked={!!props.checked} onChange={e => props.onChange(e.target.checked)} />
         </div>
+    )
+}
+
+
+/** 主题下拉：外观面板同款四色点 icon + 主题名 */
+function ThemeSelectField(props: { label: string; value: string; onChange: (v: string) => void }) {
+    const [open, setOpen] = useState(false)
+    const ref = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false) }
+        document.addEventListener('mousedown', close)
+        return () => document.removeEventListener('mousedown', close)
+    }, [])
+    const swatch = (name: string) => (
+        <span className="theme-swatch" data-theme={name}>
+            <i className="bg-primary" /><i className="bg-secondary" /><i className="bg-accent" /><i className="bg-neutral" />
+        </span>
+    )
+    return (
+        <Field label={props.label}>
+            <div className="relative" ref={ref}>
+                <button type="button" onClick={() => setOpen(!open)}
+                    className={`flex w-full items-center gap-2.5 rounded-xl border bg-base-100 px-3 py-1.5 text-sm transition-all ${open ? 'border-primary ring-2 ring-primary/20' : 'border-base-300 hover:border-primary'}`}>
+                    {swatch(props.value)}
+                    <span className="flex-1 truncate text-left">{props.value}</span>
+                    <svg className={`h-4 w-4 opacity-50 transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+                {open && (
+                    <div className="absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-base-200 bg-base-100 p-1.5 shadow-xl">
+                        {THEMES.map(t => (
+                            <button key={t.name} type="button"
+                                onClick={() => { props.onChange(t.name); setOpen(false) }}
+                                className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${t.name === props.value ? 'bg-primary font-semibold text-primary-content' : 'hover:bg-base-200'}`}>
+                                {swatch(t.name)}
+                                <span className="flex-1 truncate">{t.name}</span>
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </Field>
     )
 }
 
@@ -251,29 +292,14 @@ const CATEGORIES = [
 ] as const
 type CategoryId = (typeof CATEGORIES)[number]['id']
 
-const PAGE_KEYS: { key: string; label: string }[] = [
-    { key: 'home', label: '首页' },
-    { key: 'friend', label: '友人帐' },
-    { key: 'about', label: '关于' },
-    { key: 'navigation', label: '导航' },
-    { key: 'anime', label: '追番' },
-    { key: 'project', label: '项目' },
-    { key: 'album', label: '相册' },
-    { key: 'music', label: '音乐' },
-]
+const PAGE_LABELS: Record<string, string> = {
+    home: '首页', friend: '友人帐', about: '关于', navigation: '导航',
+    anime: '追番', project: '项目', album: '相册', music: '音乐', write: '写作',
+}
 
-const LANGUAGE_OPTIONS = [
-    { value: 'zh', label: '中文 (zh)' },
-    { value: 'en', label: 'English (en)' },
-    { value: 'ja', label: '日本語 (ja)' },
-    { value: 'ko', label: '한국어 (ko)' },
-    { value: 'fr', label: 'Français (fr)' },
-    { value: 'de', label: 'Deutsch (de)' },
-    { value: 'es', label: 'Español (es)' },
-    { value: 'ru', label: 'Русский (ru)' },
-    { value: 'pt', label: 'Português (pt)' },
-    { value: 'it', label: 'Italiano (it)' },
-]
+/** 菜单项对应的页面 key：优先 id，其次 href 路径 */
+const menuPageKey = (item: any): string =>
+    item?.id || String(item?.href || '').replace(/^\/+|\/+$/g, '').split('/')[0] || 'home'
 
 export function ConfigPage() {
     const ed = useConfigEditor()
@@ -291,7 +317,6 @@ export function ConfigPage() {
     const [category, setCategory] = useState<CategoryId>('basic')
     const cfg = parsedConfig || {}
     const up = updateConfigValue
-    const themeOptions = THEMES.map(t => ({ value: t.name, label: t.name }))
     const activeCat = CATEGORIES.find(c => c.id === category)!
 
 
@@ -330,7 +355,7 @@ export function ConfigPage() {
     }
 
     const renderBasic = () => (
-        <div className="space-y-4">
+        <div className="space-y-5">
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 <ImageCard label="站点头像" desc="侧边栏与关于页展示" round fallback="/profile.webp"
                     value={cfg.user?.avatar || ''} onChange={v => up('user.avatar', v)}
@@ -340,10 +365,6 @@ export function ConfigPage() {
                     value={cfg.site?.favicon || ''} onChange={v => up('site.favicon', v)}
                     onUpload={() => triggerImageUpload('site.favicon')}
                     uploading={uploadingImage && uploadTarget === 'site.favicon'} />
-                <ImageCard label="站点标题图片" desc="标题以图片显示时使用" fallback="/logo.webp"
-                    value={cfg.user?.title_image || cfg.user?.titleImage || ''} onChange={v => up('user.title_image', v)}
-                    onUpload={() => triggerImageUpload('user.title_image')}
-                    uploading={uploadingImage && uploadTarget === 'user.title_image'} />
             </div>
             <Section title="站点信息">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -359,7 +380,12 @@ export function ConfigPage() {
                             ))}
                         </div>
                     </Field>
-                    <SelectField label="站点语言" value={cfg.site?.language || 'zh'} onChange={v => up('site.language', v)} options={LANGUAGE_OPTIONS} />
+                    <div className="sm:col-span-2">
+                        <ImageCard label="站点标题图片" desc="标题以图片显示时使用" fallback="/logo.webp"
+                            value={cfg.user?.title_image || cfg.user?.titleImage || ''} onChange={v => up('user.title_image', v)}
+                            onUpload={() => triggerImageUpload('user.title_image')}
+                            uploading={uploadingImage && uploadTarget === 'user.title_image'} />
+                    </div>
                     <Field label="站点描述" span>
                         <textarea className="textarea textarea-bordered h-20 w-full resize-none rounded-xl bg-base-100 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                             value={cfg.site?.description || ''} onChange={e => up('site.description', e.target.value)} />
@@ -399,7 +425,7 @@ export function ConfigPage() {
     const renderBanner = () => {
         const bannerImages: string[] = cfg.site?.banner?.images || []
         return (
-            <div className="space-y-4">
+            <div className="space-y-5">
                 <Section title="Banner 壁纸">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <SelectField label="默认 Banner 模式" value={cfg.site?.banner?.defaultMode || 'normal'} onChange={v => up('site.banner.defaultMode', v)}
@@ -441,7 +467,7 @@ export function ConfigPage() {
     }
 
     const renderSocial = () => (
-        <div className="space-y-4">
+        <div className="space-y-5">
             <Section title="侧边栏社交按钮">{socialList('sidebar')}</Section>
             <Section title="页脚社交按钮">{socialList('footer')}</Section>
         </div>
@@ -449,11 +475,11 @@ export function ConfigPage() {
 
     const renderTheme = () => {
         return (
-            <div className="space-y-4">
+            <div className="space-y-5">
                 <Section title="默认主题" hint="访客手动切换后以其选择为准">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <SelectField label="浅色主题" value={cfg.site?.theme?.light || 'light'} onChange={v => up('site.theme.light', v)} options={themeOptions} />
-                        <SelectField label="深色主题" value={cfg.site?.theme?.dark || 'dark'} onChange={v => up('site.theme.dark', v)} options={themeOptions} />
+                        <ThemeSelectField label="浅色主题" value={cfg.site?.theme?.light || 'light'} onChange={v => up('site.theme.light', v)} />
+                        <ThemeSelectField label="深色主题" value={cfg.site?.theme?.dark || 'dark'} onChange={v => up('site.theme.dark', v)} />
                         <SelectField label="默认主题模式" value={cfg.site?.theme?.default || 'system'} onChange={v => up('site.theme.default', v)}
                             options={[
                                 { value: 'light', label: '浅色 (light)' },
@@ -470,7 +496,7 @@ export function ConfigPage() {
     const renderLayout = () => {
         const menu: any[] = cfg.site?.menu || []
         return (
-            <div className="space-y-4">
+            <div className="space-y-5">
                 <Section title="默认布局" hint="访客可在导航栏「布局」面板切换">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <SelectField label="导航布局" value={cfg.site?.layout?.navbar || 'rail'} onChange={v => up('site.layout.navbar', v)}
@@ -494,7 +520,14 @@ export function ConfigPage() {
                     <DragList
                         items={menu}
                         onReorder={next => up('site.menu', next)}
-                        onAdd={() => up('site.menu', [...menu, { id: '', text: '新菜单', href: '/', svg: 'ri:link' }])}
+                        onAdd={() => {
+                            const key = `page-${Date.now().toString(36)}`
+                            up('site', {
+                                ...cfg.site,
+                                menu: [...menu, { id: key, text: '新菜单', href: '/', svg: 'ri:link' }],
+                                pages: { ...(cfg.site?.pages || {}), [key]: { title: '新菜单', subtitle: '' } },
+                            })
+                        }}
                         addLabel="添加菜单项"
                         hint={DRAG_HINT}
                         renderItem={(item: any, index: number) => {
@@ -508,7 +541,11 @@ export function ConfigPage() {
                                         placeholder="/path" value={item.href || ''} onChange={e => set('href', e.target.value)} />
                                     <input type="text" className="input input-sm input-bordered min-w-28 flex-1 rounded-xl bg-base-100 font-mono text-xs focus:border-primary focus:outline-none"
                                         placeholder="图标 ri:home-line" value={item.svg || ''} onChange={e => set('svg', e.target.value)} />
-                                    <RemoveButton onClick={() => up('site.menu', menu.filter((_, i) => i !== index))} />
+                                    <RemoveButton onClick={() => {
+                                        const pages = { ...(cfg.site?.pages || {}) }
+                                        delete pages[menuPageKey(item)]
+                                        up('site', { ...cfg.site, menu: menu.filter((_, i) => i !== index), pages })
+                                    }} />
                                 </div>
                             )
                         }}
@@ -520,11 +557,20 @@ export function ConfigPage() {
 
     const renderPages = () => {
         const typewriterTexts: string[] = cfg.site?.pages?.home?.typewriterTexts || []
+        const menu: any[] = cfg.site?.menu || []
+        const menuKeys = menu.map(menuPageKey)
+        const pageRows: { key: string; label: string }[] = [
+            { key: 'home', label: PAGE_LABELS.home },
+            ...menu.filter((m, i) => menuKeys[i] !== 'home').map(m => ({ key: menuPageKey(m), label: m.text || PAGE_LABELS[menuPageKey(m)] || menuPageKey(m) })),
+            ...Object.keys(cfg.site?.pages || {})
+                .filter(k => k !== 'home' && !menuKeys.includes(k))
+                .map(k => ({ key: k, label: PAGE_LABELS[k] || k })),
+        ].filter((row, i, arr) => arr.findIndex(r => r.key === row.key) === i)
         return (
-            <div className="space-y-4">
-                <Section title="页面标题">
+            <div className="space-y-5">
+                <Section title="页面标题" hint="跟随导航菜单增减">
                     <div className="space-y-2">
-                        {PAGE_KEYS.map(({ key, label }) => (
+                        {pageRows.map(({ key, label }) => (
                             <div key={key} className="grid grid-cols-[3.5rem_1fr] items-center gap-2 sm:grid-cols-[3.5rem_1fr_1.4fr]">
                                 <span className="text-xs font-medium text-base-content/60">{label}</span>
                                 <input type="text" className="input input-sm input-bordered min-w-0 rounded-xl bg-base-100 focus:border-primary focus:outline-none"
@@ -575,7 +621,7 @@ export function ConfigPage() {
     const renderMusic = () => {
         const playlists: any[] = cfg.music?.playlists || []
         return (
-            <div className="space-y-4">
+            <div className="space-y-5">
                 <Section title="音乐 API">
                     <TextField label="API 地址" mono span value={cfg.music?.api || ''} onChange={v => up('music.api', v.trim())}
                         placeholder="https://music.kobari.de5.net/api"
@@ -693,54 +739,74 @@ export function ConfigPage() {
         )
     }
 
-    const renderComments = () => (
-        <div className="space-y-4">
-            <Section title="评论系统">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <ToggleField label="启用评论" checked={cfg.comments?.enable ?? false} onChange={v => up('comments.enable', v)} />
-                    <SelectField label="评论插件" value={cfg.comments?.type || 'giscus'} onChange={v => up('comments.type', v)} options={COMMENT_PROVIDERS} />
+    const renderComments = () => {
+        const provider = cfg.comments?.type || 'giscus'
+        return (
+            <div>
+                <div className="mb-4 flex flex-wrap items-center gap-3">
+                    <ToggleField flush label="启用评论" checked={cfg.comments?.enable ?? false} onChange={v => up('comments.enable', v)} />
                 </div>
-            </Section>
-            {cfg.comments?.type === 'twikoo' && (
-                <Section title="Twikoo">
-                    <TextField label="Env ID" mono span value={cfg.comments?.twikoo?.envId || ''} onChange={v => up('comments.twikoo.envId', v)} placeholder="https://twikoo.example.com/" />
-                </Section>
-            )}
-            {cfg.comments?.type === 'waline' && (
-                <Section title="Waline">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <TextField label="Server URL" mono value={cfg.comments?.waline?.serverURL || ''} onChange={v => up('comments.waline.serverURL', v)} placeholder="https://your-waline.vercel.app" />
-                        <TextField label="语言" mono value={cfg.comments?.waline?.lang || ''} onChange={v => up('comments.waline.lang', v)} placeholder="zh" />
+                <div className="flex flex-col gap-4 sm:flex-row">
+                    <div className="flex shrink-0 gap-1.5 sm:w-36 sm:flex-col">
+                        {COMMENT_PROVIDERS.map(pv => (
+                            <button key={pv.value} type="button" onClick={() => up('comments.type', pv.value)}
+                                className={`flex-1 rounded-xl px-3.5 py-2.5 text-left text-sm transition-all sm:flex-none ${
+                                    provider === pv.value
+                                        ? 'bg-primary font-semibold text-primary-content shadow-md shadow-primary/30'
+                                        : 'bg-base-200/60 text-base-content/65 hover:bg-base-300/60 hover:text-base-content'
+                                }`}>
+                                {pv.label}
+                                {provider === pv.value && <span className="mt-0.5 block text-[11px] font-normal opacity-80">当前使用</span>}
+                            </button>
+                        ))}
                     </div>
-                </Section>
-            )}
-            {cfg.comments?.type === 'giscus' && (
-                <Section title="Giscus">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <TextField label="Repo" mono value={cfg.comments?.giscus?.repo || ''} onChange={v => up('comments.giscus.repo', v)} placeholder="owner/repo" />
-                        <TextField label="Repo ID" mono value={cfg.comments?.giscus?.repoId || ''} onChange={v => up('comments.giscus.repoId', v)} />
-                        <TextField label="Category" value={cfg.comments?.giscus?.category || ''} onChange={v => up('comments.giscus.category', v)} />
-                        <TextField label="Category ID" mono value={cfg.comments?.giscus?.categoryId || ''} onChange={v => up('comments.giscus.categoryId', v)} />
-                        <SelectField label="映射方式 mapping" value={cfg.comments?.giscus?.mapping || 'pathname'} onChange={v => up('comments.giscus.mapping', v)}
-                            options={['pathname', 'url', 'title', 'og:title', 'specific', 'number'].map(v => ({ value: v, label: v }))} />
-                        <TextField label="语言" mono value={cfg.comments?.giscus?.lang || ''} onChange={v => up('comments.giscus.lang', v)} placeholder="zh-CN" />
-                        <SelectField label="输入框位置" value={cfg.comments?.giscus?.inputPosition || 'top'} onChange={v => up('comments.giscus.inputPosition', v)}
-                            options={[{ value: 'top', label: '顶部 (top)' }, { value: 'bottom', label: '底部 (bottom)' }]} />
-                        <SelectField label="加载方式" value={cfg.comments?.giscus?.loading || 'lazy'} onChange={v => up('comments.giscus.loading', v)}
-                            options={[{ value: 'lazy', label: '懒加载 (lazy)' }, { value: 'eager', label: '立即 (eager)' }]} />
-                        <ToggleField label="表情回应 reactionsEnabled" checked={String(cfg.comments?.giscus?.reactionsEnabled ?? '1') === '1'}
-                            onChange={v => up('comments.giscus.reactionsEnabled', v ? '1' : '0')} />
-                        <ToggleField label="发送元数据 emitMetadata" checked={String(cfg.comments?.giscus?.emitMetadata ?? '0') === '1'}
-                            onChange={v => up('comments.giscus.emitMetadata', v ? '1' : '0')} />
+                    <div className="min-w-0 flex-1">
+                        {provider === 'twikoo' && (
+                            <div>
+                                <h4 className="mb-3 text-sm font-bold">Twikoo</h4>
+                                <TextField label="Env ID" mono span value={cfg.comments?.twikoo?.envId || ''} onChange={v => up('comments.twikoo.envId', v)} placeholder="https://twikoo.example.com/" />
+                            </div>
+                        )}
+                        {provider === 'waline' && (
+                            <div>
+                                <h4 className="mb-3 text-sm font-bold">Waline</h4>
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <TextField label="Server URL" mono value={cfg.comments?.waline?.serverURL || ''} onChange={v => up('comments.waline.serverURL', v)} placeholder="https://your-waline.vercel.app" />
+                                    <TextField label="语言" mono value={cfg.comments?.waline?.lang || ''} onChange={v => up('comments.waline.lang', v)} placeholder="zh" />
+                                </div>
+                            </div>
+                        )}
+                        {provider === 'giscus' && (
+                            <div>
+                                <h4 className="mb-3 text-sm font-bold">Giscus</h4>
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <TextField label="Repo" mono value={cfg.comments?.giscus?.repo || ''} onChange={v => up('comments.giscus.repo', v)} placeholder="owner/repo" />
+                                    <TextField label="Repo ID" mono value={cfg.comments?.giscus?.repoId || ''} onChange={v => up('comments.giscus.repoId', v)} />
+                                    <TextField label="Category" value={cfg.comments?.giscus?.category || ''} onChange={v => up('comments.giscus.category', v)} />
+                                    <TextField label="Category ID" mono value={cfg.comments?.giscus?.categoryId || ''} onChange={v => up('comments.giscus.categoryId', v)} />
+                                    <SelectField label="映射方式 mapping" value={cfg.comments?.giscus?.mapping || 'pathname'} onChange={v => up('comments.giscus.mapping', v)}
+                                        options={['pathname', 'url', 'title', 'og:title', 'specific', 'number'].map(v => ({ value: v, label: v }))} />
+                                    <TextField label="语言" mono value={cfg.comments?.giscus?.lang || ''} onChange={v => up('comments.giscus.lang', v)} placeholder="zh-CN" />
+                                    <SelectField label="输入框位置" value={cfg.comments?.giscus?.inputPosition || 'top'} onChange={v => up('comments.giscus.inputPosition', v)}
+                                        options={[{ value: 'top', label: '顶部 (top)' }, { value: 'bottom', label: '底部 (bottom)' }]} />
+                                    <SelectField label="加载方式" value={cfg.comments?.giscus?.loading || 'lazy'} onChange={v => up('comments.giscus.loading', v)}
+                                        options={[{ value: 'lazy', label: '懒加载 (lazy)' }, { value: 'eager', label: '立即 (eager)' }]} />
+                                    <ToggleField label="表情回应 reactionsEnabled" checked={String(cfg.comments?.giscus?.reactionsEnabled ?? '1') === '1'}
+                                        onChange={v => up('comments.giscus.reactionsEnabled', v ? '1' : '0')} />
+                                    <ToggleField label="发送元数据 emitMetadata" checked={String(cfg.comments?.giscus?.emitMetadata ?? '0') === '1'}
+                                        onChange={v => up('comments.giscus.emitMetadata', v ? '1' : '0')} />
+                                </div>
+                            </div>
+                        )}
                     </div>
-                </Section>
-            )}
-        </div>
-    )
+                </div>
+            </div>
+        )
+    }
 
 
     const renderRepo = () => (
-        <div className="space-y-4">
+        <div className="space-y-5">
             <Section title="GitHub 仓库" hint="在线编辑保存目标">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <TextField label="Owner" mono value={cfg.github?.owner || ''} onChange={v => up('github.owner', v)} />
@@ -762,7 +828,7 @@ export function ConfigPage() {
     )
 
     const renderStats = () => (
-        <div className="space-y-4">
+        <div className="space-y-5">
             <Section title="Umami 统计">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <ToggleField label="启用 Umami" checked={cfg.umami?.enable ?? false} onChange={v => up('umami.enable', v)} />
@@ -839,11 +905,11 @@ export function ConfigPage() {
                 }} />
             <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelect} />
 
-            <div className="flex h-[calc(100dvh-6.5rem)] min-h-[520px] flex-col overflow-hidden rounded-3xl border border-base-200 bg-base-200/30 shadow-2xl">
+            <div className="flex h-[calc(100dvh-6.5rem)] min-h-[520px] flex-col overflow-hidden rounded-3xl border border-base-300 bg-base-200 shadow-2xl">
                 {topBar}
                 <div className="flex min-h-0 flex-1 flex-col md:flex-row">
                     {/* 左侧分类栏（与右侧同色阶，移动端变顶部横向 pill） */}
-                    <aside className="shrink-0 border-base-200 bg-base-200/70 md:h-full md:w-48 md:overflow-y-auto md:border-r">
+                    <aside className="shrink-0 border-base-300 bg-base-200 md:h-full md:w-48 md:overflow-y-auto md:border-r">
                         <div className="px-5 pb-2 pt-5 md:pb-4">
                             <div className="text-base font-bold">站点配置</div>
                             <div className="mt-0.5 text-xs text-base-content/50">外观与偏好设置</div>
@@ -885,7 +951,7 @@ export function ConfigPage() {
                                 </button>
                             </div>
                         ) : (
-                            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6" data-config-scroll>
+                            <div className="min-h-0 flex-1 overflow-y-auto bg-base-300/40 p-3 sm:p-4" data-config-scroll>
                                 {mode === 'code' ? (
                                     <textarea
                                         className="h-full min-h-[420px] w-full resize-none rounded-3xl border border-base-300 bg-base-100 p-5 font-mono text-sm shadow-inner focus:border-primary focus:outline-none"
@@ -894,13 +960,13 @@ export function ConfigPage() {
                                         spellCheck={false}
                                     />
                                 ) : (
-                                    <>
-                                        <div className="mb-4 px-1">
+                                    <div className="rounded-3xl border border-base-200 bg-base-100 p-4 shadow-sm sm:p-6">
+                                        <div className="mb-5">
                                             <h2 className="text-lg font-bold">{activeCat.label}</h2>
                                             <p className="mt-0.5 text-xs text-base-content/55">{activeCat.desc}</p>
                                         </div>
                                         {renderCategory()}
-                                    </>
+                                    </div>
                                 )}
                             </div>
                         )}
