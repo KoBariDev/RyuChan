@@ -41,27 +41,6 @@ importers:
       '@iconify/react':
         specifier: ^6.0.5
         version: 6.0.5(react@19.3.1)
-      '@pixi/app':
-        specifier: ^7.4.3
-        version: 7.4.3(@pixi/core@7.4.3)(@pixi/display@7.4.3(@pixi/core@7.4.3))
-      '@pixi/core':
-        specifier: ^7.4.3
-        version: 7.4.3
-      '@pixi/display':
-        specifier: ^7.4.3
-        version: 7.4.3(@pixi/core@7.4.3)
-      '@pixi/filter-blur':
-        specifier: ^7.4.3
-        version: 7.4.3(@pixi/core@7.4.3)
-      '@pixi/filter-bulge-pinch':
-        specifier: ^5.1.1
-        version: 5.1.1(@pixi/core@7.4.3)
-      '@pixi/filter-color-matrix':
-        specifier: ^7.4.3
-        version: 7.4.3(@pixi/core@7.4.3)
-      '@pixi/sprite':
-        specifier: ^7.4.3
-        version: 7.4.3(@pixi/core@7.4.3)(@pixi/display@7.4.3(@pixi/core@7.4.3))
       '@tailwindcss/typography':
         specifier: ^0.5.20
         version: 0.5.20(tailwindcss@3.4.19(yaml@2.9.1))
