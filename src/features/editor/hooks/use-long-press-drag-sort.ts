@@ -202,10 +202,17 @@ export function useLongPressDragSort<T>({ items, visibleItems, getId, enabled, o
 
   const itemProps = (item: T) => {
     const id = getId(item)
+    let lastEl: HTMLDivElement | null = null
     return {
       ref: (el: HTMLDivElement | null) => {
-        if (el) itemRefs.current.set(id, el)
-        else itemRefs.current.delete(id)
+        if (el) {
+          lastEl = el
+          itemRefs.current.set(id, el)
+        } else if (itemRefs.current.get(id) === lastEl) {
+          // 换位后 id 会被另一张卡接管：旧卡卸载的清理不能删掉新卡的登记，
+          // 否则拖过一次后换过位的卡再也拖不动
+          itemRefs.current.delete(id)
+        }
       },
       onPointerDown: (e: React.PointerEvent) => onPointerDown(e, item),
       className: cn(
