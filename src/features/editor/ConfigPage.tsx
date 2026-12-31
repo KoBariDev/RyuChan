@@ -393,12 +393,12 @@ export function ConfigPage() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <TextField label="站点标题" value={cfg.site?.title || ''} onChange={v => up('site.title', v)} />
                     <TextField label="浏览器标签" value={cfg.site?.tab || ''} onChange={v => up('site.tab', v)} />
-                    {/* 左：标题图片大图占满整块高度靠左；右：上类型选择、下 URL+更换 */}
+                    {/* 左：标题图片大图占满整块高度居中；右：上类型选择、下 URL+更换 */}
                     <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-stretch">
                         {/* 图片框高度与右侧两行整体一致：绝对定位填满，不由图片比例撑高 */}
                         <div className="relative h-28 shrink-0 rounded-2xl border border-base-200 bg-base-200/40 sm:h-auto sm:w-72">
                             <img src={cfg.user?.title_image || cfg.user?.titleImage || '/logo.webp'} alt="站点标题图片"
-                                className="absolute inset-0 h-full w-full object-contain object-left p-3" />
+                                className="absolute inset-0 h-full w-full object-contain object-center p-3" />
                         </div>
                         <div className="flex min-w-0 flex-1 flex-col gap-3">
                             <Field label="标题显示方式">
@@ -473,8 +473,8 @@ export function ConfigPage() {
                         <TextField label="Banner 高度" mono value={cfg.site?.banner?.height || ''} onChange={v => up('site.banner.height', v)} placeholder="52vh" />
                         <TextField label="随机壁纸接口" span mono value={cfg.site?.banner?.randomUrl || ''} onChange={v => up('site.banner.randomUrl', v)} placeholder="https://t.alcy.cc/ycy" />
                         <NumField label="随机壁纸数量" min={1} value={cfg.site?.banner?.randomCount} onChange={v => up('site.banner.randomCount', v)} />
-                        {/* 开关放该组右下角，填数量右侧空位 */}
-                        <div className="flex justify-end">
+                        {/* 开关放该组右下角空位，靠左对齐 */}
+                        <div className="flex justify-start">
                             <ToggleField label="随机壁纸" checked={cfg.site?.banner?.enableRandom ?? false} onChange={v => up('site.banner.enableRandom', v)} />
                         </div>
                     </div>
@@ -625,16 +625,23 @@ export function ConfigPage() {
                     </div>
                 </Section>
                 <Section title="首页打字机">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <ToggleField label="一言 API 句子" hint="关闭用下方本地句子，API 失败自动回退"
-                            checked={cfg.site?.pages?.home?.typewriterApi ?? true}
-                            onChange={v => up('site.pages.home.typewriterApi', v)} />
-                        <NumField label="API 句子最长字数" min={1} value={cfg.site?.pages?.home?.typewriterMaxLength}
-                            onChange={v => up('site.pages.home.typewriterMaxLength', v)} />
-                        <TextField label="一言 API 地址" mono span value={cfg.site?.pages?.home?.typewriterApiUrl || ''}
-                            onChange={v => up('site.pages.home.typewriterApiUrl', v)}
-                            placeholder="https://v1.hitokoto.cn/?c=i&c=d"
-                            hint="完整 URL，返回 JSON 需含 hitokoto 字段；留空用默认一言接口" />
+                    {/* 三项一行：开关按内容、字数固定宽、地址弹性宽 */}
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+                        <div className="shrink-0">
+                            <ToggleField label="一言 API 句子" hint="关闭用本地句子，失败自动回退"
+                                checked={cfg.site?.pages?.home?.typewriterApi ?? true}
+                                onChange={v => up('site.pages.home.typewriterApi', v)} />
+                        </div>
+                        <div className="shrink-0 lg:w-40">
+                            <NumField label="API 句子最长字数" min={1} value={cfg.site?.pages?.home?.typewriterMaxLength}
+                                onChange={v => up('site.pages.home.typewriterMaxLength', v)} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                            <TextField label="一言 API 地址" mono value={cfg.site?.pages?.home?.typewriterApiUrl || ''}
+                                onChange={v => up('site.pages.home.typewriterApiUrl', v)}
+                                placeholder="https://v1.hitokoto.cn/?c=i&c=d"
+                                hint="完整 URL，返回 JSON 需含 hitokoto 字段；留空用默认一言接口" />
+                        </div>
                     </div>
                     <div className="mt-4">
                         <div className="mb-2 text-xs font-medium text-base-content/70">本地句子</div>
@@ -874,21 +881,21 @@ export function ConfigPage() {
                     <TextField label="Website ID" mono value={cfg.umami?.websiteId || ''} onChange={v => up('umami.websiteId', v)} />
                     <TextField label="Share ID" mono value={cfg.umami?.shareId || ''} onChange={v => up('umami.shareId', v)} />
                     <TextField label="时区" mono value={cfg.umami?.timezone || ''} onChange={v => up('umami.timezone', v)} placeholder="Asia/Shanghai" />
-                    {/* 启用开关放区块右下角，填时区右侧空位 */}
-                    <div className="flex justify-end">
+                    {/* 启用开关放区块右下角空位，靠左对齐 */}
+                    <div className="flex justify-start">
                         <ToggleField label="启用 Umami" checked={cfg.umami?.enable ?? false} onChange={v => up('umami.enable', v)} />
                     </div>
                 </div>
             </Section>
             <Section title="天气">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div className="sm:col-span-3">
                         <TextField label="城市" value={cfg.weather?.city || ''} onChange={v => up('weather.city', v)} placeholder="上海" />
                     </div>
                     <NumField label="纬度 latitude" step="0.01" value={cfg.weather?.latitude} onChange={v => up('weather.latitude', v)} />
                     <NumField label="经度 longitude" step="0.01" value={cfg.weather?.longitude} onChange={v => up('weather.longitude', v)} />
-                    {/* 启用开关放区块右下角，与经纬度同行填满 */}
-                    <div className="flex justify-end">
+                    {/* 启用开关放区块右下角空位，靠左对齐 */}
+                    <div className="flex justify-start">
                         <ToggleField label="启用天气" checked={cfg.weather?.enable ?? true} onChange={v => up('weather.enable', v)} />
                     </div>
                 </div>
