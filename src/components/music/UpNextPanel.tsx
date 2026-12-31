@@ -17,6 +17,9 @@ interface UpNextPanelProps {
   playlists?: AppleMusicPlaylist[];
   browsePlaylistId?: string;
   onBrowsePlaylist?: (id: string) => void;
+  /** 点定位按钮：父组件处理切回播放队列/清搜索，并递增 locateNonce 触发滚动 */
+  onLocateCurrent?: () => void;
+  locateNonce?: number;
   className?: string;
 }
 
@@ -32,6 +35,8 @@ export default function UpNextPanel({
   playlists,
   browsePlaylistId,
   onBrowsePlaylist,
+  onLocateCurrent,
+  locateNonce = 0,
   className,
 }: UpNextPanelProps) {
   const filtered = useMemo(() => {
@@ -66,8 +71,10 @@ export default function UpNextPanel({
     list.scrollTop += itemRect.top + itemRect.height / 2 - (listRect.top + listRect.height / 2);
   }, []);
 
-  // 定位当前歌曲（参考 2025-blog 右下角准星按钮）：点击平滑滚动居中；浏览非播放队列时无当前曲、不定位
-  const locateCurrent = () => {
+  // 定位当前歌曲（参考 2025-blog 右下角准星按钮）：点击平滑滚动居中。
+  // 当前歌曲按身份标记 data-current（随机顺序/浏览含当前歌曲的歌单都能找到）；
+  // 不在所看歌单里时父组件先切回播放队列再递增 locateNonce，这里等渲染后滚动
+  const scrollToCurrent = useCallback(() => {
     const list = listRef.current;
     const current = list?.querySelector<HTMLElement>('[data-current="true"]');
     if (!list || !current) return;
@@ -75,7 +82,18 @@ export default function UpNextPanel({
     const itemRect = current.getBoundingClientRect();
     const top = list.scrollTop + itemRect.top - listRect.top - list.clientHeight / 2 + itemRect.height / 2;
     list.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  }, []);
+
+  const locateCurrent = () => {
+    if (onLocateCurrent) onLocateCurrent();
+    else scrollToCurrent();
   };
+
+  useEffect(() => {
+    if (!locateNonce) return;
+    const raf = requestAnimationFrame(scrollToCurrent);
+    return () => cancelAnimationFrame(raf);
+  }, [locateNonce, scrollToCurrent]);
 
   // 长列表拖拽：pointer 直改 transform，松手提交一次（见 use-pointer-reorder）
   const startDrag = usePointerReorder({ listRef, onReorder });
