@@ -1,32 +1,16 @@
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
 import ChevronUp from 'lucide-react/dist/esm/icons/chevron-up';
 import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import Upload from 'lucide-react/dist/esm/icons/upload';
 import Link from 'lucide-react/dist/esm/icons/link';
 import Camera from 'lucide-react/dist/esm/icons/camera';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
 import { AdminThumbnail, VARIANT_LABELS, VARIANT_OPTIONS } from './album-admin-shared'
 import { detectVariant } from '@/lib/photo-utils'
 import type { Photo } from '@/data/albums'
 
 /** 相册信息 / 照片两个标签页（原 AlbumAdmin 内 JSX，机械抽出；ctx 为 AlbumAdmin 传入的状态） */
 export function AlbumInfoTab(ctx: any) {
-  const { album, canEdit, updateField, iconQuery, iconResults, iconSearching, handleIconInput, setDeleteConfirm, photos, visiblePhotoCount, setVisiblePhotoCount, urlInput, setUrlInput, dragOver, handleDragOver, handleDragLeave, handleDrop, handleFileInput, fileInputRef, handleAddUrl, updatePhoto, deletePhoto, reorderPhotos, handleDeletePhoto, setIconResults, setIconQuery, addPendingPhoto } = ctx
+  const { album, canEdit, updateField, iconQuery, iconResults, iconSearching, handleIconInput, photos, visiblePhotoCount, setVisiblePhotoCount, urlInput, setUrlInput, handleAddUrl, updatePhoto, reorderPhotos, setIconResults, setIconQuery, addPendingPhoto } = ctx
   return (
                   <div className="space-y-4">
-                    <div>
-                      <label className="text-sm font-semibold text-base-content/70 mb-1.5 block">
-                        封面标题（事件名）
-                      </label>
-                      <input
-                        type="text"
-                        value={album.event}
-                        onChange={(e) => updateField('event', e.target.value)}
-                        disabled={!canEdit}
-                        className="input input-bordered w-full"
-                        placeholder="如：夏日旅行"
-                      />
-                    </div>
                     <div>
                       <label className="text-sm font-semibold text-base-content/70 mb-1.5 block">
                         子标题
@@ -97,114 +81,18 @@ export function AlbumInfoTab(ctx: any) {
                         )}
                       </div>
                     </div>
-                    <div>
-                      <label className="text-sm font-semibold text-base-content/70 mb-1.5 block">
-                        描述
-                      </label>
-                      <textarea
-                        value={album.description || ''}
-                        onChange={(e) => updateField('description', e.target.value)}
-                        disabled={!canEdit}
-                        className="textarea textarea-bordered w-full"
-                        rows={3}
-                        placeholder="相册描述..."
-                      />
-                    </div>
-
-                    {/* Preview card */}
-                    <div className="mt-6 p-4 bg-base-200/50 rounded-2xl border border-base-300">
-                      <p className="text-xs font-semibold text-base-content/40 mb-2 uppercase tracking-wide">
-                        卡片预览
-                      </p>
-                      <div className="flex items-center gap-3">
-                        {album.icon && (
-                          album.icon.includes(':') ? (
-                            (() => {
-                              const ci = album.icon.indexOf(':')
-                              const p = album.icon.slice(0, ci)
-                              const n = album.icon.slice(ci + 1)
-                              return (
-                                <object data={`https://api.iconify.design/${p}/${n}.svg`} type="image/svg+xml" className="w-8 h-8 pointer-events-none shrink-0" aria-label={album.icon}>
-                                  <span className="w-8 h-8" />
-                                </object>
-                              )
-                            })()
-                          ) : (
-                            <span className="text-3xl">{album.icon}</span>
-                          )
-                        )}
-                        <div>
-                          <h3 className="font-bold text-base">{album.event}</h3>
-                          {album.title && (
-                            <p className="text-sm text-base-content/60">{album.title}</p>
-                          )}
-                          <p className="text-xs text-base-content/40 mt-0.5">
-                            {album.date} · {photos.length} 张照片
-                          </p>
-                        </div>
-                      </div>
-                      {album.description && (
-                        <p className="text-sm text-base-content/50 mt-2 italic">
-                          "{album.description}"
-                        </p>
-                      )}
-                    </div>
                   </div>
   )
 }
 
 export function AlbumPhotosTab(ctx: any) {
-  const { album, canEdit, updateField, iconQuery, iconResults, iconSearching, handleIconInput, setDeleteConfirm, photos, visiblePhotoCount, setVisiblePhotoCount, urlInput, setUrlInput, dragOver, handleDragOver, handleDragLeave, handleDrop, handleFileInput, fileInputRef, handleAddUrl, updatePhoto, deletePhoto, reorderPhotos, handleDeletePhoto, setIconResults, setIconQuery, addPendingPhoto } = ctx
+  const { album, canEdit, updateField, iconQuery, iconResults, iconSearching, handleIconInput, photos, visiblePhotoCount, setVisiblePhotoCount, urlInput, setUrlInput, handleAddUrl, updatePhoto, reorderPhotos, setIconResults, setIconQuery, addPendingPhoto } = ctx
   return (
                   <div className="space-y-6">
-                    {/* Add photo section */}
-                    <div
-                      onDragOver={handleDragOver}
-                      onDragLeave={handleDragLeave}
-                      onDrop={handleDrop}
-                      className={`relative border-2 border-dashed rounded-2xl p-6 text-center transition-colors ${dragOver
-                        ? 'border-primary bg-primary/5'
-                        : 'border-base-300 hover:border-primary/50 bg-base-200/30'
-                        }`}
-                    >
-                      {dragOver ? (
-                        <div className="text-primary">
-                          <Upload className="w-10 h-10 mx-auto mb-2 animate-bounce" />
-                          <p className="font-semibold">松开以上传图片</p>
-                        </div>
-                      ) : (
-                        <>
-                          <ImageIcon className="w-10 h-10 mx-auto mb-2 text-base-content/20" />
-                          <p className="text-sm text-base-content/50 mb-4">
-                            拖拽图片到此处，或通过下方方式添加
-                          </p>
-                        </>
-                      )}
-
-                      {/* Row 1: upload button + hint */}
-                      <div className="flex items-center justify-between gap-3 mb-3 w-full max-w-md mx-auto">
-                        <span className="text-xs text-base-content/40">
-                          通过 URL 添加（一行一个，批量粘贴）
-                        </span>
-                        <button
-                          onClick={() => fileInputRef.current?.click()}
-                          className="btn btn-sm btn-primary gap-1.5 shadow-lg shadow-primary/20"
-                        >
-                          <Upload className="w-4 h-4" />
-                          上传图片
-                        </button>
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          multiple
-                          onChange={handleFileInput}
-                          className="hidden"
-                        />
-                      </div>
-
-                      {/* Row 2: full-width URL textarea + add button */}
-                      <div className="flex gap-2 items-stretch max-w-md mx-auto">
+                    {/* URL 添加（文件上传走工具栏「上传」弹窗，这里只留独有的 URL 批量添加） */}
+                    <div className="rounded-2xl border border-base-200 bg-base-200/30 p-4">
+                      <p className="mb-3 text-xs text-base-content/50">通过 URL 添加（一行一个，批量粘贴）</p>
+                      <div className="flex gap-2 items-stretch">
                         <textarea
                           value={urlInput}
                           onChange={(e) => setUrlInput(e.target.value)}
@@ -226,6 +114,7 @@ export function AlbumPhotosTab(ctx: any) {
                           添加
                         </button>
                       </div>
+                    </div>
 
                       {/* Photo list */}
                       {photos.length > 0 ? (
@@ -328,13 +217,6 @@ export function AlbumPhotosTab(ctx: any) {
                                 >
                                   <ChevronDown className="w-4 h-4" />
                                 </button>
-                                <button
-                                  onClick={() => handleDeletePhoto(idx)}
-                                  className="btn btn-sm btn-ghost text-base-content/30 hover:text-error"
-                                  title="删除"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
                               </div>
                             </div>
                           ))}
@@ -351,7 +233,7 @@ export function AlbumPhotosTab(ctx: any) {
                         <div className="text-center py-16 text-base-content/20">
                           <Camera className="w-16 h-16 mx-auto mb-3 opacity-20" />
                           <p className="text-lg">暂无照片</p>
-                          <p className="text-sm mt-1">拖拽图片或使用上方按钮添加</p>
+                          <p className="text-sm mt-1">用上方 URL 添加，或工具栏「上传」</p>
                         </div>
                       )}
 
@@ -360,7 +242,6 @@ export function AlbumPhotosTab(ctx: any) {
                           共 {photos.length} 张照片 · 拖拽排序可通过上下箭头调整
                         </p>
                       )}
-                    </div>
                   </div>
   )
 }

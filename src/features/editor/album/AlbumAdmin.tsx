@@ -1,41 +1,30 @@
 'use client'
 
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { confirmDialog } from '../components/confirm-dialog'
 import { motion, AnimatePresence } from 'motion/react'
 import Save from 'lucide-react/dist/esm/icons/save';
 import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import ChevronUp from 'lucide-react/dist/esm/icons/chevron-up';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Link from 'lucide-react/dist/esm/icons/link';
-import Camera from 'lucide-react/dist/esm/icons/camera';
 import Settings from 'lucide-react/dist/esm/icons/settings';
 import Images from 'lucide-react/dist/esm/icons/images';
 import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
 import { useAlbumStore } from '@/stores/album-store'
 import { useAuthStore } from '@/features/editor/hooks/use-auth'
-import { detectVariant, detectVariantFromUrl } from '@/lib/photo-utils'
 import { readFileAsText } from '@/lib/file-utils'
 import { toast } from 'sonner'
 import type { AlbumItem, Photo } from '@/data/albums'
 
-import { AdminThumbnail, type Tab } from './album-admin-shared'
+import type { Tab } from './album-admin-shared'
 import { AlbumInfoTab, AlbumPhotosTab } from './album-admin-tabs'
 export default function AlbumAdmin() {
   const {
     albums, adminAlbumId, isSaving, closeAdmin, saveAlbums,
-    updateAlbum, addPhoto, addPhotos, updatePhoto, deletePhoto, reorderPhotos,
-    deleteAlbum, addPendingPhoto,
+    updateAlbum, addPhoto, addPhotos, updatePhoto, reorderPhotos, addPendingPhoto,
   } = useAlbumStore()
 
   const { isAuth, setPrivateKey } = useAuthStore()
 
   const [activeTab, setActiveTab] = useState<Tab>('info')
   const [isOpen, setIsOpen] = useState(false)
-  const [deleteConfirm, setDeleteConfirm] = useState(false)
 
   // Icon search
   const [iconQuery, setIconQuery] = useState('')
@@ -63,8 +52,6 @@ export default function AlbumAdmin() {
 
   // New photo form state
   const [urlInput, setUrlInput] = useState('')
-  const [dragOver, setDragOver] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const keyInputRef = useRef<HTMLInputElement>(null)
 
   const album = albums.find((a) => a.id === adminAlbumId)
@@ -79,7 +66,6 @@ export default function AlbumAdmin() {
     if (adminAlbumId) {
       setIsOpen(true)
       setActiveTab('info')
-      setDeleteConfirm(false)
     } else {
       setIsOpen(false)
     }
@@ -168,73 +154,6 @@ export default function AlbumAdmin() {
     setUrlInput('')
   }
 
-  // Handle file uploads (including drag & drop)
-  const processFiles = async (files: FileList | File[]) => {
-    if (!album || !canEdit) return
-    const fileArray = Array.from(files).filter((f) => f.type.startsWith('image/'))
-    if (fileArray.length === 0) return
-
-    const toastId = toast.loading(`准备处理 ${fileArray.length} 张图片...`)
-    const startIndex = photos.length
-
-    // 限并发处理图片（一次全读会把内存打爆）；用 blob 预览地址代替
-    // dataURL，避免原图 base64 常驻内存和 localStorage
-    const newItems: Photo[] = new Array(fileArray.length)
-    let cursor = 0
-    const worker = async () => {
-      while (cursor < fileArray.length) {
-        const i = cursor++
-        const file = fileArray[i]
-        const previewUrl = URL.createObjectURL(file)
-        const variant = await detectVariantFromUrl(previewUrl)
-        const key = `${album.id}::${startIndex + i}`
-        addPendingPhoto(key, { file, previewUrl })
-        newItems[i] = {
-          src: previewUrl,
-          variant,
-          title: file.name.replace(/\.[^.]+$/, '')
-        } as Photo
-      }
-    }
-    await Promise.all(Array.from({ length: Math.min(3, fileArray.length) }, worker))
-
-    toast.dismiss(toastId)
-    addPhotos(album.id, newItems)
-  }
-
-  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      processFiles(e.target.files)
-      e.target.value = ''
-    }
-  }
-
-  const handleDragOver = (e: React.DragEvent) => { e.preventDefault(); setDragOver(true) }
-  const handleDragLeave = (e: React.DragEvent) => { e.preventDefault(); setDragOver(false) }
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault()
-    setDragOver(false)
-    if (e.dataTransfer.files.length > 0) processFiles(e.dataTransfer.files)
-  }
-
-  // Delete photo
-  const handleDeletePhoto = async (idx: number) => {
-    if (!album || !canEdit) return
-    if (await confirmDialog({ title: '删除这张照片？', confirmText: '删除', danger: true })) {
-      deletePhoto(album.id, idx)
-    }
-  }
-
-  // Delete entire album
-  const handleDeleteAlbum = async () => {
-    if (!album || !canEdit) return
-    if (!deleteConfirm) { setDeleteConfirm(true); return }
-    if (await confirmDialog({ title: `永久删除相册「${album.event || album.title || '未命名'}」？`, description: '相册及其所有照片将被删除，保存后不可恢复（取消编辑可恢复）。', confirmText: '永久删除', danger: true })) {
-      deleteAlbum(album.id)
-      handleClose()
-    }
-  }
-
   if (!album) return null
 
   return (
@@ -283,30 +202,21 @@ export default function AlbumAdmin() {
                   </button>
                   <div>
                     <h2 className="text-lg font-bold">{album.event}</h2>
-                    <p className="text-xs text-base-content/50">编辑相册</p>
+                    <p className="text-xs text-base-content/50">日期 / 图标 / 照片排序与 URL 添加（改名、删除在相册 chips 旁）</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleDeleteAlbum}
-                    className={`btn btn-sm gap-1.5 ${deleteConfirm ? 'btn-error' : 'btn-ghost text-error hover:bg-error/10'}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    {deleteConfirm ? '确认删除' : '删除'}
-                  </button>
                   <button
                     onClick={handleClose}
                     className="btn btn-sm btn-primary gap-1.5 shadow-lg shadow-primary/20 font-semibold"
                   >
                     完成
                   </button>
-                </div>
               </div>
 
               {/* Tabs */}
               <div className="flex border-b border-base-200 px-6 shrink-0">
                 <button
-                  onClick={() => { setActiveTab('info'); setDeleteConfirm(false) }}
+                  onClick={() => setActiveTab('info')}
                   className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'info'
                     ? 'border-primary text-primary'
                     : 'border-transparent text-base-content/50 hover:text-base-content'
@@ -316,7 +226,7 @@ export default function AlbumAdmin() {
                   相册信息
                 </button>
                 <button
-                  onClick={() => { setActiveTab('photos'); setDeleteConfirm(false) }}
+                  onClick={() => setActiveTab('photos')}
                   className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'photos'
                     ? 'border-primary text-primary'
                     : 'border-transparent text-base-content/50 hover:text-base-content'
@@ -334,9 +244,9 @@ export default function AlbumAdmin() {
               <div className="flex-1 overflow-y-auto px-6 py-4">
                 {activeTab === 'info' ? (
                   /* Album Info Tab */
-                  <AlbumInfoTab {...{ album, canEdit, updateField, iconQuery, iconResults, iconSearching, handleIconInput, setDeleteConfirm, photos, visiblePhotoCount, setVisiblePhotoCount, urlInput, setUrlInput, dragOver, handleDragOver, handleDragLeave, handleDrop, handleFileInput, fileInputRef, handleAddUrl, updatePhoto, deletePhoto, reorderPhotos, handleDeletePhoto, setIconResults, setIconQuery, addPendingPhoto }} />
+                  <AlbumInfoTab {...{ album, canEdit, updateField, iconQuery, iconResults, iconSearching, handleIconInput, photos, visiblePhotoCount, setVisiblePhotoCount, urlInput, setUrlInput, handleAddUrl, updatePhoto, reorderPhotos, setIconResults, setIconQuery, addPendingPhoto }} />
                 ) : (
-                  <AlbumPhotosTab {...{ album, canEdit, updateField, iconQuery, iconResults, iconSearching, handleIconInput, setDeleteConfirm, photos, visiblePhotoCount, setVisiblePhotoCount, urlInput, setUrlInput, dragOver, handleDragOver, handleDragLeave, handleDrop, handleFileInput, fileInputRef, handleAddUrl, updatePhoto, deletePhoto, reorderPhotos, handleDeletePhoto, setIconResults, setIconQuery, addPendingPhoto }} />
+                  <AlbumPhotosTab {...{ album, canEdit, updateField, iconQuery, iconResults, iconSearching, handleIconInput, photos, visiblePhotoCount, setVisiblePhotoCount, urlInput, setUrlInput, handleAddUrl, updatePhoto, reorderPhotos, setIconResults, setIconQuery, addPendingPhoto }} />
                 )}
               </div>
 

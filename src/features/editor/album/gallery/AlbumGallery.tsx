@@ -166,8 +166,8 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
     else setSelectedAlbumId('')
   }
 
-  // 上传：可归入已有相册或当场新建（新建后切到该相册方便确认），描述应用于本次所有图片
-  const handleUploadSubmit = async ({ images, description, albumId, newAlbumName }: UploadSubmitPayload) => {
+  // 上传：可归入已有相册或当场新建（新建后切到该相册方便确认），每张图带自己的描述
+  const handleUploadSubmit = async ({ images, albumId, newAlbumName }: UploadSubmitPayload) => {
     let targetAlbumId = albumId
     if (newAlbumName) {
       const album: AlbumItem = {
@@ -187,7 +187,6 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
     const target = useAlbumStore.getState().albums.find((a) => a.id === targetAlbumId)
     const startIndex = target?.photos?.length ?? 0
     const today = new Date().toISOString().split('T')[0]
-    const desc = description.trim() || undefined
 
     // 限并发探比例（一次全读会把内存打爆）；blob 预览代替 dataURL
     const newPhotos: Photo[] = new Array(images.length)
@@ -195,14 +194,14 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
     const worker = async () => {
       while (cursor < images.length) {
         const i = cursor++
-        const { file, previewUrl } = images[i]
+        const { file, previewUrl, description } = images[i]
         const variant = await detectVariantFromUrl(previewUrl)
         addPendingPhoto(`${targetAlbumId}::${startIndex + i}`, { file, previewUrl })
         newPhotos[i] = {
           src: previewUrl,
           variant,
           title: file.name.replace(/\.[^.]+$/, ''),
-          description: desc,
+          description: description.trim() || undefined,
           date: today,
         }
       }
