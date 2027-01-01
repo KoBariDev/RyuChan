@@ -291,11 +291,15 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
   return (
     <>
       <div className="pb-16">
-        {/* 工具栏两行：第一行视图切换+年份筛选+张数/顺序，第二行相册 chips+编辑操作。
-            相册多/编辑态时 chips 独占一行横滑，不再挤压遮挡视图与年份（z-40 恒在散落舞台之上） */}
-        <div className="relative z-40 mb-6 space-y-2 sm:mb-8">
-          <div className="scrollbar-none flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 sm:gap-3">
-          <div className="scrollbar-none inline-flex shrink-0 items-center gap-1 overflow-x-auto rounded-full border border-base-200 bg-base-100/80 p-1 backdrop-blur-md">
+        {/* 工具栏两行（z-40 恒在散落舞台之上）：
+            桌面第一行视图切换+年份筛选+张数/顺序，第二行相册 chips+编辑操作；
+            移动端照参考图：第一行视图切换整行四等分分段胶囊，第二行年份/张数/顺序
+            与相册 chips、编辑操作同行横滑，不折三行、不遮挡。
+            实现：移动端年份+相册包在同一个横滑容器里，桌面端该容器 display:contents，
+            年份回到第一行右侧、相册独占第二行。 */}
+        <div className="relative z-40 mb-6 flex flex-wrap items-center gap-2 sm:mb-8 sm:gap-x-3">
+          <div className="order-1 flex w-full sm:w-auto">
+          <div className="flex w-full items-center gap-1 rounded-full border border-base-200 bg-base-100/80 p-1 backdrop-blur-md sm:inline-flex sm:w-auto">
             {VIEW_MODES.map((mode) => {
               const Icon = mode.icon
               const isActive = viewMode === mode.id
@@ -304,7 +308,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
                   key={mode.id}
                   type="button"
                   onClick={() => handleChangeViewMode(mode.id)}
-                  className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 ${
+                  className={`relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors sm:flex-none sm:px-3 ${
                     isActive ? 'text-primary-content' : 'text-base-content/60 hover:text-base-content'
                   }`}
                 >
@@ -321,7 +325,9 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
               )
             })}
           </div>
-          <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2">
+          </div>
+          <div className="scrollbar-none order-2 flex w-full flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 sm:contents">
+          <div className="order-2 flex shrink-0 flex-nowrap items-center gap-2 sm:ml-auto">
             {years.length > 0 && (
               <>
                 <button type="button" onClick={() => selectYear('all')} className={chipClass(selectedYear === 'all')}>
@@ -353,8 +359,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
               </button>
             )}
           </div>
-          </div>
-          <div className="scrollbar-none flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5">
+          <div className="scrollbar-none order-3 flex shrink-0 flex-nowrap items-center gap-2 sm:w-full sm:overflow-x-auto sm:pb-0.5">
             <div className="flex w-max flex-nowrap items-center gap-2">
             {albums.map((album) => (
               <button
@@ -400,6 +405,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
               </>
             )}
             </div>
+          </div>
           </div>
         </div>
 

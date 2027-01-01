@@ -450,10 +450,19 @@ export function ScatterView({ items, isEditMode = false, locate, onOpenIndex, on
 
   const isCompact = viewport.width > 0 && viewport.width < 640
 
+  // 移动端舞台按本批张数分档降高：82dvh 时卡片只占上半、下半大片空白；
+  // 张数少更矮，15 张一批约 60dvh，抖动网格按容器实测铺满不挤顶部。桌面保持 82dvh。
+  const mobileStageH =
+    pageItems.length <= 5
+      ? 'h-[48dvh] min-h-[360px]'
+      : pageItems.length <= 10
+        ? 'h-[54dvh] min-h-[400px]'
+        : 'h-[60dvh] min-h-[440px]'
+
   return (
     <div
       ref={containerRef}
-      className="relative isolate h-[82dvh] max-h-[920px] min-h-[440px] w-full overflow-hidden rounded-3xl border border-base-200/70 bg-base-100/60 backdrop-blur-md sm:min-h-[520px]"
+      className={`relative isolate w-full overflow-hidden rounded-3xl border border-base-200/70 bg-base-100/60 backdrop-blur-md ${mobileStageH} max-h-[920px] sm:h-[82dvh] sm:min-h-[520px]`}
     >
       {viewport.width > 0 &&
         pageItems.slice(0, mountedCount).map(({ item, index }, pageIndex) => {
