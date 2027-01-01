@@ -1,0 +1,476 @@
+'use client'
+
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { motion } from 'motion/react'
+import Layers from 'lucide-react/dist/esm/icons/layers'
+import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw'
+import Shuffle from 'lucide-react/dist/esm/icons/shuffle'
+import X from 'lucide-react/dist/esm/icons/x'
+import { formatShortDate, type FlatPhoto } from './types'
+import { SafeImage } from './safe-image'
+
+interface ScatterProps {
+  items: FlatPhoto[]
+  isEditMode?: boolean
+  onOpenIndex: (flatIndex: number) => void
+  onDelete?: (item: FlatPhoto) => void
+}
+
+type CardLayout = { x: number; y: number; rotation: number }
+
+const OFFSET_STORAGE_PREFIX = 'ryuchan-desk-offset-'
+/** 散落每批张数：默认 15，可在底部控制条选档位，选择记 localStorage */
+const PAGE_SIZE_OPTIONS = [10, 15, 20] as const
+const PAGE_SIZE_DEFAULT = 15
+const PAGE_SIZE_STORAGE_KEY = 'ryuchan-scatter-page-size'
+const MOUNT_BATCH = 5
+const MOUNT_INTERVAL_MS = 110
+
+const hashString = (str: string): number => {
+  let hash = 2166136261
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return Math.abs(hash)
+}
+
+const seededRandom = (seed: number) => {
+  let s = seed % 2147483647
+  if (s <= 0) s += 2147483646
+  return () => {
+    s = (s * 16807) % 2147483647
+    return (s - 1) / 2147483646
+  }
+}
+
+const loadSavedOffset = (url: string): { x: number; y: number } => {
+  try {
+    const saved = localStorage.getItem(`${OFFSET_STORAGE_PREFIX}${url}`)
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      return { x: Number(parsed.x) || 0, y: Number(parsed.y) || 0 }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { x: 0, y: 0 }
+}
+
+const saveOffset = (url: string, offset: { x: number; y: number }) => {
+  try {
+    localStorage.setItem(`${OFFSET_STORAGE_PREFIX}${url}`, JSON.stringify(offset))
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const clearOffsets = (urls: string[]) => {
+  try {
+    urls.forEach((url) => localStorage.removeItem(`${OFFSET_STORAGE_PREFIX}${url}`))
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/** 抖动网格散布：照片像随手摆在桌上，又不会挤成一堆 */
+const computeSpreadLayouts = (items: FlatPhoto[], width: number, height: number, seedOffset: number): CardLayout[] => {
+  const count = items.length
+  if (count === 0 || !width || !height) return []
+
+  const isMobile = width < 640
+  const padX = isMobile ? 72 : Math.min(180, width * 0.14)
+  const topPad = isMobile ? 292 : 190
+  const bottomPad = isMobile ? 142 : 150
+
+  const usableW = Math.max(width - padX * 2, 120)
+  const usableH = Math.max(height - topPad - bottomPad, 220)
+
+  const aspect = usableW / usableH
+  const cols = Math.max(1, Math.round(Math.sqrt(count * aspect)))
+  const rows = Math.max(1, Math.ceil(count / cols))
+  const cellW = usableW / cols
+  const cellH = usableH / rows
+
+  const rng = seededRandom(1337 + seedOffset * 9973 + count * 31)
+  const slotIndices = Array.from({ length: cols * rows }, (_, i) => i)
+  for (let i = slotIndices.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    ;[slotIndices[i], slotIndices[j]] = [slotIndices[j], slotIndices[i]]
+  }
+
+  return items.map((item, idx) => {
+    const slot = slotIndices[idx % slotIndices.length]
+    const col = slot % cols
+    const row = Math.floor(slot / cols)
+
+    const itemRng = seededRandom(hashString(item.url) + seedOffset * 4999 + idx * 17)
+    const jitterX = (itemRng() - 0.5) * cellW * 0.52
+    const jitterY = (itemRng() - 0.5) * cellH * 0.48
+    const rotation = (itemRng() - 0.5) * 20
+
+    const rawX = padX + (col + 0.5) * cellW + jitterX
+    const rawY = topPad + (row + 0.5) * cellH + jitterY
+    const x = Math.min(Math.max(rawX, padX), width - padX)
+    const y = Math.min(Math.max(rawY, topPad), height - bottomPad)
+
+    return { x, y, rotation }
+  })
+}
+
+function PolaroidCard({ item, index, layout, zIndex, resetToken, constraintsRef, isEditMode, isCompact, onBringToFront, onOpen, onDelete }: {
+  item: FlatPhoto
+  index: number
+  layout: CardLayout
+  zIndex: number
+  resetToken: number
+  constraintsRef: React.RefObject<HTMLDivElement | null>
+  isEditMode: boolean
+  isCompact: boolean
+  onBringToFront: () => number
+  onOpen: () => void
+  onDelete?: (item: FlatPhoto) => void
+}) {
+  // 拖拽全程只写 DOM transform，不走 React state，零重渲染跟手
+  const cardRef = useRef<HTMLDivElement>(null)
+  const innerRef = useRef<HTMLDivElement>(null)
+  const offsetRef = useRef<{ x: number; y: number }>(loadSavedOffset(item.url))
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; startOffset: { x: number; y: number }; moved: boolean } | null>(null)
+  const layoutRef = useRef(layout)
+  layoutRef.current = layout
+
+  const applyTransform = () => {
+    const el = cardRef.current
+    if (!el) return
+    const { x, y } = offsetRef.current
+    el.style.transform = `translate(-50%, -50%) translate3d(${x}px, ${y}px, 0)`
+  }
+
+  const applyInner = (scale: number, rotation: number) => {
+    const el = innerRef.current
+    if (el) el.style.transform = `rotate(${rotation}deg) scale(${scale})`
+  }
+
+  useEffect(() => {
+    applyTransform()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (resetToken > 0) {
+      offsetRef.current = { x: 0, y: 0 }
+      applyTransform()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetToken])
+
+  useEffect(() => {
+    if (!dragRef.current) applyInner(1, layout.rotation)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout.rotation])
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== undefined && e.button !== 0) return
+    const el = cardRef.current
+    if (!el) return
+    el.style.zIndex = String(onBringToFront())
+    el.setPointerCapture(e.pointerId)
+    el.style.transition = 'none'
+    el.style.cursor = 'grabbing'
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startOffset: { ...offsetRef.current },
+      moved: false,
+    }
+    applyInner(1.07, 0)
+  }
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (!drag || e.pointerId !== drag.pointerId) return
+    const dx = e.clientX - drag.startX
+    const dy = e.clientY - drag.startY
+    if (Math.hypot(dx, dy) > 6) drag.moved = true
+    if (!drag.moved) return
+
+    const box = constraintsRef.current
+    const margin = 56
+    const { x: layoutX, y: layoutY } = layoutRef.current
+    let nextX = drag.startOffset.x + dx
+    let nextY = drag.startOffset.y + dy
+    if (box) {
+      nextX = Math.min(Math.max(nextX, margin - layoutX), box.clientWidth - margin - layoutX)
+      nextY = Math.min(Math.max(nextY, margin - layoutY), box.clientHeight - margin - layoutY)
+    }
+    offsetRef.current = { x: nextX, y: nextY }
+    applyTransform()
+  }
+
+  const endDrag = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    const drag = dragRef.current
+    if (!drag || e.pointerId !== drag.pointerId) return
+    dragRef.current = null
+    const el = cardRef.current
+    if (el) {
+      el.style.transition = ''
+      el.style.cursor = ''
+      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId)
+    }
+    applyInner(1, layoutRef.current.rotation)
+    if (!cancelled && !drag.moved) {
+      onOpen()
+    } else if (drag.moved) {
+      saveOffset(item.url, offsetRef.current)
+    }
+  }
+
+  const cardWidth = isCompact ? 132 : 224
+
+  return (
+    <div
+      ref={cardRef}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={(e) => endDrag(e, false)}
+      onPointerCancel={(e) => endDrag(e, true)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse' && !dragRef.current) applyInner(1.04, layoutRef.current.rotation * 0.35)
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse' && !dragRef.current) applyInner(1, layoutRef.current.rotation)
+      }}
+      style={{
+        width: cardWidth,
+        zIndex,
+        left: layout.x,
+        top: layout.y,
+        transform: `translate(-50%, -50%) translate3d(${offsetRef.current.x}px, ${offsetRef.current.y}px, 0)`,
+        transition: 'left 0.5s cubic-bezier(0.22, 1, 0.36, 1), top 0.5s cubic-bezier(0.22, 1, 0.36, 1)',
+        willChange: 'transform',
+      }}
+      className="group pointer-events-auto absolute cursor-grab touch-none select-none"
+    >
+      <motion.div
+        ref={innerRef}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.35, delay: Math.min((index % MOUNT_BATCH) * 0.035, 0.35), ease: 'easeOut' }}
+        style={{ transform: `rotate(${layout.rotation}deg)`, transition: 'transform 0.25s ease-out, box-shadow 0.3s' }}
+        className="relative rounded-2xl border border-white/90 bg-white/95 p-2.5 pb-3 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.2),0_2px_8px_rgba(0,0,0,0.06)] group-hover:shadow-[0_22px_44px_-10px_rgba(0,0,0,0.26)]"
+      >
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-black/5">
+          {/* 散落卡片绝对定位互相重叠，窗口内直接 eager 取小图 */}
+          <SafeImage
+            src={item.url}
+            alt={item.title || '照片'}
+            thumbWidth={800}
+            eager
+            priority
+            className="pointer-events-none h-full w-full object-cover"
+          />
+        </div>
+
+        <div className="mt-2.5 px-1">
+          <p className="truncate text-xs font-medium text-neutral-700">
+            {item.title || item.description || formatShortDate(item.date) || '生活碎片'}
+          </p>
+          {item.title && item.date && (
+            <p className="mt-0.5 text-[10px] tabular-nums text-neutral-400">{formatShortDate(item.date)}</p>
+          )}
+        </div>
+
+        {isEditMode && onDelete && (
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation()
+              onDelete(item)
+            }}
+            className="absolute -right-2 -top-2 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-white shadow-md transition-transform hover:scale-110 hover:bg-red-600"
+            title="删除照片"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </motion.div>
+    </div>
+  )
+}
+
+export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete }: ScatterProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [viewport, setViewport] = useState({ width: 0, height: 0 })
+  const [seedOffset, setSeedOffset] = useState(0)
+  const [resetToken, setResetToken] = useState(0)
+  const [pageOffset, setPageOffset] = useState(0)
+  const [mountedCount, setMountedCount] = useState(MOUNT_BATCH)
+  const [pageSize, setPageSize] = useState<number>(PAGE_SIZE_DEFAULT)
+  const topZRef = useRef(20)
+
+  useEffect(() => {
+    try {
+      const saved = Number(localStorage.getItem(PAGE_SIZE_STORAGE_KEY))
+      if ((PAGE_SIZE_OPTIONS as readonly number[]).includes(saved)) setPageSize(saved)
+    } catch {
+      // ignore storage errors
+    }
+  }, [])
+
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size)
+    try {
+      localStorage.setItem(PAGE_SIZE_STORAGE_KEY, String(size))
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  // 当前批次（轮换窗口）：同时挂载的卡片数有上限，原图再多也不全量解码
+  const pageItems = useMemo(() => {
+    if (items.length <= pageSize) return items.map((item, index) => ({ item, index }))
+    const start = pageOffset % items.length
+    return Array.from({ length: pageSize }, (_, i) => {
+      const index = (start + i) % items.length
+      return { item: items[index], index }
+    })
+  }, [items, pageOffset, pageSize])
+
+  useEffect(() => {
+    setPageOffset(0)
+  }, [items, pageSize])
+
+  useEffect(() => {
+    setMountedCount(MOUNT_BATCH)
+    if (pageItems.length <= MOUNT_BATCH) return
+    const timer = window.setInterval(() => {
+      setMountedCount((prev) => {
+        const next = prev + MOUNT_BATCH
+        if (next >= pageItems.length) window.clearInterval(timer)
+        return Math.min(next, pageItems.length)
+      })
+    }, MOUNT_INTERVAL_MS)
+    return () => window.clearInterval(timer)
+  }, [pageItems, seedOffset])
+
+  useEffect(() => {
+    const updateViewport = () => setViewport({ width: window.innerWidth, height: window.innerHeight })
+    updateViewport()
+    window.addEventListener('resize', updateViewport)
+    return () => window.removeEventListener('resize', updateViewport)
+  }, [])
+
+  const layouts = useMemo(
+    () => computeSpreadLayouts(pageItems.map((p) => p.item), viewport.width, viewport.height, seedOffset),
+    [pageItems, viewport.width, viewport.height, seedOffset]
+  )
+
+  const handleBringToFront = () => {
+    topZRef.current += 1
+    return topZRef.current
+  }
+
+  const handleShuffle = () => {
+    clearOffsets(items.map((i) => i.url))
+    setResetToken((t) => t + 1)
+    setSeedOffset((s) => s + 1)
+  }
+
+  const handleReset = () => {
+    clearOffsets(items.map((i) => i.url))
+    setResetToken((t) => t + 1)
+    setSeedOffset(0)
+  }
+
+  if (!items.length || !viewport.width || !viewport.height) return null
+
+  const isCompact = viewport.width < 640
+
+  return (
+    <>
+      <div ref={containerRef} className="fixed inset-0 z-10 overflow-hidden bg-base-100/75 backdrop-blur-md">
+        {pageItems.slice(0, mountedCount).map(({ item, index }, pageIndex) => {
+          const layout = layouts[pageIndex]
+          if (!layout) return null
+          return (
+            <PolaroidCard
+              key={`${item.albumId}-${item.photoIndex}-${item.url}`}
+              item={item}
+              index={pageIndex}
+              layout={layout}
+              zIndex={pageIndex + 1}
+              resetToken={resetToken}
+              constraintsRef={containerRef}
+              isEditMode={isEditMode}
+              isCompact={isCompact}
+              onBringToFront={handleBringToFront}
+              onOpen={() => onOpenIndex(index)}
+              onDelete={onDelete}
+            />
+          )
+        })}
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="scrollbar-none fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-8rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-base-200 bg-base-100/85 px-1.5 py-1.5 shadow-lg backdrop-blur-md sm:max-w-[calc(100vw-1rem)]"
+      >
+        <button
+          type="button"
+          onClick={handleShuffle}
+          className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1.5 text-[11px] font-medium text-base-content transition-colors hover:bg-primary/15 sm:px-2.5 sm:text-xs"
+        >
+          <Shuffle className="h-3.5 w-3.5 shrink-0" />
+          <span>重新散落</span>
+        </button>
+        <span className="h-3.5 w-px shrink-0 bg-base-300" />
+        <button
+          type="button"
+          onClick={handleReset}
+          className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[11px] text-base-content/60 transition-colors hover:bg-base-200 hover:text-base-content sm:px-2.5 sm:text-xs"
+        >
+          <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+          <span>复位</span>
+        </button>
+        <span className="h-3.5 w-px shrink-0 bg-base-300" />
+        <div className="flex shrink-0 items-center gap-0" role="group" aria-label="每批张数">
+          <span className="whitespace-nowrap px-1 text-[11px] text-base-content/60">每批</span>
+          {PAGE_SIZE_OPTIONS.map((size) => (
+            <button
+              key={size}
+              type="button"
+              onClick={() => handlePageSizeChange(size)}
+              aria-pressed={pageSize === size}
+              className={`shrink-0 whitespace-nowrap rounded-full px-1.5 py-1 text-xs tabular-nums transition-colors ${
+                pageSize === size ? 'bg-primary font-medium text-primary-content' : 'text-base-content/60 hover:bg-primary/15 hover:text-base-content'
+              }`}
+            >
+              {size}
+            </button>
+          ))}
+        </div>
+        {items.length > pageSize && (
+          <button
+            type="button"
+            onClick={() => setPageOffset((prev) => prev + pageSize)}
+            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1.5 text-[11px] font-medium text-base-content transition-colors hover:bg-primary/15 sm:px-2.5 sm:text-xs"
+          >
+            <Layers className="h-3.5 w-3.5 shrink-0" />
+            <span className="tabular-nums">
+              换一批 {Math.min(pageOffset + pageSize, items.length)}/{items.length}
+            </span>
+          </button>
+        )}
+        <span className="hidden h-3.5 w-px shrink-0 bg-base-300 sm:inline-block" />
+        <span className="hidden whitespace-nowrap pl-0.5 pr-2 text-[10px] text-base-content/50 sm:inline-block xl:text-[11px]">
+          拖动摆拍 · 点击查看大图
+        </span>
+      </motion.div>
+    </>
+  )
+}
