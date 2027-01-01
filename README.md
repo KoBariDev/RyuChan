@@ -23,7 +23,7 @@
 - **🖼️ 相册**：时间轴 / 瀑布流 / 摄影墙 / 散落四种视图，年份筛选、正倒序、灯箱、在线上传与编辑；浏览器端生成缩略图，大图相册也不卡不崩
 - **🎵 音乐**：Meting API 歌单（网易云 / QQ 音乐）+ 自定义歌单，全局迷你播放器 + 全屏逐字歌词，切页不断播
 - **🔍 全文搜索**：Pagefind 静态索引，零后端
-- **📡 RSS / Sitemap / SEO**：全文 RSS（浏览器打开有美化样式）、站点地图、Open Graph 元信息
+- **📡 RSS / Sitemap / SEO**：全文 RSS（浏览器打开是美化订阅页，阅读器仍拿原始 XML，内容协商不影响订阅）、站点地图、Open Graph 元信息
 - **💬 评论三选一**：Twikoo / Waline / Giscus，配置里切换
 - **🌤️ 天气卡片**：按 IP 识别访客城市，Open-Meteo 数据免 key
 - **📺 追番**：TMDB 列表 + Bilibili 追番同步
@@ -43,6 +43,16 @@
 | ![layout05](https://img.131714.xyz/file/blog/RyuChanThemeDemo/layout05.webp) | ![layout06](https://img.131714.xyz/file/blog/RyuChanThemeDemo/layout06.webp) |
 | **相册 · 散落** | **底部 Dock + 杂志列表** |
 | ![layout07](https://img.131714.xyz/file/blog/RyuChanThemeDemo/layout07.webp) | ![layout08](https://img.131714.xyz/file/blog/RyuChanThemeDemo/layout08.webp) |
+
+### 页面展示
+
+| 音乐 | 全屏逐字歌词 |
+| :---: | :---: |
+| ![demo01](https://img.131714.xyz/file/blog/RyuChanThemeDemo/demo01.webp) | ![demo06](https://img.131714.xyz/file/blog/RyuChanThemeDemo/demo06.webp) |
+| **追番** | **关于页** |
+| ![demo07](https://img.131714.xyz/file/blog/RyuChanThemeDemo/demo07.webp) | ![demo09](https://img.131714.xyz/file/blog/RyuChanThemeDemo/demo09.webp) |
+| **关于页 · 全屏 Banner** | |
+| ![demo10](https://img.131714.xyz/file/blog/RyuChanThemeDemo/demo10.webp) | |
 
 ## 🚀 快速开始
 
@@ -106,6 +116,8 @@ RyuChan 的核心玩法是「部署一次，之后全在浏览器里维护」。
 3. 打开站点的 `/write`（写作）、`/config`（配置）等编辑页面，导入 `.pem` 私钥即可发布——内容直接提交到仓库，平台自动重新部署。
 
 私钥只在浏览器本地用于签发短期令牌，不会上传到任何服务器；请勿把 `.pem` 提交进仓库或发给他人。
+
+![在线写作](https://img.131714.xyz/file/blog/RyuChanThemeDemo/demo02.webp)
 
 可在线编辑的内容：
 
