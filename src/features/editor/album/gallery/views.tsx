@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'motion/react'
 import Calendar from 'lucide-react/dist/esm/icons/calendar'
-import { formatShortDate, VARIANT_RATIO, type FlatPhoto } from './types'
+import { formatShortDate, photoKey, VARIANT_RATIO, type FlatPhoto, type LocateTarget } from './types'
 import { SafeImage } from './safe-image'
 import { CaptionEditDialog, CaptionEditor, EditBar } from './edit-bar'
 import { IncrementalSentinel, useIncremental } from './use-incremental'
@@ -14,7 +14,31 @@ export interface ViewProps {
   isEditMode: boolean
   onOpenIndex: (index: number) => void
   onDelete?: (item: FlatPhoto) => void
-  onUpdateDescription?: (item: FlatPhoto, description: string) => void
+  onUpdateDescription?: (item: FlatPhoto, description: string, date?: string) => void
+  /** 改日期后跟过去定位的照片 */
+  locate?: LocateTarget | null
+}
+
+/** 改时间后：展开到目标批次 → 平滑滚动到卡片 → 主题色描边闪烁 */
+function useLocatePhoto(items: FlatPhoto[], locate: LocateTarget | null | undefined, ensureVisible: (n: number) => void) {
+  useEffect(() => {
+    if (!locate) return
+    const idx = items.findIndex((item) => photoKey(item) === locate.key)
+    if (idx < 0) return
+    ensureVisible(idx + 1)
+    const t = window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-photo-key="${locate.key}"]`)
+      if (!el) return
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el.classList.remove('album-locate-flash')
+      void el.offsetWidth
+      el.classList.add('album-locate-flash')
+      window.setTimeout(() => el.classList.remove('album-locate-flash'), 2400)
+    }, 380)
+    return () => window.clearTimeout(t)
+    // 只在 locate 变化时定位；items 是同一次提交的新顺序
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locate])
 }
 
 /* ---------------- 瀑布流 ---------------- */
@@ -41,7 +65,7 @@ function MasonryCard({ item, index, isEditMode, onOpen, onDelete, onUpdateDescri
   isEditMode: boolean
   onOpen: () => void
   onDelete?: (item: FlatPhoto) => void
-  onUpdateDescription?: (item: FlatPhoto, description: string) => void
+  onUpdateDescription?: (item: FlatPhoto, description: string, date?: string) => void
 }) {
   const [isEditingDesc, setIsEditingDesc] = useState(false)
   useEffect(() => {
@@ -50,6 +74,7 @@ function MasonryCard({ item, index, isEditMode, onOpen, onDelete, onUpdateDescri
 
   return (
     <motion.article
+      data-photo-key={photoKey(item)}
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.32), ease: 'easeOut' }}
@@ -71,7 +96,7 @@ function MasonryCard({ item, index, isEditMode, onOpen, onDelete, onUpdateDescri
           {isEditingDesc && onUpdateDescription ? (
             <CaptionEditor
               item={item}
-              onSave={(desc) => { onUpdateDescription(item, desc); setIsEditingDesc(false) }}
+              onSave={(desc, date) => { onUpdateDescription(item, desc, date); setIsEditingDesc(false) }}
               onCancel={() => setIsEditingDesc(false)}
             />
           ) : (
@@ -102,9 +127,10 @@ function MasonryCard({ item, index, isEditMode, onOpen, onDelete, onUpdateDescri
   )
 }
 
-export function MasonryView({ items, resetKey, isEditMode, onOpenIndex, onDelete, onUpdateDescription }: ViewProps) {
+export function MasonryView({ items, resetKey, isEditMode, locate, onOpenIndex, onDelete, onUpdateDescription }: ViewProps) {
   const columnCount = useColumnCount()
-  const { count: visibleCount, hasMore, sentinelRef } = useIncremental(items.length, resetKey)
+  const { count: visibleCount, hasMore, sentinelRef, ensureVisible } = useIncremental(items.length, resetKey)
+  useLocatePhoto(items, locate, ensureVisible)
 
   // 轮流分列，保持从左到右的阅读顺序
   const columns = useMemo(() => {
@@ -148,8 +174,9 @@ const formatMonthKey = (date?: string) => {
   return `${d.getFullYear()} 年 ${String(d.getMonth() + 1).padStart(2, '0')} 月`
 }
 
-export function TimelineView({ items, resetKey, isEditMode, onOpenIndex, onDelete, onUpdateDescription }: ViewProps) {
-  const { count: visibleCount, hasMore, sentinelRef } = useIncremental(items.length, resetKey, 20)
+export function TimelineView({ items, resetKey, isEditMode, locate, onOpenIndex, onDelete, onUpdateDescription }: ViewProps) {
+  const { count: visibleCount, hasMore, sentinelRef, ensureVisible } = useIncremental(items.length, resetKey, 20)
+  useLocatePhoto(items, locate, ensureVisible)
   const [editingKey, setEditingKey] = useState<string | null>(null)
 
   const groups = useMemo(() => {
@@ -185,6 +212,7 @@ export function TimelineView({ items, resetKey, isEditMode, onOpenIndex, onDelet
               return (
                 <motion.article
                   key={key}
+                  data-photo-key={photoKey(item)}
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.35, delay: Math.min(flatIndex * 0.04, 0.3), ease: 'easeOut' }}
@@ -214,7 +242,7 @@ export function TimelineView({ items, resetKey, isEditMode, onOpenIndex, onDelet
                         {isEditing && onUpdateDescription ? (
                           <CaptionEditor
                             item={item}
-                            onSave={(desc) => { onUpdateDescription(item, desc); setEditingKey(null) }}
+                            onSave={(desc, date) => { onUpdateDescription(item, desc, date); setEditingKey(null) }}
                             onCancel={() => setEditingKey(null)}
                           />
                         ) : (
@@ -252,10 +280,11 @@ export function TimelineView({ items, resetKey, isEditMode, onOpenIndex, onDelet
 
 const TARGET_ROW_HEIGHT = 240
 
-export function JustifiedView({ items, resetKey, isEditMode, onOpenIndex, onDelete, onUpdateDescription }: ViewProps) {
+export function JustifiedView({ items, resetKey, isEditMode, locate, onOpenIndex, onDelete, onUpdateDescription }: ViewProps) {
   const [editingItem, setEditingItem] = useState<FlatPhoto | null>(null)
   const [ratios, setRatios] = useState<Record<string, number>>({})
-  const { count: visibleCount, hasMore, sentinelRef } = useIncremental(items.length, resetKey)
+  const { count: visibleCount, hasMore, sentinelRef, ensureVisible } = useIncremental(items.length, resetKey)
+  useLocatePhoto(items, locate, ensureVisible)
 
   const handleImageLoad = (url: string, e: React.SyntheticEvent<HTMLImageElement>) => {
     const { naturalWidth, naturalHeight } = e.currentTarget
@@ -272,6 +301,7 @@ export function JustifiedView({ items, resetKey, isEditMode, onOpenIndex, onDele
           return (
             <motion.div
               key={`${item.albumId}-${item.photoIndex}-${item.url}`}
+              data-photo-key={photoKey(item)}
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.3, delay: Math.min(idx * 0.03, 0.25), ease: 'easeOut' }}
@@ -306,7 +336,7 @@ export function JustifiedView({ items, resetKey, isEditMode, onOpenIndex, onDele
       {editingItem && onUpdateDescription && (
         <CaptionEditDialog
           item={editingItem}
-          onSave={(desc) => onUpdateDescription(editingItem, desc)}
+          onSave={(desc, date) => onUpdateDescription(editingItem, desc, date)}
           onClose={() => setEditingItem(null)}
         />
       )}

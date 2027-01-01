@@ -16,7 +16,8 @@ import { generateAlbumId, type AlbumItem, type Photo } from '@/data/albums'
 import { detectVariantFromUrl } from '@/lib/photo-utils'
 import AlbumDialog, { type AlbumDialogState } from './album-dialog'
 import UploadDialog, { type UploadSubmitPayload } from './upload-dialog'
-import { flattenAlbum, getYear, type FlatPhoto } from './types'
+import { flattenAlbum, getYear, photoKey, sortByDate, type FlatPhoto, type LocateTarget } from './types'
+import { toast } from 'sonner'
 import { MasonryView, TimelineView, JustifiedView } from './views'
 import { ScatterView } from './scatter'
 import { PhotoLightbox } from './lightbox'
@@ -62,6 +63,8 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
   const [selectedYear, setSelectedYear] = useState<string>('all')
   const [reversed, setReversed] = useState(false)
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  // 改单图日期后要跟过去定位的照片
+  const [locate, setLocate] = useState<LocateTarget | null>(null)
 
   useEffect(() => {
     try {
@@ -119,7 +122,8 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
           ? flattenAlbum(selectedAlbum)
           : []
         : albums.flatMap((album) => flattenAlbum(album)).filter((item) => getYear(item.date) === selectedYear)
-    return reversed ? [...flat].reverse() : flat
+    // 顺序以时间为准（单图 date 优先、无 date 用相册日期），正序/倒序是时间方向
+    return sortByDate(flat, reversed)
   }, [albums, selectedAlbum, selectedYear, reversed])
 
   const selectYear = (year: string) => {
@@ -132,16 +136,29 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
     deletePhoto(item.albumId, item.photoIndex)
   }
 
-  const handleUpdateDescription = (item: FlatPhoto, description: string) => {
-    updatePhoto(item.albumId, item.photoIndex, { ...item.photo, description })
+  // 改配文/日期：日期变了这张图按时间移动位置，视图自动滚动定位过去并高亮；
+  // 年份筛选下若移出当前年份，跟随切换到新年份（不让它凭空消失）
+  const handleUpdateDescription = (item: FlatPhoto, description: string, date?: string) => {
+    updatePhoto(item.albumId, item.photoIndex, {
+      ...item.photo,
+      description,
+      ...(date ? { date } : {}),
+    })
+    if (!date) return
+    const newYear = getYear(date)
+    if (selectedYear !== 'all' && newYear && newYear !== selectedYear) {
+      setSelectedYear(newYear)
+      toast.info(`已移动到 ${newYear} 年`)
+    }
+    setLocate({ key: photoKey(item), nonce: Date.now() })
   }
 
   const albumName = (album: AlbumItem) => album.event || album.title || '未命名'
 
-  const handleCreateAlbum = (name: string) => {
+  const handleCreateAlbum = (name: string, date: string) => {
     const album: AlbumItem = {
       id: generateAlbumId(),
-      date: new Date().toISOString().split('T')[0],
+      date,
       event: name,
       title: '',
       description: '',
@@ -152,9 +169,10 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
     selectAlbum(album.id)
   }
 
-  const handleRenameAlbum = (albumId: string, name: string) => {
+  // 改名弹窗同时改相册日期：年份筛选/时间轴分组随之同步（单图有 date 时仍以单图为准）
+  const handleRenameAlbum = (albumId: string, name: string, date: string) => {
     const album = albums.find((a) => a.id === albumId)
-    if (album) updateAlbum(albumId, { ...album, event: name })
+    if (album) updateAlbum(albumId, { ...album, event: name, date })
   }
 
   // 删除相册连同其中照片一并删除（保存后生效，取消编辑可恢复）
@@ -259,11 +277,12 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
   }
 
   const isScatter = viewMode === 'scatter'
-  const resetKey = `${selectedAlbum?.id}|${selectedYear}|${viewMode}|${reversed}|${items.length}|${items[0]?.url ?? ''}`
+  const resetKey = `${selectedAlbum?.id}|${selectedYear}|${viewMode}|${reversed}|${items.length}`
   const viewProps = {
     items,
     resetKey,
     isEditMode,
+    locate,
     onOpenIndex: setActiveIndex,
     onDelete: handleDeletePhoto,
     onUpdateDescription: handleUpdateDescription,
@@ -359,10 +378,17 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setAlbumDialog({ kind: 'rename', albumId: selectedAlbum.id, name: albumName(selectedAlbum) })}
+                  onClick={() =>
+                    setAlbumDialog({
+                      kind: 'rename',
+                      albumId: selectedAlbum.id,
+                      name: albumName(selectedAlbum),
+                      date: selectedAlbum.date,
+                    })
+                  }
                   className={chipClass(false)}
                 >
-                  改名
+                  改名/日期
                 </button>
                 <button
                   type="button"
@@ -387,7 +413,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
             {viewMode === 'masonry' && <MasonryView {...viewProps} />}
             {viewMode === 'justified' && <JustifiedView {...viewProps} />}
             {isScatter && (
-              <ScatterView items={items} isEditMode={isEditMode} onOpenIndex={setActiveIndex} onDelete={handleDeletePhoto} onUpdateDescription={handleUpdateDescription} />
+              <ScatterView items={items} isEditMode={isEditMode} locate={locate} onOpenIndex={setActiveIndex} onDelete={handleDeletePhoto} onUpdateDescription={handleUpdateDescription} />
             )}
           </>
         )}

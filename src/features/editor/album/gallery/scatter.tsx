@@ -5,16 +5,17 @@ import { motion } from 'motion/react'
 import Layers from 'lucide-react/dist/esm/icons/layers'
 import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw'
 import Shuffle from 'lucide-react/dist/esm/icons/shuffle'
-import { formatShortDate, type FlatPhoto } from './types'
+import { formatShortDate, photoKey, type FlatPhoto, type LocateTarget } from './types'
 import { SafeImage } from './safe-image'
 import { CaptionEditDialog, EditBar } from './edit-bar'
 
 interface ScatterProps {
   items: FlatPhoto[]
   isEditMode?: boolean
+  locate?: LocateTarget | null
   onOpenIndex: (flatIndex: number) => void
   onDelete?: (item: FlatPhoto) => void
-  onUpdateDescription?: (item: FlatPhoto, description: string) => void
+  onUpdateDescription?: (item: FlatPhoto, description: string, date?: string) => void
 }
 
 type CardLayout = { x: number; y: number; rotation: number }
@@ -267,6 +268,7 @@ function PolaroidCard({ item, index, layout, zIndex, resetToken, containerSize, 
   return (
     <div
       ref={cardRef}
+      data-photo-key={photoKey(item)}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={(e) => endDrag(e, false)}
@@ -330,7 +332,7 @@ function PolaroidCard({ item, index, layout, zIndex, resetToken, containerSize, 
   )
 }
 
-export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete, onUpdateDescription }: ScatterProps) {
+export function ScatterView({ items, isEditMode = false, locate, onOpenIndex, onDelete, onUpdateDescription }: ScatterProps) {
   const [editingItem, setEditingItem] = useState<FlatPhoto | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState({ width: 0, height: 0 })
@@ -372,6 +374,33 @@ export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete, 
   useEffect(() => {
     setPageOffset(0)
   }, [items, pageSize])
+
+  // 改日期后跟过去：切到目标所在批次、舞台滚入视口、卡片置顶高亮闪烁
+  // （声明在上面的 pageOffset 重置之后，同一提交里后执行、不被重置覆盖）
+  useEffect(() => {
+    if (!locate) return
+    const idx = items.findIndex((item) => photoKey(item) === locate.key)
+    if (idx < 0) return
+    if (items.length > pageSize) setPageOffset(Math.floor(idx / pageSize) * pageSize)
+    setMountedCount(pageSize)
+    const t = window.setTimeout(() => {
+      const stage = containerRef.current
+      const el = stage?.querySelector<HTMLElement>(`[data-photo-key="${locate.key}"]`)
+      if (!stage || !el) return
+      stage.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      topZRef.current += 1
+      el.style.zIndex = String(topZRef.current)
+      const inner = el.firstElementChild as HTMLElement | null
+      const target = inner ?? el
+      target.classList.remove('album-locate-flash')
+      void target.offsetWidth
+      target.classList.add('album-locate-flash')
+      window.setTimeout(() => target.classList.remove('album-locate-flash'), 2400)
+    }, 450)
+    return () => window.clearTimeout(t)
+    // 只在 locate 变化时定位；items 是同一次提交的新顺序
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locate])
 
   useEffect(() => {
     setMountedCount(MOUNT_BATCH)
@@ -512,7 +541,7 @@ export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete, 
       {editingItem && onUpdateDescription && (
         <CaptionEditDialog
           item={editingItem}
-          onSave={(desc) => onUpdateDescription(editingItem, desc)}
+          onSave={(desc, date) => onUpdateDescription(editingItem, desc, date)}
           onClose={() => setEditingItem(null)}
         />
       )}

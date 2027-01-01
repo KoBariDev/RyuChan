@@ -6,7 +6,7 @@ import Trash2 from 'lucide-react/dist/esm/icons/trash-2'
 
 export type AlbumDialogState =
   | { kind: 'create' }
-  | { kind: 'rename'; albumId: string; name: string }
+  | { kind: 'rename'; albumId: string; name: string; date: string }
   | { kind: 'delete'; albumId: string; name: string }
   | null
 
@@ -14,9 +14,19 @@ interface AlbumDialogProps {
   state: AlbumDialogState
   existingNames: string[]
   onClose: () => void
-  onCreate: (name: string) => void
-  onRename: (albumId: string, name: string) => void
+  onCreate: (name: string, date: string) => void
+  onRename: (albumId: string, name: string, date: string) => void
   onDelete: (albumId: string) => void
+}
+
+const today = () => new Date().toISOString().split('T')[0]
+
+/** 相册日期校验：YYYY-MM-DD 且是真实日期（年份筛选/时间轴分组靠它派生） */
+export function validateAlbumDate(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return '请选择相册日期'
+  const d = new Date(`${value}T00:00:00`)
+  if (Number.isNaN(d.getTime()) || d.toISOString().split('T')[0] !== value) return '日期无效'
+  return ''
 }
 
 /** 相册名称校验（与 2025-blog 一致）：非空 / 最多 30 字 / 不重名 */
@@ -29,15 +39,18 @@ export function validateAlbumName(value: string, existingNames: string[], selfNa
   return ''
 }
 
-/** 相册新建/改名/删除弹窗：语义色 + 圆角玻璃，替代系统 prompt/confirm（照 2025-blog） */
+/** 相册新建/改名/删除弹窗：语义色 + 圆角玻璃，替代系统 prompt/confirm（照 2025-blog）。
+ *  新建/改名带相册日期字段（相册信息面板移除后，日期的最小编辑入口就在这里） */
 export default function AlbumDialog({ state, existingNames, onClose, onCreate, onRename, onDelete }: AlbumDialogProps) {
   const [name, setName] = useState('')
+  const [date, setDate] = useState(today)
   const [error, setError] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!state) return
     setName(state.kind === 'rename' ? state.name : '')
+    setDate(state.kind === 'rename' ? state.date || today() : today())
     setError('')
     if (state.kind !== 'delete') {
       const t = setTimeout(() => {
@@ -65,17 +78,19 @@ export default function AlbumDialog({ state, existingNames, onClose, onCreate, o
       onClose()
       return
     }
-    const message = validateAlbumName(name, existingNames, state.kind === 'rename' ? state.name : undefined)
+    const message =
+      validateAlbumName(name, existingNames, state.kind === 'rename' ? state.name : undefined) ||
+      validateAlbumDate(date)
     if (message) {
       setError(message)
       return
     }
-    if (state.kind === 'create') onCreate(name.trim())
-    else onRename(state.albumId, name.trim())
+    if (state.kind === 'create') onCreate(name.trim(), date)
+    else onRename(state.albumId, name.trim(), date)
     onClose()
   }
 
-  const title = state.kind === 'create' ? '新建相册' : state.kind === 'rename' ? '相册改名' : '删除相册'
+  const title = state.kind === 'create' ? '新建相册' : state.kind === 'rename' ? '相册改名与日期' : '删除相册'
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
@@ -108,6 +123,18 @@ export default function AlbumDialog({ state, existingNames, onClose, onCreate, o
               maxLength={40}
               className="w-full rounded-2xl border border-base-200 bg-base-100 px-4 py-2.5 text-sm text-base-content outline-none transition-colors placeholder:text-base-content/40 focus:border-primary"
             />
+            <label className="mt-3 block text-xs text-base-content/55">
+              相册日期（年份筛选与时间轴分组按它算，单图有日期时以单图为准）
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => {
+                  setDate(e.target.value)
+                  setError('')
+                }}
+                className="mt-1.5 w-full rounded-2xl border border-base-200 bg-base-100 px-4 py-2.5 text-sm tabular-nums text-base-content outline-none transition-colors focus:border-primary"
+              />
+            </label>
             {error && <p className="mt-2 text-xs text-error">{error}</p>}
           </>
         )}

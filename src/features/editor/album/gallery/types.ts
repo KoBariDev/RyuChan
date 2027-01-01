@@ -35,6 +35,33 @@ export function flattenAlbum(album: AlbumItem): FlatPhoto[] {
     .filter((item) => item.url)
 }
 
+/** 照片稳定标识（改日期后数组下标不变，定位/高亮靠它找卡） */
+export const photoKey = (item: FlatPhoto) => `${item.albumId}::${item.photoIndex}`
+
+/** 改时间后要跟过去定位的照片（nonce 保证同一张反复改也触发） */
+export interface LocateTarget {
+  key: string
+  nonce: number
+}
+
+/**
+ * 顺序以时间为准：按生效日期（单图 date 优先、无 date 用相册日期兜底）排序，
+ * 同日保持数组原顺序（存量照片多为同日，视觉不变）；倒序只反转时间方向。
+ * 改单图/相册日期即改位置，不做手动拖拽排序。
+ */
+export function sortByDate(items: FlatPhoto[], reversed: boolean): FlatPhoto[] {
+  const dir = reversed ? -1 : 1
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const da = a.item.date || ''
+      const db = b.item.date || ''
+      if (da !== db) return (da < db ? -1 : 1) * dir
+      return a.index - b.index
+    })
+    .map(({ item }) => item)
+}
+
 /** 从日期串派生年份（年份筛选用），无效日期返回 null */
 export const getYear = (date?: string): string | null => {
   if (!date) return null

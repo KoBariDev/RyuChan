@@ -38,7 +38,10 @@ export function useIncremental(total: number, resetKey: string, batchSize = PHOT
     return () => observer.disconnect()
   }, [hasMore, count, total, batchSize])
 
-  return { count: Math.min(count, total), hasMore, sentinelRef }
+  // 改时间定位时把目标照片所在批次展开，保证它已挂载可滚动过去
+  const ensureVisible = (n: number) => setCount((prev) => Math.max(prev, Math.min(n, total)))
+
+  return { count: Math.min(count, total), hasMore, sentinelRef, ensureVisible }
 }
 
 export function IncrementalSentinel({

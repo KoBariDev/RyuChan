@@ -38,12 +38,18 @@ export function EditBar({ onEdit, onDelete, className = '' }: {
   )
 }
 
+/**
+ * 配文+日期编辑：顺序以时间为准，改日期即改这张图的位置，保存后视图跟过去定位。
+ * 日期未动时不回传（undefined），不把相册日期物化成单图 date，之后改相册日期仍能带动它。
+ */
 export function CaptionEditor({ item, onSave, onCancel }: {
   item: FlatPhoto
-  onSave: (description: string) => void
+  onSave: (description: string, date?: string) => void
   onCancel: () => void
 }) {
   const [draft, setDraft] = useState(item.description || '')
+  const [date, setDate] = useState(item.date || '')
+  const dateValid = /^\d{4}-\d{2}-\d{2}$/.test(date)
   return (
     <div className="space-y-2">
       <textarea
@@ -54,14 +60,24 @@ export function CaptionEditor({ item, onSave, onCancel }: {
         autoFocus
         className="w-full resize-none rounded-xl border border-base-300 bg-base-100 px-3 py-2 text-xs leading-relaxed text-base-content focus:outline-none"
       />
+      <label className="flex items-center gap-2 text-[11px] text-base-content/55">
+        <span className="shrink-0">日期（改了会按时间移动位置）</span>
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          className="min-w-0 flex-1 rounded-lg border border-base-300 bg-base-100 px-2 py-1 text-xs tabular-nums text-base-content focus:outline-none"
+        />
+      </label>
       <div className="flex justify-end gap-1.5">
         <button type="button" onClick={onCancel} className="rounded-lg px-2.5 py-1 text-xs text-base-content/60 transition-colors hover:bg-base-200">
           取消
         </button>
         <button
           type="button"
-          onClick={() => onSave(draft.trim())}
-          className="flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs text-primary-content transition-opacity hover:opacity-90"
+          disabled={!dateValid}
+          onClick={() => onSave(draft.trim(), date !== (item.date || '') ? date : undefined)}
+          className="flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs text-primary-content transition-opacity hover:opacity-90 disabled:opacity-40"
         >
           <Check className="h-3 w-3" />
           确定
@@ -77,7 +93,7 @@ export function CaptionEditor({ item, onSave, onCancel }: {
  */
 export function CaptionEditDialog({ item, onSave, onClose }: {
   item: FlatPhoto
-  onSave: (description: string) => void
+  onSave: (description: string, date?: string) => void
   onClose: () => void
 }) {
   return (
@@ -93,7 +109,7 @@ export function CaptionEditDialog({ item, onSave, onClose }: {
         <h3 className="mb-3 truncate text-sm font-semibold text-base-content">{item.title || '编辑配文'}</h3>
         <CaptionEditor
           item={item}
-          onSave={(desc) => { onSave(desc); onClose() }}
+          onSave={(desc, date) => { onSave(desc, date); onClose() }}
           onCancel={onClose}
         />
       </div>
