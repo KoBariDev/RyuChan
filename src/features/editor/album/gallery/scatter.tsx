@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import Layers from 'lucide-react/dist/esm/icons/layers'
 import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw'
@@ -73,18 +73,39 @@ const clearOffsets = (urls: string[]) => {
   }
 }
 
-/** 抖动网格散布：照片像随手摆在桌上，又不会挤成一堆 */
+/** 卡片尺寸（宽×高估算）：布局与拖拽钳制共用，保证旋转后也不越出舞台 */
+const cardSize = (isCompact: boolean) => (isCompact ? { w: 132, h: 152 } : { w: 224, h: 222 })
+/** 旋转 θ 后包围盒半宽/半高 */
+const rotatedHalf = (isCompact: boolean, rotationDeg: number) => {
+  const { w, h } = cardSize(isCompact)
+  const rad = (Math.abs(rotationDeg) * Math.PI) / 180
+  return {
+    halfW: (w * Math.cos(rad) + h * Math.sin(rad)) / 2,
+    halfH: (w * Math.sin(rad) + h * Math.cos(rad)) / 2,
+  }
+}
+/** 底部控制条占高（布局时预留，卡片不压住它） */
+const CONTROL_BAR_H = 64
+
+const clampCenter = (v: number, lo: number, hi: number) => (hi < lo ? (lo + hi) / 2 : Math.min(Math.max(v, lo), hi))
+
+/**
+ * 抖动网格散布：照片像随手摆在桌上，又不会挤成一堆。
+ * width/height 是散落舞台容器尺寸（不是视口）：卡片中心的可达范围按
+ * 旋转包围盒钳制，整张卡严格留在容器内，不会跑到工具栏/Banner 区。
+ */
 const computeSpreadLayouts = (items: FlatPhoto[], width: number, height: number, seedOffset: number): CardLayout[] => {
   const count = items.length
   if (count === 0 || !width || !height) return []
 
-  const isMobile = width < 640
-  const padX = isMobile ? 72 : Math.min(180, width * 0.14)
-  const topPad = isMobile ? 292 : 190
-  const bottomPad = isMobile ? 142 : 150
+  const isCompact = width < 640
+  const { halfW, halfH } = rotatedHalf(isCompact, 10)
+  const padX = halfW + 10
+  const topPad = halfH + 10
+  const bottomPad = halfH + CONTROL_BAR_H
 
-  const usableW = Math.max(width - padX * 2, 120)
-  const usableH = Math.max(height - topPad - bottomPad, 220)
+  const usableW = Math.max(width - padX * 2, 80)
+  const usableH = Math.max(height - topPad - bottomPad, 80)
 
   const aspect = usableW / usableH
   const cols = Math.max(1, Math.round(Math.sqrt(count * aspect)))
@@ -111,20 +132,20 @@ const computeSpreadLayouts = (items: FlatPhoto[], width: number, height: number,
 
     const rawX = padX + (col + 0.5) * cellW + jitterX
     const rawY = topPad + (row + 0.5) * cellH + jitterY
-    const x = Math.min(Math.max(rawX, padX), width - padX)
-    const y = Math.min(Math.max(rawY, topPad), height - bottomPad)
+    const x = clampCenter(rawX, padX, width - padX)
+    const y = clampCenter(rawY, topPad, height - bottomPad)
 
     return { x, y, rotation }
   })
 }
 
-function PolaroidCard({ item, index, layout, zIndex, resetToken, constraintsRef, isEditMode, isCompact, onBringToFront, onOpen, onDelete }: {
+function PolaroidCard({ item, index, layout, zIndex, resetToken, containerSize, isEditMode, isCompact, onBringToFront, onOpen, onDelete }: {
   item: FlatPhoto
   index: number
   layout: CardLayout
   zIndex: number
   resetToken: number
-  constraintsRef: React.RefObject<HTMLDivElement | null>
+  containerSize: { width: number; height: number }
   isEditMode: boolean
   isCompact: boolean
   onBringToFront: () => number
@@ -151,10 +172,24 @@ function PolaroidCard({ item, index, layout, zIndex, resetToken, constraintsRef,
     if (el) el.style.transform = `rotate(${rotation}deg) scale(${scale})`
   }
 
-  useEffect(() => {
-    applyTransform()
+  /** 把中心点（layout+offset）钳回舞台内：旧版全屏坐标存下的 offset 也一并纠正 */
+  const clampOffset = (offset: { x: number; y: number }, rotation: number) => {
+    const { width, height } = containerSize
+    if (!width || !height) return offset
+    const { halfW, halfH } = rotatedHalf(isCompact, rotation)
+    return {
+      x: clampCenter(layoutRef.current.x + offset.x, halfW + 4, width - halfW - 4) - layoutRef.current.x,
+      y: clampCenter(layoutRef.current.y + offset.y, halfH + 4, height - CONTROL_BAR_H - halfH) - layoutRef.current.y,
+    }
+  }
+
+  useLayoutEffect(() => {
+    if (!dragRef.current) {
+      offsetRef.current = clampOffset(offsetRef.current, layout.rotation)
+      applyTransform()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [layout.x, layout.y, layout.rotation, containerSize.width, containerSize.height, isCompact])
 
   useEffect(() => {
     if (resetToken > 0) {
@@ -195,15 +230,13 @@ function PolaroidCard({ item, index, layout, zIndex, resetToken, constraintsRef,
     if (Math.hypot(dx, dy) > 6) drag.moved = true
     if (!drag.moved) return
 
-    const box = constraintsRef.current
-    const margin = 56
+    // 拖拽中卡片回正并放大 1.07，按放大后的半宽/半高钳制，拖到边缘也不出舞台
+    const { w, h } = cardSize(isCompact)
+    const halfW = (w * 1.07) / 2 + 4
+    const halfH = (h * 1.07) / 2 + 4
     const { x: layoutX, y: layoutY } = layoutRef.current
-    let nextX = drag.startOffset.x + dx
-    let nextY = drag.startOffset.y + dy
-    if (box) {
-      nextX = Math.min(Math.max(nextX, margin - layoutX), box.clientWidth - margin - layoutX)
-      nextY = Math.min(Math.max(nextY, margin - layoutY), box.clientHeight - margin - layoutY)
-    }
+    const nextX = clampCenter(layoutX + drag.startOffset.x + dx, halfW, containerSize.width - halfW) - layoutX
+    const nextY = clampCenter(layoutY + drag.startOffset.y + dy, halfH, containerSize.height - CONTROL_BAR_H - halfH) - layoutY
     offsetRef.current = { x: nextX, y: nextY }
     applyTransform()
   }
@@ -258,9 +291,9 @@ function PolaroidCard({ item, index, layout, zIndex, resetToken, constraintsRef,
         animate={{ opacity: 1 }}
         transition={{ duration: 0.35, delay: Math.min((index % MOUNT_BATCH) * 0.035, 0.35), ease: 'easeOut' }}
         style={{ transform: `rotate(${layout.rotation}deg)`, transition: 'transform 0.25s ease-out, box-shadow 0.3s' }}
-        className="relative rounded-2xl border border-white/90 bg-white/95 p-2.5 pb-3 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.2),0_2px_8px_rgba(0,0,0,0.06)] group-hover:shadow-[0_22px_44px_-10px_rgba(0,0,0,0.26)]"
+        className="relative rounded-2xl border border-base-200 bg-base-100 p-2.5 pb-3 shadow-[0_14px_34px_-10px_color-mix(in_oklch,oklch(var(--n))_28%,transparent),0_2px_8px_color-mix(in_oklch,oklch(var(--n))_12%,transparent)] group-hover:shadow-[0_22px_44px_-10px_color-mix(in_oklch,oklch(var(--n))_36%,transparent)]"
       >
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-black/5">
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-base-200">
           {/* 散落卡片绝对定位互相重叠，窗口内直接 eager 取小图 */}
           <SafeImage
             src={item.url}
@@ -273,11 +306,11 @@ function PolaroidCard({ item, index, layout, zIndex, resetToken, constraintsRef,
         </div>
 
         <div className="mt-2.5 px-1">
-          <p className="truncate text-xs font-medium text-neutral-700">
+          <p className="truncate text-xs font-medium text-base-content/85">
             {item.title || item.description || formatShortDate(item.date) || '生活碎片'}
           </p>
           {item.title && item.date && (
-            <p className="mt-0.5 text-[10px] tabular-nums text-neutral-400">{formatShortDate(item.date)}</p>
+            <p className="mt-0.5 text-[10px] tabular-nums text-base-content/45">{formatShortDate(item.date)}</p>
           )}
         </div>
 
@@ -290,7 +323,7 @@ function PolaroidCard({ item, index, layout, zIndex, resetToken, constraintsRef,
               e.stopPropagation()
               onDelete(item)
             }}
-            className="absolute -right-2 -top-2 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-white shadow-md transition-transform hover:scale-110 hover:bg-red-600"
+            className="absolute -right-2 -top-2 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-error text-error-content shadow-md transition-transform hover:scale-110 hover:bg-error/90"
             title="删除照片"
           >
             <X className="h-3.5 w-3.5" />
@@ -356,11 +389,15 @@ export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete }
     return () => window.clearInterval(timer)
   }, [pageItems, seedOffset])
 
+  // 舞台尺寸以容器实测为准（不是视口）：Banner/工具栏在容器上方，卡片只在容器内活动
   useEffect(() => {
-    const updateViewport = () => setViewport({ width: window.innerWidth, height: window.innerHeight })
-    updateViewport()
-    window.addEventListener('resize', updateViewport)
-    return () => window.removeEventListener('resize', updateViewport)
+    const el = containerRef.current
+    if (!el) return
+    const update = () => setViewport({ width: el.clientWidth, height: el.clientHeight })
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
   }, [])
 
   const layouts = useMemo(
@@ -385,14 +422,15 @@ export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete }
     setSeedOffset(0)
   }
 
-  if (!items.length || !viewport.width || !viewport.height) return null
-
-  const isCompact = viewport.width < 640
+  const isCompact = viewport.width > 0 && viewport.width < 640
 
   return (
-    <>
-      <div ref={containerRef} className="fixed inset-0 z-10 overflow-hidden bg-base-100/75 backdrop-blur-md">
-        {pageItems.slice(0, mountedCount).map(({ item, index }, pageIndex) => {
+    <div
+      ref={containerRef}
+      className="relative isolate h-[82dvh] max-h-[920px] min-h-[440px] w-full overflow-hidden rounded-3xl border border-base-200/70 bg-base-100/60 backdrop-blur-md sm:min-h-[520px]"
+    >
+      {viewport.width > 0 &&
+        pageItems.slice(0, mountedCount).map(({ item, index }, pageIndex) => {
           const layout = layouts[pageIndex]
           if (!layout) return null
           return (
@@ -403,7 +441,7 @@ export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete }
               layout={layout}
               zIndex={pageIndex + 1}
               resetToken={resetToken}
-              constraintsRef={containerRef}
+              containerSize={viewport}
               isEditMode={isEditMode}
               isCompact={isCompact}
               onBringToFront={handleBringToFront}
@@ -412,13 +450,12 @@ export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete }
             />
           )
         })}
-      </div>
 
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="scrollbar-none fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-8rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-base-200 bg-base-100/85 px-1.5 py-1.5 shadow-lg backdrop-blur-md sm:max-w-[calc(100vw-1rem)]"
+        className="scrollbar-none absolute bottom-4 left-1/2 z-[999] flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-base-200 bg-base-100/85 px-1.5 py-1.5 shadow-lg backdrop-blur-md"
       >
         <button
           type="button"
@@ -471,6 +508,6 @@ export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete }
           拖动摆拍 · 点击查看大图
         </span>
       </motion.div>
-    </>
+    </div>
   )
 }

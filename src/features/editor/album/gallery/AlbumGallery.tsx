@@ -157,10 +157,10 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
 
   return (
     <>
-      <div className={isScatter ? 'pointer-events-none relative z-40 pb-4' : 'pb-16'}>
-        {/* 工具栏：视图切换 + 相册 chips + 张数/顺序 */}
-        <div className="mb-6 flex flex-wrap items-center gap-2 sm:mb-8 sm:gap-3">
-          <div className="scrollbar-none pointer-events-auto inline-flex max-w-full items-center gap-1 justify-self-start overflow-x-auto rounded-full border border-base-200 bg-base-100/80 p-1 backdrop-blur-md">
+      <div className="pb-16">
+        {/* 工具栏：视图切换 + 相册 chips + 张数/顺序（z-40 恒在散落舞台之上） */}
+        <div className="relative z-40 mb-6 flex flex-wrap items-center gap-2 sm:mb-8 sm:gap-3">
+          <div className="scrollbar-none inline-flex max-w-full items-center gap-1 justify-self-start overflow-x-auto rounded-full border border-base-200 bg-base-100/80 p-1 backdrop-blur-md">
             {VIEW_MODES.map((mode) => {
               const Icon = mode.icon
               const isActive = viewMode === mode.id
@@ -187,7 +187,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
             })}
           </div>
 
-          <div className="scrollbar-none pointer-events-auto order-3 flex basis-full flex-nowrap items-center justify-start gap-2 overflow-x-auto pb-0.5 lg:justify-center">
+          <div className="scrollbar-none order-3 flex basis-full flex-nowrap items-center justify-start gap-2 overflow-x-auto pb-0.5 lg:justify-center">
             {albums.map((album) => (
               <button
                 key={album.id}
@@ -217,7 +217,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
             )}
           </div>
 
-          <div className="scrollbar-none pointer-events-auto ml-auto flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-0.5">
+          <div className="scrollbar-none ml-auto flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-0.5">
             <span className="ml-1 shrink-0 whitespace-nowrap text-xs tabular-nums text-base-content/55">
               共 {items.length} 张
             </span>
@@ -252,13 +252,12 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
             {viewMode === 'timeline' && <TimelineView {...viewProps} />}
             {viewMode === 'masonry' && <MasonryView {...viewProps} />}
             {viewMode === 'justified' && <JustifiedView {...viewProps} />}
+            {isScatter && (
+              <ScatterView items={items} isEditMode={isEditMode} onOpenIndex={setActiveIndex} onDelete={handleDeletePhoto} />
+            )}
           </>
         )}
       </div>
-
-      {isScatter && items.length > 0 && (
-        <ScatterView items={items} isEditMode={isEditMode} onOpenIndex={setActiveIndex} onDelete={handleDeletePhoto} />
-      )}
 
       <PhotoLightbox
         items={items}
