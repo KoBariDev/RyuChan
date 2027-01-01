@@ -29,10 +29,17 @@ export function flattenAlbum(album: AlbumItem): FlatPhoto[] {
       photo,
       title: photo.title,
       description: photo.description,
-      date: album.date,
+      date: photo.date || album.date,
       variant: photo.variant || '1x1',
     }))
     .filter((item) => item.url)
+}
+
+/** 从日期串派生年份（年份筛选用），无效日期返回 null */
+export const getYear = (date?: string): string | null => {
+  if (!date) return null
+  const d = new Date(date)
+  return Number.isNaN(d.getTime()) ? null : String(d.getFullYear())
 }
 
 export const formatShortDate = (date?: string) => {

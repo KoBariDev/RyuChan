@@ -14,7 +14,7 @@ import Sparkles from 'lucide-react/dist/esm/icons/sparkles'
 import Trash2 from 'lucide-react/dist/esm/icons/trash-2'
 import { useAlbumStore } from '@/stores/album-store'
 import { confirmDialog } from '../../components/confirm-dialog'
-import { flattenAlbum, type FlatPhoto } from './types'
+import { flattenAlbum, getYear, type FlatPhoto } from './types'
 import { MasonryView, TimelineView, JustifiedView } from './views'
 import { ScatterView } from './scatter'
 import { PhotoLightbox } from './lightbox'
@@ -51,6 +51,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
     }
   })
   const [viewMode, setViewMode] = useState<GalleryViewMode>('timeline')
+  const [selectedYear, setSelectedYear] = useState<string>('all')
   const [reversed, setReversed] = useState(false)
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
 
@@ -68,6 +69,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
 
   const selectAlbum = (id: string) => {
     setSelectedAlbumId(id)
+    setSelectedYear('all')
     setActiveIndex(null)
     // 同步地址栏，刷新/分享仍停在同一相册
     try {
@@ -89,11 +91,33 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
     }
   }
 
+  // 年份口径：照片无单图日期时用相册日期派生（photo.date 优先，见 flattenAlbum）。
+  // 年份列表取全部相册，选中某年时跨相册展示该年照片；「全部」回到当前相册。
+  const years = useMemo(() => {
+    const set = new Set<string>()
+    albums.forEach((album) =>
+      flattenAlbum(album).forEach((item) => {
+        const y = getYear(item.date)
+        if (y) set.add(y)
+      }),
+    )
+    return Array.from(set).sort((a, b) => Number(b) - Number(a))
+  }, [albums])
+
   const items = useMemo<FlatPhoto[]>(() => {
-    if (!selectedAlbum) return []
-    const flat = flattenAlbum(selectedAlbum)
+    const flat =
+      selectedYear === 'all'
+        ? selectedAlbum
+          ? flattenAlbum(selectedAlbum)
+          : []
+        : albums.flatMap((album) => flattenAlbum(album)).filter((item) => getYear(item.date) === selectedYear)
     return reversed ? [...flat].reverse() : flat
-  }, [selectedAlbum, reversed])
+  }, [albums, selectedAlbum, selectedYear, reversed])
+
+  const selectYear = (year: string) => {
+    setSelectedYear(year)
+    setActiveIndex(null)
+  }
 
   const handleDeletePhoto = async (item: FlatPhoto) => {
     if (
@@ -128,7 +152,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
   }
 
   const chipClass = (active: boolean) =>
-    `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition-all sm:px-3.5 ${
+    `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-xs transition-all sm:px-3 ${
       active
         ? 'border-primary bg-primary text-primary-content shadow-sm'
         : 'border-base-200 bg-base-100/80 text-base-content/65 backdrop-blur-md hover:text-base-content'
@@ -145,7 +169,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
   }
 
   const isScatter = viewMode === 'scatter'
-  const resetKey = `${selectedAlbum?.id}|${viewMode}|${reversed}|${items.length}|${items[0]?.url ?? ''}`
+  const resetKey = `${selectedAlbum?.id}|${selectedYear}|${viewMode}|${reversed}|${items.length}|${items[0]?.url ?? ''}`
   const viewProps = {
     items,
     resetKey,
@@ -158,9 +182,10 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
   return (
     <>
       <div className="pb-16">
-        {/* 工具栏：视图切换 + 相册 chips + 张数/顺序（z-40 恒在散落舞台之上） */}
-        <div className="relative z-40 mb-6 flex flex-wrap items-center gap-2 sm:mb-8 sm:gap-3">
-          <div className="scrollbar-none inline-flex max-w-full items-center gap-1 justify-self-start overflow-x-auto rounded-full border border-base-200 bg-base-100/80 p-1 backdrop-blur-md">
+        {/* 工具栏一行：视图切换左 / 相册 chips 中 / 年份筛选+张数+顺序右；
+            窄屏整行横滑不折行，桌面 chips 区可收缩横滑居中（z-40 恒在散落舞台之上） */}
+        <div className="scrollbar-none relative z-40 mb-6 flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 sm:mb-8 sm:gap-3 lg:overflow-visible">
+          <div className="scrollbar-none inline-flex shrink-0 items-center gap-1 overflow-x-auto rounded-full border border-base-200 bg-base-100/80 p-1 backdrop-blur-md">
             {VIEW_MODES.map((mode) => {
               const Icon = mode.icon
               const isActive = viewMode === mode.id
@@ -169,7 +194,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
                   key={mode.id}
                   type="button"
                   onClick={() => handleChangeViewMode(mode.id)}
-                  className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors sm:px-3.5 ${
+                  className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 ${
                     isActive ? 'text-primary-content' : 'text-base-content/60 hover:text-base-content'
                   }`}
                 >
@@ -187,13 +212,15 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
             })}
           </div>
 
-          <div className="scrollbar-none order-3 flex basis-full flex-nowrap items-center justify-start gap-2 overflow-x-auto pb-0.5 lg:justify-center">
+          <div className="scrollbar-none flex flex-none flex-nowrap items-center gap-2 lg:min-w-0 lg:flex-1 lg:overflow-x-auto">
+            {/* mx-auto+w-max：装得下时居中，装不下时从左端开始横滑（justify-center 会截断左侧够不着） */}
+            <div className="flex w-max flex-nowrap items-center gap-2 lg:mx-auto">
             {albums.map((album) => (
               <button
                 key={album.id}
                 type="button"
                 onClick={() => selectAlbum(album.id)}
-                className={chipClass(selectedAlbum?.id === album.id)}
+                className={chipClass(selectedYear === 'all' && selectedAlbum?.id === album.id)}
               >
                 {album.icon && !album.icon.includes(':') ? (
                   <span className="shrink-0">{album.icon}</span>
@@ -203,7 +230,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
                 {album.event || album.title || '未命名'}
               </button>
             ))}
-            {isEditMode && selectedAlbum && (
+            {isEditMode && selectedYear === 'all' && selectedAlbum && (
               <>
                 <button type="button" onClick={() => openAdmin(selectedAlbum.id)} className={chipClass(false)}>
                   <Pencil className="h-3.5 w-3.5 shrink-0" />
@@ -215,9 +242,27 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
                 </button>
               </>
             )}
+            </div>
           </div>
 
-          <div className="scrollbar-none ml-auto flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-0.5">
+          <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 lg:ml-0">
+            {years.length > 0 && (
+              <>
+                <button type="button" onClick={() => selectYear('all')} className={chipClass(selectedYear === 'all')}>
+                  全部
+                </button>
+                {years.map((year) => (
+                  <button
+                    key={year}
+                    type="button"
+                    onClick={() => selectYear(year)}
+                    className={`${chipClass(selectedYear === year)} tabular-nums`}
+                  >
+                    {year}
+                  </button>
+                ))}
+              </>
+            )}
             <span className="ml-1 shrink-0 whitespace-nowrap text-xs tabular-nums text-base-content/55">
               共 {items.length} 张
             </span>
@@ -225,7 +270,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
               <button
                 type="button"
                 onClick={() => setReversed((prev) => !prev)}
-                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-base-200 bg-base-100/80 px-3 py-1.5 text-xs text-base-content/65 backdrop-blur-sm transition-colors hover:text-base-content sm:px-3.5"
+                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-base-200 bg-base-100/80 px-2.5 py-1.5 text-xs text-base-content/65 backdrop-blur-sm transition-colors hover:text-base-content sm:px-3"
               >
                 {reversed ? <ArrowUpNarrowWide className="h-3.5 w-3.5" /> : <ArrowDownWideNarrow className="h-3.5 w-3.5" />}
                 <span>{reversed ? '倒序' : '正序'}</span>
@@ -234,7 +279,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
           </div>
         </div>
 
-        {selectedAlbum && (selectedAlbum.title || selectedAlbum.description) && !isScatter && (
+        {selectedYear === 'all' && selectedAlbum && (selectedAlbum.title || selectedAlbum.description) && !isScatter && (
           <div className="mb-6 text-center">
             {selectedAlbum.title && <p className="text-base font-medium text-base-content/80">{selectedAlbum.title}</p>}
             {selectedAlbum.description && (
@@ -245,7 +290,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
 
         {items.length === 0 ? (
           <div className="flex items-center justify-center pb-24 pt-10 text-center text-sm text-base-content/55">
-            这个相册还没有照片，编辑模式下在「编辑相册」里添加。
+            {selectedYear === 'all' ? '这个相册还没有照片，编辑模式下在「编辑相册」里添加。' : `${selectedYear} 年还没有照片。`}
           </div>
         ) : (
           <>
