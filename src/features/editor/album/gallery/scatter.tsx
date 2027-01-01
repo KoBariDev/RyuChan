@@ -96,47 +96,93 @@ const clampCenter = (v: number, lo: number, hi: number) => (hi < lo ? (lo + hi) 
  * 抖动网格散布：照片像随手摆在桌上，又不会挤成一堆。
  * width/height 是散落舞台容器尺寸（不是视口）：卡片中心的可达范围按
  * 旋转包围盒钳制，整张卡严格留在容器内，不会跑到工具栏/Banner 区。
+ *
+ * 铺开原则（移动端 7 张全挤中央的教训）：格子中心贴边分布——最外圈中心
+ * 直接落在可达范围边界上，而不是旧版「格子中心」再内缩半格；行列数按
+ * 卡片尺寸打分选（相邻中心距 / 卡宽高 的最小值最大），空格用最远点采样
+ * 挑格，张数少时也优先占四角/边缘，空白不留在四周。
  */
 const computeSpreadLayouts = (items: FlatPhoto[], width: number, height: number, seedOffset: number, isEditMode = false): CardLayout[] => {
   const count = items.length
   if (count === 0 || !width || !height) return []
 
   const isCompact = width < 640
-  const { halfW, halfH } = rotatedHalf(isCompact, 10, isEditMode)
-  const padX = halfW + 10
-  const topPad = halfH + 10
+  const { w: cardW, h: cardH } = cardSize(isCompact, isEditMode)
+  // 名义边距按小角度算（平均旋转约 5°），单卡钳制再按各自实际旋转角，
+  // 转得少的卡能更贴边，不被 10° 包围盒统一推回中央
+  const { halfW, halfH } = rotatedHalf(isCompact, 6, isEditMode)
+  const padX = halfW + 4
+  const topPad = halfH + 4
   const bottomPad = halfH + CONTROL_BAR_H
 
-  const usableW = Math.max(width - padX * 2, 80)
-  const usableH = Math.max(height - topPad - bottomPad, 80)
+  const usableW = Math.max(width - padX * 2, 40)
+  const usableH = Math.max(height - topPad - bottomPad, 40)
 
-  const aspect = usableW / usableH
-  const cols = Math.max(1, Math.round(Math.sqrt(count * aspect)))
-  const rows = Math.max(1, Math.ceil(count / cols))
-  const cellW = usableW / cols
-  const cellH = usableH / rows
+  // 选行列：相邻中心距相对卡片尺寸越均衡越好（重叠越少），空位多略扣分
+  let cols = 1
+  let rows = count
+  let bestScore = -Infinity
+  for (let c = 1; c <= count; c++) {
+    const r = Math.ceil(count / c)
+    const spacingX = c > 1 ? usableW / (c - 1) : usableW * 2
+    const spacingY = r > 1 ? usableH / (r - 1) : usableH * 2
+    const score = Math.min(spacingX / cardW, spacingY / cardH) - (c * r - count) * 0.02
+    if (score > bestScore) {
+      bestScore = score
+      cols = c
+      rows = r
+    }
+  }
+  const spacingX = cols > 1 ? usableW / (cols - 1) : 0
+  const spacingY = rows > 1 ? usableH / (rows - 1) : 0
 
+  // 全部格点（中心贴边：首末列/行中心就在可达边界上）
+  const points = Array.from({ length: cols * rows }, (_, i) => ({
+    x: cols > 1 ? padX + (i % cols) * spacingX : width / 2,
+    y: rows > 1 ? topPad + Math.floor(i / cols) * spacingY : topPad + usableH / 2,
+  }))
+
+  // 最远点采样选格：空格优先空在中间，四角/边缘先被占
   const rng = seededRandom(1337 + seedOffset * 9973 + count * 31)
-  const slotIndices = Array.from({ length: cols * rows }, (_, i) => i)
-  for (let i = slotIndices.length - 1; i > 0; i--) {
+  const chosen: number[] = [Math.floor(rng() * points.length)]
+  while (chosen.length < Math.min(count, points.length)) {
+    let bestIdx = -1
+    let bestDist = -Infinity
+    for (let i = 0; i < points.length; i++) {
+      if (chosen.includes(i)) continue
+      let minDist = Infinity
+      for (const j of chosen) {
+        const dx = (points[i].x - points[j].x) / cardW
+        const dy = (points[i].y - points[j].y) / cardH
+        minDist = Math.min(minDist, Math.hypot(dx, dy))
+      }
+      const dist = minDist + rng() * 0.06
+      if (dist > bestDist) {
+        bestDist = dist
+        bestIdx = i
+      }
+    }
+    chosen.push(bestIdx)
+  }
+  // 选格顺序本身就是从散到密，打乱后分配给照片，避免顺序感
+  for (let i = chosen.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1))
-    ;[slotIndices[i], slotIndices[j]] = [slotIndices[j], slotIndices[i]]
+    ;[chosen[i], chosen[j]] = [chosen[j], chosen[i]]
   }
 
   return items.map((item, idx) => {
-    const slot = slotIndices[idx % slotIndices.length]
-    const col = slot % cols
-    const row = Math.floor(slot / cols)
+    const point = points[chosen[idx % chosen.length]]
 
     const itemRng = seededRandom(hashString(item.url) + seedOffset * 4999 + idx * 17)
-    const jitterX = (itemRng() - 0.5) * cellW * 0.52
-    const jitterY = (itemRng() - 0.5) * cellH * 0.48
+    // 抖动随间距放大：间距远大于卡片时（桌面少张数两行贴边）靠抖动错落
+    // 填中间，不留整片空白；间距小时抖动自动收小，不把贴边的卡抖回中央
+    const jitterX = (itemRng() - 0.5) * Math.min(spacingX || usableW, cardW * 1.5) * 0.5
+    const jitterY = (itemRng() - 0.5) * Math.min(spacingY || usableH, cardH * 1.5) * 0.5
     const rotation = (itemRng() - 0.5) * 20
 
-    const rawX = padX + (col + 0.5) * cellW + jitterX
-    const rawY = topPad + (row + 0.5) * cellH + jitterY
-    const x = clampCenter(rawX, padX, width - padX)
-    const y = clampCenter(rawY, topPad, height - bottomPad)
+    const own = rotatedHalf(isCompact, rotation, isEditMode)
+    const x = clampCenter(point.x + jitterX, own.halfW + 4, width - own.halfW - 4)
+    const y = clampCenter(point.y + jitterY, own.halfH + 4, height - CONTROL_BAR_H - own.halfH)
 
     return { x, y, rotation }
   })
