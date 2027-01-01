@@ -8,7 +8,6 @@ import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days'
 import Camera from 'lucide-react/dist/esm/icons/camera'
 import Columns3 from 'lucide-react/dist/esm/icons/columns-3'
 import Images from 'lucide-react/dist/esm/icons/images'
-import Pencil from 'lucide-react/dist/esm/icons/pencil'
 import Rows3 from 'lucide-react/dist/esm/icons/rows-3'
 import Sparkles from 'lucide-react/dist/esm/icons/sparkles'
 import { useAlbumStore } from '@/stores/album-store'
@@ -41,12 +40,12 @@ interface Props {
 /**
  * 相册页：相册 chips 切换 + 时间轴/瀑布流/摄影墙/散落四种视图 + 灯箱。
  * 编辑逻辑照 2025-blog：chips 旁新建/改名/删相册（主题弹窗+校验）、上传弹窗选/建相册、
- * 删图即时生效、取消编辑整体恢复；数据与保存走原有 album-store / .pem 链路，
- * 相册信息（日期/图标/排序等 RyuChan 字段）仍进 AlbumAdmin 面板。
+ * 删图即时生效、取消编辑整体恢复；数据与保存走原有 album-store / .pem 链路。
+ * 单图编辑/删除是卡片底部文字条（与导航/友链/项目一致）。
  */
 export default function AlbumGallery({ initialAlbumId }: Props) {
   const {
-    albums, isEditMode, openAdmin, addAlbum, updateAlbum, deleteAlbum, deletePhoto, updatePhoto,
+    albums, isEditMode, addAlbum, updateAlbum, deleteAlbum, deletePhoto, updatePhoto,
     addPhotos, addPendingPhoto, uploadOpen, setUploadOpen,
   } = useAlbumStore()
   const [albumDialog, setAlbumDialog] = useState<AlbumDialogState>(null)
@@ -372,10 +371,6 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
                 >
                   删除相册
                 </button>
-                <button type="button" onClick={() => openAdmin(selectedAlbum.id)} className={chipClass(false)}>
-                  <Pencil className="h-3.5 w-3.5 shrink-0" />
-                  相册信息
-                </button>
               </>
             )}
             </div>
@@ -392,7 +387,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
             {viewMode === 'masonry' && <MasonryView {...viewProps} />}
             {viewMode === 'justified' && <JustifiedView {...viewProps} />}
             {isScatter && (
-              <ScatterView items={items} isEditMode={isEditMode} onOpenIndex={setActiveIndex} onDelete={handleDeletePhoto} />
+              <ScatterView items={items} isEditMode={isEditMode} onOpenIndex={setActiveIndex} onDelete={handleDeletePhoto} onUpdateDescription={handleUpdateDescription} />
             )}
           </>
         )}

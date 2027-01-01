@@ -1,7 +1,6 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
 import AlbumGallery from "@/features/editor/album/gallery/AlbumGallery";
-import AlbumAdmin from "@/features/editor/album/AlbumAdmin";
 import AlbumToolbar from "@/features/editor/album/AlbumToolbar";
 import { Icon } from "astro-icon/components";
 ---
@@ -23,4 +22,3 @@ import { Icon } from "astro-icon/components";
   <AlbumGallery client:only="react" />
 </BaseLayout>
 
-<AlbumAdmin client:only="react" />

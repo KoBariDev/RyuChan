@@ -3,11 +3,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'motion/react'
 import Calendar from 'lucide-react/dist/esm/icons/calendar'
-import Check from 'lucide-react/dist/esm/icons/check'
-import Pencil from 'lucide-react/dist/esm/icons/pencil'
-import X from 'lucide-react/dist/esm/icons/x'
 import { formatShortDate, VARIANT_RATIO, type FlatPhoto } from './types'
 import { SafeImage } from './safe-image'
+import { CaptionEditDialog, CaptionEditor, EditBar } from './edit-bar'
 import { IncrementalSentinel, useIncremental } from './use-incremental'
 
 export interface ViewProps {
@@ -17,69 +15,6 @@ export interface ViewProps {
   onOpenIndex: (index: number) => void
   onDelete?: (item: FlatPhoto) => void
   onUpdateDescription?: (item: FlatPhoto, description: string) => void
-}
-
-function EditActions({ item, onDelete, onEditCaption }: {
-  item: FlatPhoto
-  onDelete?: (item: FlatPhoto) => void
-  onEditCaption?: () => void
-}) {
-  return (
-    <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-      {onEditCaption && (
-        <button
-          type="button"
-          onClick={onEditCaption}
-          className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow-md backdrop-blur-sm transition-transform hover:scale-105 hover:bg-white"
-          title="编辑配文"
-        >
-          <Pencil className="h-3.5 w-3.5" />
-        </button>
-      )}
-      {onDelete && (
-        <button
-          type="button"
-          onClick={() => onDelete(item)}
-          className="flex h-7 w-7 items-center justify-center rounded-full bg-red-500/90 text-white shadow-md backdrop-blur-sm transition-transform hover:scale-105 hover:bg-red-600"
-          title="删除照片"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
-      )}
-    </div>
-  )
-}
-
-function CaptionEditor({ item, onSave, onCancel }: {
-  item: FlatPhoto
-  onSave: (description: string) => void
-  onCancel: () => void
-}) {
-  const [draft, setDraft] = useState(item.description || '')
-  return (
-    <div className="space-y-2">
-      <textarea
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        placeholder="写点配文..."
-        rows={3}
-        className="w-full resize-none rounded-xl border border-base-300 bg-base-100 px-3 py-2 text-xs leading-relaxed text-base-content focus:outline-none"
-      />
-      <div className="flex justify-end gap-1.5">
-        <button type="button" onClick={onCancel} className="rounded-lg px-2.5 py-1 text-xs text-base-content/60 transition-colors hover:bg-base-200">
-          取消
-        </button>
-        <button
-          type="button"
-          onClick={() => onSave(draft.trim())}
-          className="flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs text-primary-content transition-opacity hover:opacity-90"
-        >
-          <Check className="h-3 w-3" />
-          确定
-        </button>
-      </div>
-    </div>
-  )
 }
 
 /* ---------------- 瀑布流 ---------------- */
@@ -129,13 +64,6 @@ function MasonryCard({ item, index, isEditMode, onOpen, onDelete, onUpdateDescri
           className="block h-auto w-full select-none object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-        {isEditMode && (
-          <EditActions
-            item={item}
-            onDelete={onDelete}
-            onEditCaption={onUpdateDescription ? () => setIsEditingDesc((prev) => !prev) : undefined}
-          />
-        )}
       </div>
 
       {(item.title || item.description || item.date || isEditingDesc) && (
@@ -162,6 +90,13 @@ function MasonryCard({ item, index, isEditMode, onOpen, onDelete, onUpdateDescri
             </div>
           )}
         </div>
+      )}
+      {isEditMode && (
+        <EditBar
+          className="border-t border-base-200 bg-base-200/40 px-4 py-2.5"
+          onEdit={onUpdateDescription ? () => setIsEditingDesc((prev) => !prev) : undefined}
+          onDelete={onDelete ? () => onDelete(item) : undefined}
+        />
       )}
     </motion.article>
   )
@@ -267,7 +202,6 @@ export function TimelineView({ items, resetKey, isEditMode, onOpenIndex, onDelet
                           alt={item.title || '照片'}
                           className="block max-h-72 w-full select-none object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                         />
-                        {isEditMode && <EditActions item={item} onDelete={onDelete} />}
                       </div>
 
                       <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
@@ -276,16 +210,6 @@ export function TimelineView({ items, resetKey, isEditMode, onOpenIndex, onDelet
                             <Calendar className="h-3.5 w-3.5" />
                             <span>{formatShortDate(item.date)}</span>
                           </div>
-                          {isEditMode && onUpdateDescription && !isEditing && (
-                            <button
-                              type="button"
-                              onClick={() => setEditingKey(key)}
-                              className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-base-content/55 transition-colors hover:bg-base-200 hover:text-base-content"
-                            >
-                              <Pencil className="h-3 w-3" />
-                              编辑配文
-                            </button>
-                          )}
                         </div>
                         {isEditing && onUpdateDescription ? (
                           <CaptionEditor
@@ -305,6 +229,13 @@ export function TimelineView({ items, resetKey, isEditMode, onOpenIndex, onDelet
                         )}
                       </div>
                     </div>
+                    {isEditMode && (
+                      <EditBar
+                        className="mt-4 rounded-xl bg-base-200/50 px-3 py-2.5"
+                        onEdit={onUpdateDescription ? () => setEditingKey(isEditing ? null : key) : undefined}
+                        onDelete={onDelete ? () => onDelete(item) : undefined}
+                      />
+                    )}
                   </div>
                 </motion.article>
               )
@@ -321,7 +252,8 @@ export function TimelineView({ items, resetKey, isEditMode, onOpenIndex, onDelet
 
 const TARGET_ROW_HEIGHT = 240
 
-export function JustifiedView({ items, resetKey, isEditMode, onOpenIndex, onDelete }: ViewProps) {
+export function JustifiedView({ items, resetKey, isEditMode, onOpenIndex, onDelete, onUpdateDescription }: ViewProps) {
+  const [editingItem, setEditingItem] = useState<FlatPhoto | null>(null)
   const [ratios, setRatios] = useState<Record<string, number>>({})
   const { count: visibleCount, hasMore, sentinelRef } = useIncremental(items.length, resetKey)
 
@@ -353,18 +285,31 @@ export function JustifiedView({ items, resetKey, isEditMode, onOpenIndex, onDele
                 onLoad={(e) => handleImageLoad(item.url, e)}
                 className="h-full w-full select-none object-cover transition-transform duration-500 ease-out group-hover:scale-105"
               />
-              <div className="pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/70 via-black/15 to-transparent p-3.5 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+              <div className={`pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/70 via-black/15 to-transparent p-3.5 opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${isEditMode ? 'pb-12' : ''}`}>
                 {item.title && <p className="line-clamp-1 text-sm font-medium text-white">{item.title}</p>}
                 {item.description && <p className="line-clamp-2 text-xs leading-relaxed text-white/95">{item.description}</p>}
                 {item.date && <span className="mt-1 text-[11px] tabular-nums text-white/70">{formatShortDate(item.date)}</span>}
               </div>
-              {isEditMode && <EditActions item={item} onDelete={onDelete} />}
+              {isEditMode && (
+                <EditBar
+                  className="absolute inset-x-0 bottom-0 z-10 border-t border-base-200/50 bg-base-100/70 px-3.5 py-2.5 backdrop-blur-md"
+                  onEdit={onUpdateDescription ? () => setEditingItem(item) : undefined}
+                  onDelete={onDelete ? () => onDelete(item) : undefined}
+                />
+              )}
             </motion.div>
           )
         })}
         <div className="pointer-events-none h-0 flex-grow-[10]" aria-hidden="true" />
       </div>
       <IncrementalSentinel sentinelRef={sentinelRef} hasMore={hasMore} shown={visibleCount} total={items.length} />
+      {editingItem && onUpdateDescription && (
+        <CaptionEditDialog
+          item={editingItem}
+          onSave={(desc) => onUpdateDescription(editingItem, desc)}
+          onClose={() => setEditingItem(null)}
+        />
+      )}
     </>
   )
 }

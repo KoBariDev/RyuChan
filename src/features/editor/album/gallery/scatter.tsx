@@ -5,15 +5,16 @@ import { motion } from 'motion/react'
 import Layers from 'lucide-react/dist/esm/icons/layers'
 import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw'
 import Shuffle from 'lucide-react/dist/esm/icons/shuffle'
-import X from 'lucide-react/dist/esm/icons/x'
 import { formatShortDate, type FlatPhoto } from './types'
 import { SafeImage } from './safe-image'
+import { CaptionEditDialog, EditBar } from './edit-bar'
 
 interface ScatterProps {
   items: FlatPhoto[]
   isEditMode?: boolean
   onOpenIndex: (flatIndex: number) => void
   onDelete?: (item: FlatPhoto) => void
+  onUpdateDescription?: (item: FlatPhoto, description: string) => void
 }
 
 type CardLayout = { x: number; y: number; rotation: number }
@@ -74,10 +75,11 @@ const clearOffsets = (urls: string[]) => {
 }
 
 /** 卡片尺寸（宽×高估算）：布局与拖拽钳制共用，保证旋转后也不越出舞台 */
-const cardSize = (isCompact: boolean) => (isCompact ? { w: 132, h: 152 } : { w: 224, h: 222 })
+const cardSize = (isCompact: boolean, isEditMode = false) =>
+  isCompact ? { w: 132, h: isEditMode ? 190 : 152 } : { w: 224, h: isEditMode ? 260 : 222 }
 /** 旋转 θ 后包围盒半宽/半高 */
-const rotatedHalf = (isCompact: boolean, rotationDeg: number) => {
-  const { w, h } = cardSize(isCompact)
+const rotatedHalf = (isCompact: boolean, rotationDeg: number, isEditMode = false) => {
+  const { w, h } = cardSize(isCompact, isEditMode)
   const rad = (Math.abs(rotationDeg) * Math.PI) / 180
   return {
     halfW: (w * Math.cos(rad) + h * Math.sin(rad)) / 2,
@@ -94,12 +96,12 @@ const clampCenter = (v: number, lo: number, hi: number) => (hi < lo ? (lo + hi) 
  * width/height 是散落舞台容器尺寸（不是视口）：卡片中心的可达范围按
  * 旋转包围盒钳制，整张卡严格留在容器内，不会跑到工具栏/Banner 区。
  */
-const computeSpreadLayouts = (items: FlatPhoto[], width: number, height: number, seedOffset: number): CardLayout[] => {
+const computeSpreadLayouts = (items: FlatPhoto[], width: number, height: number, seedOffset: number, isEditMode = false): CardLayout[] => {
   const count = items.length
   if (count === 0 || !width || !height) return []
 
   const isCompact = width < 640
-  const { halfW, halfH } = rotatedHalf(isCompact, 10)
+  const { halfW, halfH } = rotatedHalf(isCompact, 10, isEditMode)
   const padX = halfW + 10
   const topPad = halfH + 10
   const bottomPad = halfH + CONTROL_BAR_H
@@ -139,7 +141,7 @@ const computeSpreadLayouts = (items: FlatPhoto[], width: number, height: number,
   })
 }
 
-function PolaroidCard({ item, index, layout, zIndex, resetToken, containerSize, isEditMode, isCompact, onBringToFront, onOpen, onDelete }: {
+function PolaroidCard({ item, index, layout, zIndex, resetToken, containerSize, isEditMode, isCompact, onBringToFront, onOpen, onDelete, onEditCaption }: {
   item: FlatPhoto
   index: number
   layout: CardLayout
@@ -151,6 +153,7 @@ function PolaroidCard({ item, index, layout, zIndex, resetToken, containerSize, 
   onBringToFront: () => number
   onOpen: () => void
   onDelete?: (item: FlatPhoto) => void
+  onEditCaption?: (item: FlatPhoto) => void
 }) {
   // 拖拽全程只写 DOM transform，不走 React state，零重渲染跟手
   const cardRef = useRef<HTMLDivElement>(null)
@@ -176,7 +179,7 @@ function PolaroidCard({ item, index, layout, zIndex, resetToken, containerSize, 
   const clampOffset = (offset: { x: number; y: number }, rotation: number) => {
     const { width, height } = containerSize
     if (!width || !height) return offset
-    const { halfW, halfH } = rotatedHalf(isCompact, rotation)
+    const { halfW, halfH } = rotatedHalf(isCompact, rotation, isEditMode)
     return {
       x: clampCenter(layoutRef.current.x + offset.x, halfW + 4, width - halfW - 4) - layoutRef.current.x,
       y: clampCenter(layoutRef.current.y + offset.y, halfH + 4, height - CONTROL_BAR_H - halfH) - layoutRef.current.y,
@@ -231,7 +234,7 @@ function PolaroidCard({ item, index, layout, zIndex, resetToken, containerSize, 
     if (!drag.moved) return
 
     // 拖拽中卡片回正并放大 1.07，按放大后的半宽/半高钳制，拖到边缘也不出舞台
-    const { w, h } = cardSize(isCompact)
+    const { w, h } = cardSize(isCompact, isEditMode)
     const halfW = (w * 1.07) / 2 + 4
     const halfH = (h * 1.07) / 2 + 4
     const { x: layoutX, y: layoutY } = layoutRef.current
@@ -314,27 +317,21 @@ function PolaroidCard({ item, index, layout, zIndex, resetToken, containerSize, 
           )}
         </div>
 
-        {isEditMode && onDelete && (
-          <button
-            type="button"
-            onPointerDown={(e) => e.stopPropagation()}
-            onPointerUp={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation()
-              onDelete(item)
-            }}
-            className="absolute -right-2 -top-2 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-error text-error-content shadow-md transition-transform hover:scale-110 hover:bg-error/90"
-            title="删除照片"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+        {isEditMode && (onDelete || onEditCaption) && (
+          <EditBar
+            className="mt-2.5 rounded-lg bg-base-200/60 px-2 py-1.5"
+            onEdit={onEditCaption ? () => onEditCaption(item) : undefined}
+            onDelete={onDelete ? () => onDelete(item) : undefined}
+          />
         )}
       </motion.div>
+
     </div>
   )
 }
 
-export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete }: ScatterProps) {
+export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete, onUpdateDescription }: ScatterProps) {
+  const [editingItem, setEditingItem] = useState<FlatPhoto | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState({ width: 0, height: 0 })
   const [seedOffset, setSeedOffset] = useState(0)
@@ -401,8 +398,8 @@ export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete }
   }, [])
 
   const layouts = useMemo(
-    () => computeSpreadLayouts(pageItems.map((p) => p.item), viewport.width, viewport.height, seedOffset),
-    [pageItems, viewport.width, viewport.height, seedOffset]
+    () => computeSpreadLayouts(pageItems.map((p) => p.item), viewport.width, viewport.height, seedOffset, isEditMode),
+    [pageItems, viewport.width, viewport.height, seedOffset, isEditMode]
   )
 
   const handleBringToFront = () => {
@@ -447,6 +444,7 @@ export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete }
               onBringToFront={handleBringToFront}
               onOpen={() => onOpenIndex(index)}
               onDelete={onDelete}
+              onEditCaption={onUpdateDescription ? setEditingItem : undefined}
             />
           )
         })}
@@ -510,6 +508,14 @@ export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete }
           拖动摆拍 · 点击查看大图
         </span>
       </motion.div>
+
+      {editingItem && onUpdateDescription && (
+        <CaptionEditDialog
+          item={editingItem}
+          onSave={(desc) => onUpdateDescription(editingItem, desc)}
+          onClose={() => setEditingItem(null)}
+        />
+      )}
     </div>
   )
 }
