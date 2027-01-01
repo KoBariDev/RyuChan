@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { AppToaster } from '../components/app-toaster'
 import { confirmDialog } from '../components/confirm-dialog'
 import { motion, AnimatePresence } from 'motion/react'
 import Save from 'lucide-react/dist/esm/icons/save';
@@ -91,9 +90,11 @@ export default function AlbumAdmin() {
     setTimeout(() => closeAdmin(), 300)
   }
 
+  const pendingSaveRef = useRef(false)
   const handleSaveAndSync = async () => {
     if (!isAuth) {
-      toast.error('请先导入密钥后再保存')
+      // 照 2025-blog：未导入密钥时点保存先选 .pem，导入后自动继续保存
+      pendingSaveRef.current = true
       keyInputRef.current?.click()
       return
     }
@@ -104,8 +105,13 @@ export default function AlbumAdmin() {
   const onChoosePrivateKey = async (file: File) => {
     try {
       const pem = await readFileAsText(file)
-      setPrivateKey(pem)
+      await setPrivateKey(pem)
       toast.success('密钥导入成功')
+      if (pendingSaveRef.current) {
+        pendingSaveRef.current = false
+        await saveAlbums()
+        handleClose()
+      }
     } catch (e) {
       toast.error('无法读取文件')
     }
@@ -223,7 +229,7 @@ export default function AlbumAdmin() {
   const handleDeleteAlbum = async () => {
     if (!album || !canEdit) return
     if (!deleteConfirm) { setDeleteConfirm(true); return }
-    if (await confirmDialog({ title: `永久删除相册「${album.event || album.title || '未命名'}」？`, description: '相册及其所有照片将被删除，此操作不可撤销。', confirmText: '永久删除', danger: true })) {
+    if (await confirmDialog({ title: `永久删除相册「${album.event || album.title || '未命名'}」？`, description: '相册及其所有照片将被删除，保存后不可恢复（取消编辑可恢复）。', confirmText: '永久删除', danger: true })) {
       deleteAlbum(album.id)
       handleClose()
     }
@@ -233,7 +239,6 @@ export default function AlbumAdmin() {
 
   return (
     <>
-      <AppToaster />
       <input
         ref={keyInputRef}
         type="file"
@@ -341,7 +346,7 @@ export default function AlbumAdmin() {
                   onClick={handleClose}
                   className="btn btn-ghost flex-1 rounded-xl"
                 >
-                  关闭（不保存）
+                  关闭
                 </button>
                 <button
                   onClick={handleSaveAndSync}

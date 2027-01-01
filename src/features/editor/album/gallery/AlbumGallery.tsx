@@ -11,9 +11,12 @@ import Images from 'lucide-react/dist/esm/icons/images'
 import Pencil from 'lucide-react/dist/esm/icons/pencil'
 import Rows3 from 'lucide-react/dist/esm/icons/rows-3'
 import Sparkles from 'lucide-react/dist/esm/icons/sparkles'
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2'
 import { useAlbumStore } from '@/stores/album-store'
-import { confirmDialog } from '../../components/confirm-dialog'
+import { AppToaster } from '../../components/app-toaster'
+import { generateAlbumId, type AlbumItem, type Photo } from '@/data/albums'
+import { detectVariantFromUrl } from '@/lib/photo-utils'
+import AlbumDialog, { type AlbumDialogState } from './album-dialog'
+import UploadDialog, { type UploadSubmitPayload } from './upload-dialog'
 import { flattenAlbum, getYear, type FlatPhoto } from './types'
 import { MasonryView, TimelineView, JustifiedView } from './views'
 import { ScatterView } from './scatter'
@@ -37,10 +40,16 @@ interface Props {
 
 /**
  * 相册页：相册 chips 切换 + 时间轴/瀑布流/摄影墙/散落四种视图 + 灯箱。
- * 数据与编辑仍走原有 album-store / AlbumAdmin，存量相册原样可用。
+ * 编辑逻辑照 2025-blog：chips 旁新建/改名/删相册（主题弹窗+校验）、上传弹窗选/建相册、
+ * 删图即时生效、取消编辑整体恢复；数据与保存走原有 album-store / .pem 链路，
+ * 相册信息（日期/图标/排序等 RyuChan 字段）仍进 AlbumAdmin 面板。
  */
 export default function AlbumGallery({ initialAlbumId }: Props) {
-  const { albums, isEditMode, openAdmin, deleteAlbum, deletePhoto, updatePhoto } = useAlbumStore()
+  const {
+    albums, isEditMode, openAdmin, addAlbum, updateAlbum, deleteAlbum, deletePhoto, updatePhoto,
+    addPhotos, addPendingPhoto, uploadOpen, setUploadOpen,
+  } = useAlbumStore()
+  const [albumDialog, setAlbumDialog] = useState<AlbumDialogState>(null)
   const [selectedAlbumId, setSelectedAlbumId] = useState<string>(() => {
     if (initialAlbumId) return initialAlbumId
     // 静态构建时服务端拿不到 ?id=，客户端自己读（旧 /photo-wall?id= 链接继续有效）
@@ -119,37 +128,110 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
     setActiveIndex(null)
   }
 
-  const handleDeletePhoto = async (item: FlatPhoto) => {
-    if (
-      await confirmDialog({
-        title: `删除「${item.title || '这张照片'}」？`,
-        description: '删除后需点「保存」才同步到仓库，保存前刷新页面可恢复。',
-        confirmText: '删除',
-        danger: true,
-      })
-    ) {
-      deletePhoto(item.albumId, item.photoIndex)
-    }
+  // 照 2025-blog：删图即时生效不二次确认，取消编辑可整体恢复，保存后才同步仓库
+  const handleDeletePhoto = (item: FlatPhoto) => {
+    deletePhoto(item.albumId, item.photoIndex)
   }
 
   const handleUpdateDescription = (item: FlatPhoto, description: string) => {
     updatePhoto(item.albumId, item.photoIndex, { ...item.photo, description })
   }
 
-  const handleDeleteAlbum = async () => {
-    if (!selectedAlbum) return
-    if (
-      await confirmDialog({
-        title: `删除相册「${selectedAlbum.event || selectedAlbum.title || '未命名'}」？`,
-        description: '相册及其所有照片将被删除，点「保存」后同步到仓库。',
-        confirmText: '删除',
-        danger: true,
-      })
-    ) {
-      deleteAlbum(selectedAlbum.id)
-      setSelectedAlbumId('')
+  const albumName = (album: AlbumItem) => album.event || album.title || '未命名'
+
+  const handleCreateAlbum = (name: string) => {
+    const album: AlbumItem = {
+      id: generateAlbumId(),
+      date: new Date().toISOString().split('T')[0],
+      event: name,
+      title: '',
+      description: '',
+      icon: '📷',
+      photos: [],
     }
+    addAlbum(album)
+    selectAlbum(album.id)
   }
+
+  const handleRenameAlbum = (albumId: string, name: string) => {
+    const album = albums.find((a) => a.id === albumId)
+    if (album) updateAlbum(albumId, { ...album, event: name })
+  }
+
+  // 删除相册连同其中照片一并删除（保存后生效，取消编辑可恢复）
+  const handleDeleteAlbum = (albumId: string) => {
+    deleteAlbum(albumId)
+    const remaining = albums.filter((a) => a.id !== albumId)
+    if (remaining[0]) selectAlbum(remaining[0].id)
+    else setSelectedAlbumId('')
+  }
+
+  // 上传：可归入已有相册或当场新建（新建后切到该相册方便确认），描述应用于本次所有图片
+  const handleUploadSubmit = async ({ images, description, albumId, newAlbumName }: UploadSubmitPayload) => {
+    let targetAlbumId = albumId
+    if (newAlbumName) {
+      const album: AlbumItem = {
+        id: generateAlbumId(),
+        date: new Date().toISOString().split('T')[0],
+        event: newAlbumName,
+        title: '',
+        description: '',
+        icon: '📷',
+        photos: [],
+      }
+      addAlbum(album)
+      targetAlbumId = album.id
+    }
+    selectAlbum(targetAlbumId)
+
+    const target = useAlbumStore.getState().albums.find((a) => a.id === targetAlbumId)
+    const startIndex = target?.photos?.length ?? 0
+    const today = new Date().toISOString().split('T')[0]
+    const desc = description.trim() || undefined
+
+    // 限并发探比例（一次全读会把内存打爆）；blob 预览代替 dataURL
+    const newPhotos: Photo[] = new Array(images.length)
+    let cursor = 0
+    const worker = async () => {
+      while (cursor < images.length) {
+        const i = cursor++
+        const { file, previewUrl } = images[i]
+        const variant = await detectVariantFromUrl(previewUrl)
+        addPendingPhoto(`${targetAlbumId}::${startIndex + i}`, { file, previewUrl })
+        newPhotos[i] = {
+          src: previewUrl,
+          variant,
+          title: file.name.replace(/\.[^.]+$/, ''),
+          description: desc,
+          date: today,
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, images.length) }, worker))
+    addPhotos(targetAlbumId, newPhotos)
+  }
+
+  const editDialogs = (
+    <>
+      <AppToaster />
+      <AlbumDialog
+        state={albumDialog}
+        existingNames={albums.map(albumName)}
+        onClose={() => setAlbumDialog(null)}
+        onCreate={handleCreateAlbum}
+        onRename={handleRenameAlbum}
+        onDelete={handleDeleteAlbum}
+      />
+      {uploadOpen && (
+        <UploadDialog
+          albums={albums}
+          defaultAlbumId={selectedAlbum?.id ?? ''}
+          onClose={() => setUploadOpen(false)}
+          onSubmit={handleUploadSubmit}
+        />
+      )}
+    </>
+  )
 
   const chipClass = (active: boolean) =>
     `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-xs transition-all sm:px-3 ${
@@ -160,11 +242,21 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
 
   if (albums.length === 0) {
     return (
-      <div className="py-20 text-center text-base-content/40">
-        <Camera className="mx-auto mb-4 h-16 w-16 opacity-20" />
-        <p className="text-lg">还没有相册</p>
-        <p className="mt-1 text-sm">点击上方「编辑相册」开始记录美好瞬间</p>
-      </div>
+      <>
+        <div className="py-20 text-center text-base-content/40">
+          <Camera className="mx-auto mb-4 h-16 w-16 opacity-20" />
+          <p className="text-lg">还没有相册</p>
+          <p className="mt-1 text-sm">
+            {isEditMode ? '新建一个相册，或点「上传」时当场新建。' : '点击右上角「编辑」后即可开始上传。'}
+          </p>
+          {isEditMode && (
+            <button type="button" onClick={() => setAlbumDialog({ kind: 'create' })} className={`${chipClass(false)} mt-4`}>
+              ＋ 新建相册
+            </button>
+          )}
+        </div>
+        {editDialogs}
+      </>
     )
   }
 
@@ -232,13 +324,26 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
             ))}
             {isEditMode && selectedYear === 'all' && selectedAlbum && (
               <>
+                <button type="button" onClick={() => setAlbumDialog({ kind: 'create' })} className={chipClass(false)}>
+                  ＋ 新建相册
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAlbumDialog({ kind: 'rename', albumId: selectedAlbum.id, name: albumName(selectedAlbum) })}
+                  className={chipClass(false)}
+                >
+                  改名
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAlbumDialog({ kind: 'delete', albumId: selectedAlbum.id, name: albumName(selectedAlbum) })}
+                  className={chipClass(false)}
+                >
+                  删除相册
+                </button>
                 <button type="button" onClick={() => openAdmin(selectedAlbum.id)} className={chipClass(false)}>
                   <Pencil className="h-3.5 w-3.5 shrink-0" />
-                  编辑相册
-                </button>
-                <button type="button" onClick={handleDeleteAlbum} className={chipClass(false)}>
-                  <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                  删除相册
+                  相册信息
                 </button>
               </>
             )}
@@ -290,7 +395,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
 
         {items.length === 0 ? (
           <div className="flex items-center justify-center pb-24 pt-10 text-center text-sm text-base-content/55">
-            {selectedYear === 'all' ? '这个相册还没有照片，编辑模式下在「编辑相册」里添加。' : `${selectedYear} 年还没有照片。`}
+            {selectedYear === 'all' ? '这个相册还没有照片，编辑模式下点「上传」将归入当前相册。' : `${selectedYear} 年还没有照片。`}
           </div>
         ) : (
           <>
@@ -304,6 +409,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
         )}
       </div>
 
+      {editDialogs}
       <PhotoLightbox
         items={items}
         activeIndex={activeIndex}
