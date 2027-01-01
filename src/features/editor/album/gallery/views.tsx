@@ -220,7 +220,8 @@ export function TimelineView({ items, resetKey, isEditMode, locate, onOpenIndex,
                 >
                   <span className="absolute left-0 top-6 z-10 h-3 w-3 -translate-x-1/2 rounded-full border-2 border-primary bg-base-100 shadow-sm" />
                   <div className="overflow-hidden rounded-3xl border border-base-200 bg-base-100/80 p-4 backdrop-blur-sm transition-shadow duration-300 hover:shadow-lg sm:p-5">
-                    <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
+                    {/* 图文间距与灯箱统一：gap-6 / lg:gap-12 同一节奏 */}
+                    <div className="flex flex-col gap-6 md:flex-row md:items-center lg:gap-12">
                       <div
                         onClick={() => onOpenIndex(flatIndex)}
                         className="group relative w-full shrink-0 cursor-pointer overflow-hidden rounded-2xl bg-base-200/50 md:w-72 lg:w-80"

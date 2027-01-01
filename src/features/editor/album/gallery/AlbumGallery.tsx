@@ -103,7 +103,8 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
     }
   }
 
-  // 年份口径：照片无单图日期时用相册日期派生（photo.date 优先，见 flattenAlbum）。
+  // 年份口径：相册没有日期，按图片日期推导（相册日期=最早图片日期，见 albumEarliestDate；
+  // 存量无单图 date 的照片用旧 album.date 兜底，见 flattenAlbum）。
   // 年份列表取全部相册，选中某年时跨相册展示该年照片；「全部」回到当前相册。
   const years = useMemo(() => {
     const set = new Set<string>()
@@ -123,7 +124,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
           ? flattenAlbum(selectedAlbum)
           : []
         : albums.flatMap((album) => flattenAlbum(album)).filter((item) => getYear(item.date) === selectedYear)
-    // 顺序以时间为准（单图 date 优先、无 date 用相册日期），正序/倒序是时间方向
+    // 顺序以时间为准（单图 date 优先、存量无 date 用旧相册日期兜底），正序/倒序是时间方向
     return sortByDate(flat, reversed)
   }, [albums, selectedAlbum, selectedYear, reversed])
 
@@ -166,10 +167,11 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
 
   const albumName = (album: AlbumItem) => album.event || album.title || '未命名'
 
-  const handleCreateAlbum = (name: string, date: string) => {
+  const handleCreateAlbum = (name: string) => {
     const album: AlbumItem = {
       id: generateAlbumId(),
-      date,
+      // 相册无日期概念；date 字段保留作存量无单图 date 照片的兜底，新建填当天不暴露编辑
+      date: new Date().toISOString().split('T')[0],
       event: name,
       title: '',
       description: '',
@@ -180,10 +182,10 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
     selectAlbum(album.id)
   }
 
-  // 改名弹窗同时改相册日期：年份筛选/时间轴分组随之同步（单图有 date 时仍以单图为准）
-  const handleRenameAlbum = (albumId: string, name: string, date: string) => {
+  // 只改名：相册日期按最早图片日期推导，不单独编辑；旧 date 字段原样保留往返不丢
+  const handleRenameAlbum = (albumId: string, name: string) => {
     const album = albums.find((a) => a.id === albumId)
-    if (album) updateAlbum(albumId, { ...album, event: name, date })
+    if (album) updateAlbum(albumId, { ...album, event: name })
   }
 
   // 删除相册连同其中照片一并删除（保存后生效，取消编辑可恢复）
@@ -399,12 +401,11 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
                       kind: 'rename',
                       albumId: selectedAlbum.id,
                       name: albumName(selectedAlbum),
-                      date: selectedAlbum.date,
                     })
                   }
                   className={chipClass(false)}
                 >
-                  改名/日期
+                  改名
                 </button>
                 <button
                   type="button"

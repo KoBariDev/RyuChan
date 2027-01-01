@@ -40,7 +40,7 @@ export function EditBar({ onEdit, onDelete, className = '' }: {
 
 /**
  * 配文+日期编辑：顺序以时间为准，改日期即改这张图的位置，保存后视图跟过去定位。
- * 日期未动时不回传（undefined），不把相册日期物化成单图 date，之后改相册日期仍能带动它。
+ * 日期未动时不回传（undefined），不把兜底日期物化成单图 date。
  */
 export function CaptionEditor({ item, onSave, onCancel }: {
   item: FlatPhoto

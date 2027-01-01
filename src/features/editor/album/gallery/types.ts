@@ -8,7 +8,7 @@ export interface FlatPhoto {
   photo: Photo
   title?: string
   description?: string
-  /** 相册日期（照片本身没有单独日期） */
+  /** 生效日期：单图 date 优先；存量无 date 的照片用旧相册日期兜底（相册本身不再有日期概念） */
   date?: string
   variant: Photo['variant']
 }
@@ -18,6 +18,19 @@ export const VARIANT_RATIO: Record<string, number> = {
   '4x3': 4 / 3,
   '4x5': 4 / 5,
   '9x16': 9 / 16,
+}
+
+/**
+ * 相册没有自己的日期：相册日期 = 相册内图片最早的生效日期，
+ * 年份筛选/时间轴/排序全按图片日期推导，改最早那张的日期相册年份随之变。
+ * 存量无单图 date 的照片以旧 album.date 兜底（字段保留往返不丢、不再暴露编辑），视觉不变。
+ */
+export function albumEarliestDate(album: AlbumItem): string | undefined {
+  const dates = flattenAlbum(album)
+    .map((item) => item.date)
+    .filter((d): d is string => Boolean(d))
+    .sort()
+  return dates[0]
 }
 
 export function flattenAlbum(album: AlbumItem): FlatPhoto[] {
@@ -45,9 +58,9 @@ export interface LocateTarget {
 }
 
 /**
- * 顺序以时间为准：按生效日期（单图 date 优先、无 date 用相册日期兜底）排序，
+ * 顺序以时间为准：按生效日期（单图 date 优先、存量无 date 用旧相册日期兜底）排序，
  * 同日保持数组原顺序（存量照片多为同日，视觉不变）；倒序只反转时间方向。
- * 改单图/相册日期即改位置，不做手动拖拽排序。
+ * 改单图日期即改位置，不做手动拖拽排序。
  */
 export function sortByDate(items: FlatPhoto[], reversed: boolean): FlatPhoto[] {
   const dir = reversed ? -1 : 1
