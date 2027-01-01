@@ -19,7 +19,8 @@ interface LightboxProps {
   isEditMode?: boolean
   onClose: () => void
   onChangeIndex: (index: number) => void
-  onDelete?: (item: FlatPhoto) => void
+  /** 返回是否真删了（二次确认取消时为 false，灯箱不调整下标） */
+  onDelete?: (item: FlatPhoto) => Promise<boolean>
 }
 
 /** 灯箱主图宽度档：够清晰，解码占用只有原图的约 1/9；原图走「查看原图」 */
@@ -117,8 +118,9 @@ export function PhotoLightbox({ items, activeIndex, isEditMode = false, onClose,
               {isEditMode && onDelete && (
                 <button
                   type="button"
-                  onClick={() => {
-                    onDelete(currentItem)
+                  onClick={async () => {
+                    const deleted = await onDelete(currentItem)
+                    if (!deleted) return
                     if (items.length <= 1) onClose()
                     else if (activeIndex >= items.length - 1) onChangeIndex(activeIndex - 1)
                   }}

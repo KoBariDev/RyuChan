@@ -12,6 +12,7 @@ import Rows3 from 'lucide-react/dist/esm/icons/rows-3'
 import Sparkles from 'lucide-react/dist/esm/icons/sparkles'
 import { useAlbumStore } from '@/stores/album-store'
 import { AppToaster } from '../../components/app-toaster'
+import { confirmDialog } from '../../components/confirm-dialog'
 import { generateAlbumId, type AlbumItem, type Photo } from '@/data/albums'
 import { detectVariantFromUrl } from '@/lib/photo-utils'
 import AlbumDialog, { type AlbumDialogState } from './album-dialog'
@@ -41,7 +42,7 @@ interface Props {
 /**
  * 相册页：相册 chips 切换 + 时间轴/瀑布流/摄影墙/散落四种视图 + 灯箱。
  * 编辑逻辑照 2025-blog：chips 旁新建/改名/删相册（主题弹窗+校验）、上传弹窗选/建相册、
- * 删图即时生效、取消编辑整体恢复；数据与保存走原有 album-store / .pem 链路。
+ * 删图二次确认、取消编辑整体恢复；数据与保存走原有 album-store / .pem 链路。
  * 单图编辑/删除是卡片底部文字条（与导航/友链/项目一致）。
  */
 export default function AlbumGallery({ initialAlbumId }: Props) {
@@ -131,9 +132,19 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
     setActiveIndex(null)
   }
 
-  // 照 2025-blog：删图即时生效不二次确认，取消编辑可整体恢复，保存后才同步仓库
-  const handleDeletePhoto = (item: FlatPhoto) => {
+  // 删图二次确认（四视图编辑条与灯箱共用）；保存前取消编辑可整体恢复，保存后才同步仓库。
+  // 返回是否真删了，灯箱据此决定要不要调整当前下标
+  const handleDeletePhoto = async (item: FlatPhoto): Promise<boolean> => {
+    const name = item.title?.trim() || item.description?.trim() || '这张照片'
+    const ok = await confirmDialog({
+      title: `删除照片「${name}」？`,
+      description: '保存后不可恢复；保存前点「取消」退出编辑可恢复。',
+      confirmText: '删除',
+      danger: true,
+    })
+    if (!ok) return false
     deletePhoto(item.albumId, item.photoIndex)
+    return true
   }
 
   // 改配文/日期：日期变了这张图按时间移动位置，视图自动滚动定位过去并高亮；
