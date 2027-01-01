@@ -44,7 +44,8 @@ export async function GET(context: any) {
     title: SITE_TITLE,
     description: `${SITE_DESCRIPTION} feedId:172229198194932736+userId:166528077360436224`,
     site: context.site,
-    stylesheet: '/rss-style.xsl',
+    // Chrome 已移除 XSLT 支持，改用 CSS 美化浏览器打开效果；阅读器忽略此指令
+    stylesheet: '/rss-style.css',
     items,
     customData: `
       <language>${SITE_LANGUAGE}</language>
