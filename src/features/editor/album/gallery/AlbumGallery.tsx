@@ -274,9 +274,10 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
   return (
     <>
       <div className="pb-16">
-        {/* 工具栏一行：视图切换左 / 相册 chips 中 / 年份筛选+张数+顺序右；
-            窄屏整行横滑不折行，桌面 chips 区可收缩横滑居中（z-40 恒在散落舞台之上） */}
-        <div className="scrollbar-none relative z-40 mb-6 flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 sm:mb-8 sm:gap-3 lg:overflow-visible">
+        {/* 工具栏两行：第一行视图切换+年份筛选+张数/顺序，第二行相册 chips+编辑操作。
+            相册多/编辑态时 chips 独占一行横滑，不再挤压遮挡视图与年份（z-40 恒在散落舞台之上） */}
+        <div className="relative z-40 mb-6 space-y-2 sm:mb-8">
+          <div className="scrollbar-none flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 sm:gap-3">
           <div className="scrollbar-none inline-flex shrink-0 items-center gap-1 overflow-x-auto rounded-full border border-base-200 bg-base-100/80 p-1 backdrop-blur-md">
             {VIEW_MODES.map((mode) => {
               const Icon = mode.icon
@@ -303,10 +304,41 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
               )
             })}
           </div>
-
-          <div className="scrollbar-none flex flex-none flex-nowrap items-center gap-2 lg:min-w-0 lg:flex-1 lg:overflow-x-auto">
-            {/* mx-auto+w-max：装得下时居中，装不下时从左端开始横滑（justify-center 会截断左侧够不着） */}
-            <div className="flex w-max flex-nowrap items-center gap-2 lg:mx-auto">
+          <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2">
+            {years.length > 0 && (
+              <>
+                <button type="button" onClick={() => selectYear('all')} className={chipClass(selectedYear === 'all')}>
+                  全部
+                </button>
+                {years.map((year) => (
+                  <button
+                    key={year}
+                    type="button"
+                    onClick={() => selectYear(year)}
+                    className={`${chipClass(selectedYear === year)} tabular-nums`}
+                  >
+                    {year}
+                  </button>
+                ))}
+              </>
+            )}
+            <span className="ml-1 shrink-0 whitespace-nowrap text-xs tabular-nums text-base-content/55">
+              共 {items.length} 张
+            </span>
+            {!isScatter && (
+              <button
+                type="button"
+                onClick={() => setReversed((prev) => !prev)}
+                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-base-200 bg-base-100/80 px-2.5 py-1.5 text-xs text-base-content/65 backdrop-blur-sm transition-colors hover:text-base-content sm:px-3"
+              >
+                {reversed ? <ArrowUpNarrowWide className="h-3.5 w-3.5" /> : <ArrowDownWideNarrow className="h-3.5 w-3.5" />}
+                <span>{reversed ? '倒序' : '正序'}</span>
+              </button>
+            )}
+          </div>
+          </div>
+          <div className="scrollbar-none flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5">
+            <div className="flex w-max flex-nowrap items-center gap-2">
             {albums.map((album) => (
               <button
                 key={album.id}
@@ -349,49 +381,7 @@ export default function AlbumGallery({ initialAlbumId }: Props) {
             )}
             </div>
           </div>
-
-          <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 lg:ml-0">
-            {years.length > 0 && (
-              <>
-                <button type="button" onClick={() => selectYear('all')} className={chipClass(selectedYear === 'all')}>
-                  全部
-                </button>
-                {years.map((year) => (
-                  <button
-                    key={year}
-                    type="button"
-                    onClick={() => selectYear(year)}
-                    className={`${chipClass(selectedYear === year)} tabular-nums`}
-                  >
-                    {year}
-                  </button>
-                ))}
-              </>
-            )}
-            <span className="ml-1 shrink-0 whitespace-nowrap text-xs tabular-nums text-base-content/55">
-              共 {items.length} 张
-            </span>
-            {!isScatter && (
-              <button
-                type="button"
-                onClick={() => setReversed((prev) => !prev)}
-                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-base-200 bg-base-100/80 px-2.5 py-1.5 text-xs text-base-content/65 backdrop-blur-sm transition-colors hover:text-base-content sm:px-3"
-              >
-                {reversed ? <ArrowUpNarrowWide className="h-3.5 w-3.5" /> : <ArrowDownWideNarrow className="h-3.5 w-3.5" />}
-                <span>{reversed ? '倒序' : '正序'}</span>
-              </button>
-            )}
-          </div>
         </div>
-
-        {selectedYear === 'all' && selectedAlbum && (selectedAlbum.title || selectedAlbum.description) && !isScatter && (
-          <div className="mb-6 text-center">
-            {selectedAlbum.title && <p className="text-base font-medium text-base-content/80">{selectedAlbum.title}</p>}
-            {selectedAlbum.description && (
-              <p className="mt-1 text-sm text-base-content/55">{selectedAlbum.description}</p>
-            )}
-          </div>
-        )}
 
         {items.length === 0 ? (
           <div className="flex items-center justify-center pb-24 pt-10 text-center text-sm text-base-content/55">

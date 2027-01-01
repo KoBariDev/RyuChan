@@ -451,11 +451,13 @@ export function ScatterView({ items, isEditMode = false, onOpenIndex, onDelete }
           )
         })}
 
+      {/* x:'-50%' 必须写进 motion：motion 的 transform 会覆盖 Tailwind 的 -translate-x-1/2，
+          只写 class 会导致控制条左缘对齐舞台中心、整体偏右不居中 */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, x: '-50%', y: 16 }}
+        animate={{ opacity: 1, x: '-50%', y: 0 }}
         transition={{ duration: 0.3 }}
-        className="scrollbar-none absolute bottom-4 left-1/2 z-[999] flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-base-200 bg-base-100/85 px-1.5 py-1.5 shadow-lg backdrop-blur-md"
+        className="scrollbar-none absolute bottom-4 left-1/2 z-[999] flex w-max max-w-[calc(100%-1rem)] items-center gap-0.5 overflow-x-auto rounded-full border border-base-200 bg-base-100/85 px-1.5 py-1.5 shadow-lg backdrop-blur-md"
       >
         <button
           type="button"
