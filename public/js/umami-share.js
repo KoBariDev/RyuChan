@@ -64,21 +64,27 @@
       const currentTimestamp = Date.now();
       
       // 构建参数，移除默认的 unit: 'hour'，只在 queryParams 没有指定时使用默认值
+      // Umami v3 的 compare 只接受 prev|yoy，传 false 会 400；仅透传合法值
+      const { compare, ...restParams } = queryParams || {};
       const params = new URLSearchParams({
         startAt: 0,
         endAt: currentTimestamp,
         // unit: 'hour', // 暂时移除，视情况而定
         timezone: 'Asia/Shanghai',
-        compare: false,
-        ...queryParams
+        ...restParams
       });
+      if (compare === 'prev' || compare === 'yoy') {
+        params.set('compare', compare);
+      }
       
       const statsUrl = `${baseUrl}/api/websites/${websiteId}/stats?${params.toString()}`;
       console.log('[Umami] Fetching stats:', statsUrl);
       
       const res = await fetch(statsUrl, {
         headers: {
-          'x-umami-share-token': token
+          'x-umami-share-token': token,
+          // Umami v3 分享上下文头，缺了会 401
+          'x-umami-share-context': '1'
         }
       });
 
