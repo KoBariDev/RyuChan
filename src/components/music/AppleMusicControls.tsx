@@ -144,7 +144,7 @@ export default function AppleMusicControls(ctx: any) {
             >
               <RepeatIcon className="h-[18px] w-[18px]" />
               {repeat === "one" && (
-                <span className="absolute right-0 top-0 grid h-4 w-4 place-items-center rounded-full bg-[var(--am-fg)] text-[9px] font-black leading-none text-[var(--am-fg-inv)]">
+                <span className="absolute right-0 top-0 grid h-4 w-4 place-items-center rounded-full bg-[var(--am-fg)] text-[11px] font-black leading-none text-[var(--am-fg-inv)]">
                   1
                 </span>
               )}
