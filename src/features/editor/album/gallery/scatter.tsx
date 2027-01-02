@@ -395,7 +395,7 @@ function PolaroidCard({ item, index, layout, zIndex, resetToken, containerSize, 
             {item.title || item.description || formatShortDate(item.date) || '生活碎片'}
           </p>
           {item.title && item.date && (
-            <p className="mt-0.5 text-[10px] tabular-nums text-base-content/45">{formatShortDate(item.date)}</p>
+            <p className="mt-0.5 text-[11px] tabular-nums text-base-content/45">{formatShortDate(item.date)}</p>
           )}
         </div>
 
@@ -620,7 +620,7 @@ export function ScatterView({ items, isEditMode = false, locate, onOpenIndex, on
           </button>
         )}
         <span className="hidden h-3.5 w-px shrink-0 bg-base-300 sm:inline-block" />
-        <span className="hidden whitespace-nowrap pl-0.5 pr-2 text-[10px] text-base-content/50 sm:inline-block xl:text-[11px]">
+        <span className="hidden whitespace-nowrap pl-0.5 pr-2 text-[11px] text-base-content/50 sm:inline-block">
           拖动摆拍 · 点击查看大图
         </span>
       </motion.div>

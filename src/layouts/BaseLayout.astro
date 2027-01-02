@@ -296,10 +296,10 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
             const codeBlock = button.closest(".ryuchan-code");
             const code = codeBlock.querySelector("code").textContent;
             const copyIcon = button.querySelector(
-              ".ryuchan-code-toolbar-copy-icon",
+              ".ryuchan-code-copy-icon",
             );
             const successIcon = button.querySelector(
-              ".ryuchan-code-toolbar-copy-success",
+              ".ryuchan-code-copy-success",
             );
             try {
               try {
@@ -321,7 +321,7 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
                 copyIcon.classList.remove("hidden");
                 successIcon.classList.add("hidden");
                 button.classList.remove("copy-success");
-              }, 2000);
+              }, 1000);
             } catch (err) {
               console.error("Failed to copy:", err);
             }
@@ -332,14 +332,10 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
     </script>
 
     <style is:inline>
-      .btn-copy {
-        position: relative;
-        overflow: hidden;
-      }
       .copy-success {
         animation: pulse 0.5s ease-in-out;
       }
-  .ryuchan-code-toolbar-copy-success svg {
+  .ryuchan-code-copy-success svg {
         color: #10b981;
       }
       @keyframes pulse {

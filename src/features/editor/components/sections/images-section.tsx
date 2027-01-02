@@ -88,7 +88,7 @@ export function ImagesSection({ delay = 0 }: ImagesSectionProps) {
 									e.dataTransfer.setData('text/markdown', markdown)
 								}}
 							/>
-							{isCover && <div className='absolute top-1 left-1 rounded-md bg-primary px-1.5 py-0.5 text-primary-content shadow text-[10px]'>封面</div>}
+							{isCover && <div className='absolute top-1 left-1 rounded-md bg-primary px-1.5 py-0.5 text-primary-content shadow text-[11px]'>封面</div>}
 							<div className='absolute top-1 right-1 hidden group-hover:flex'>
 								<button type='button' className='rounded-md bg-base-100/80 px-1.5 py-0.5 shadow hover:bg-base-100 text-base-content' onClick={() => deleteImage(item.id)}>
 									×
