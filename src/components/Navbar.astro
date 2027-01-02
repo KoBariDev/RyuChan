@@ -107,6 +107,9 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
               
         <!-- 右侧工具栏 -->      
         <div class="flex items-center space-x-2">      
+          <button type="button" class="btn btn-ghost btn-circle hover:bg-white/10 text-primary" title="搜索 (Ctrl+K)" aria-label="搜索" data-search-open>
+            <Icon name="lucide:search" class="w-5 h-5" />
+          </button>
           <LayoutSettings />
           <!-- 主题切换 -->      
           <ThemeToggle className="btn btn-ghost btn-circle hover:bg-white/10 text-primary" />      
@@ -176,6 +179,10 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
         );
       })}
 
+      <button type="button" class="relative flex items-center justify-center w-10 h-10 rounded-full text-base-content/60 hover:text-primary transition-all duration-300" aria-label="搜索" data-search-open>
+        <Icon name="lucide:search" class="w-6 h-6" />
+      </button>
+
       {/* 移动端设置菜单 */}
       <div class="relative flex items-center justify-center w-10 h-10">
           <MobileSettings />
@@ -191,7 +198,7 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
     <img src={USER_AVATAR} alt={USER_NAME} class="rail-ava" />
     <span class="rail-lab"><b>{USER_NAME}</b><small>{USER_DESCRIPTION}</small></span>
   </a>
-  <a href="/blog/search" class="rail-item" title="搜索" aria-label="搜索">
+  <a href="/blog/search" class="rail-item" title="搜索 (Ctrl+K)" aria-label="搜索" data-search-open>
     <Icon name="lucide:search" class="w-5 h-5 flex-none" />
     <span class="rail-lab">搜索</span>
   </a>
@@ -258,6 +265,10 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
       <span>{item.text}</span>
     </a>
   ))}
+  <button type="button" class="dock-item" aria-label="搜索" data-search-open>
+    <Icon name="lucide:search" class="w-6 h-6" />
+    <span>搜索</span>
+  </button>
   <div class="dock-item dock-tool">
     <ThemeToggle className="btn btn-ghost btn-circle btn-sm text-primary" />
     <span>主题</span>
