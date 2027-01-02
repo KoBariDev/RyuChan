@@ -66,7 +66,7 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
     />
     <title>{`${title} - ${SITE_TAB}`}</title>
 
-    <!-- Umami分析（自建） -->
+    <!-- Umami分析（自建）；umami-share.js 带版本号防浏览器长缓存旧脚本，改该脚本时递增 v -->
     {
       umamiConfig.enable && umamiConfig.websiteId && (
         <script
@@ -79,7 +79,7 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
     }
     {
       umamiConfig.enable && (
-        <script is:inline defer src="/js/umami-share.js"></script>
+        <script is:inline defer src="/js/umami-share.js?v=2"></script>
         <script define:vars={{ umamiConfig, viewsCountTpl: t("common.viewsCount"), visitorsCountTpl: t("common.visitorsCount") }} is:inline>
           // 文章卡阅读量：全局一份，遍历页面所有卡片
           window.postStatsCache = window.postStatsCache || {};
