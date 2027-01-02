@@ -20,9 +20,36 @@
     @apply my-0; // 进一步减少徽章图片的上下边距  
   }
 
-  // 只优化分隔线的上下边距  
+  // 分隔线：章节分隔，上下 32px
   hr {
-    @apply my-3; // 上下各 0.75rem 的间距，比默认更紧凑  
+    @apply my-8;
+  }
+
+  // 正文图片上下 24px（默认 32px 偏大）；figure 内的图不加，间距给 figure
+  img {
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  figure {
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  figure img {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  // 标题叠标题收紧，避免上下边距叠加
+  :is(h1, h2, h3, h4) + :is(h2, h3, h4) {
+    margin-top: 0.5em;
+  }
+
+  // 首尾元素外边距清零，不与卡片留白叠加
+  > :first-child {
+    margin-top: 0;
+  }
+  > :last-child {
+    margin-bottom: 0;
   }
 }
 
@@ -278,10 +305,10 @@ code {
 }
 
 .ryuchan-code {
-  @apply relative my-6 rounded-2xl border border-base-300/20 bg-transparent overflow-hidden;
+  @apply relative my-5 rounded-2xl border border-base-300/20 bg-transparent overflow-hidden;
 
   &-content {
-    @apply overflow-x-auto py-4 bg-transparent font-mono;
+    @apply overflow-x-auto p-4 bg-transparent font-mono;
     font-size: 14px;
     line-height: 1.6;
 

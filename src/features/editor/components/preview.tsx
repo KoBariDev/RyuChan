@@ -32,7 +32,7 @@ type WritePreviewProps = {
 function PreviewCodeBlock({ lang, codeText }: { lang: string; codeText: string }) {
     const [copied, setCopied] = useState(false)
     return (
-        <div className="ryuchan-code-block relative rounded-2xl overflow-hidden my-4 border border-base-content/10">
+        <div className="ryuchan-code-block relative rounded-2xl overflow-hidden my-5 border border-base-content/10">
             <button
                 type="button"
                 aria-label="Copy code"
