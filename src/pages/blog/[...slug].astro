@@ -77,6 +77,13 @@ const needsKatex = blog.body?.includes("$$") ?? false;
     image={blog.data.image}
     infoIcon="lucide:info"
   >
+  {/* Pagefind 元信息：封面/日期/分类/标签进索引，供搜索弹窗与搜索页展示 */}
+  <div class="hidden" aria-hidden="true">
+    {blog.data.image && <img src={blog.data.image} alt="" data-pagefind-meta="image[src]" />}
+    <span data-date={new Date(blog.data.pubDate).toISOString().slice(0, 10)} data-pagefind-meta="date[data-date]"></span>
+    <span data-category={(blog.data.categories || []).join(" · ")} data-pagefind-meta="category[data-category]"></span>
+    <span data-tags={(blog.data.tags || []).join(",")} data-pagefind-meta="tags[data-tags]"></span>
+  </div>
   <div class="post-head">
     <h1>{blog.data.title}</h1>
     <span class="post-head-line"></span>

@@ -20,6 +20,7 @@ import Banner from "@components/Banner.astro";
 import MobileTOC from "@components/widgets/MobileTOC.astro";
 import FloatingTOC from "@components/widgets/FloatingTOC.astro";
 import GlobalAudio from "@components/widgets/GlobalAudio.astro";
+import SearchModal from "@components/widgets/SearchModal.astro";
 
 const {
   title,
@@ -210,6 +211,7 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
     <MobileTOC headings={headings} showTOC={showTOC} />
     <FloatingTOC headings={headings} showTOC={showTOC} />
     <GlobalAudio transition:persist="global-audio" />
+    <SearchModal />
 
     <!-- 其余脚本保持不变 -->
     <script define:vars={{ SITE_THEME, BANNER_DEFAULT_MODE, SITE_LAYOUT }} is:inline>
