@@ -35,6 +35,11 @@ type MenuItem = {
 // Ensure the menu is properly typed      
 const typedMenu = SITE_MENU as MenuItem[];
 const postCount = (await getAllPosts()).length;
+// 数字缩写与侧栏统计一致：21409 -> 21.4k，<1000 原样
+const formatCount = (n: number) =>
+  n < 1000 ? String(n) : n < 1000000
+    ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k"
+    : (n / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
 const socialHref = (icon: any) => {
   let href = icon.href;
   const isMail = icon.svg.includes("mail") || (icon.svg.includes("at-line") && !icon.svg.includes("wechat"));
@@ -254,7 +259,7 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
 <!-- 底部 Dock 布局（桌面 dock 模式 + 手机 rail/dock 模式） -->
 <div class="rail-stats-pop" data-rail-stats-pop hidden>
   <div class="rail-stats-row">
-    <div><b>{postCount}</b><span>{t("common.posts")}</span></div>
+    <div><b>{formatCount(postCount)}</b><span>{t("common.posts")}</span></div>
     <div><b data-rail-views>-</b><span>{t("common.views")}</span></div>
     <div><b data-rail-visitors>-</b><span>{t("common.visitors")}</span></div>
   </div>
