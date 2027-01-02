@@ -347,8 +347,15 @@ const isActivePath = (href: string) => currentPath === href || (href !== "/" && 
         if (v) pop.querySelector("[data-rail-views]").textContent = v;
         if (u) pop.querySelector("[data-rail-visitors]").textContent = u;
         const r = e.currentTarget.getBoundingClientRect();
-        pop.style.top = `${r.top + r.height / 2}px`;
+        // 卡片底边与统计按钮底边对齐（CSS translateY(-100%) 向上展开）
+        pop.style.top = `${r.bottom}px`;
         pop.removeAttribute("hidden");
+        // 钳制在视口内（左右 rail 共用此逻辑，水平位置由 CSS 按 side 处理）
+        const pr = pop.getBoundingClientRect();
+        let top = r.bottom;
+        if (pr.bottom > window.innerHeight - 8) top -= pr.bottom - (window.innerHeight - 8);
+        if (pr.top < 8) top += 8 - pr.top;
+        pop.style.top = `${top}px`;
       } else pop.setAttribute("hidden", "");
     });
     document.addEventListener("click", (e) => {
