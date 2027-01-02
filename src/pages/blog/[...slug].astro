@@ -6,7 +6,7 @@ import PostFilter from "@components/widgets/PostFilter.astro";
 import PostNavigation from "@components/widgets/PostNavigation.astro";
 import { type CollectionEntry, getCollection } from "astro:content";
 import dayjs from "@/lib/dayjs";
-import { DATE_FORMAT } from "@config";
+import { DATE_FORMAT, t } from "@config";
 import MainCard from "@/components/MainCard.astro";
 import Giscus from "@components/comments/Giscus.astro";
 import Waline from "@components/comments/Waline.astro";
@@ -185,8 +185,8 @@ const needsKatex = blog.body?.includes("$$") ?? false;
       </div>
     )}
     {headings.length > 0 && (
-      <nav class="post-toc-card" aria-label="目录">
-        <div class="post-toc-title">目录</div>
+      <nav class="post-toc-card" aria-label={t("label.tableOfContents")}>
+        <div class="post-toc-title">{t("label.tableOfContents")}</div>
         <ul>
           {headings.map((h) => (
             <li class={`post-toc-d${h.depth}`}>
@@ -197,7 +197,7 @@ const needsKatex = blog.body?.includes("$$") ?? false;
       </nav>
     )}
     <!-- 回到顶部：桌面在目录卡下方左对齐的圆角方钮（纯图标），小屏右下 -->
-    <button type="button" class="post-top-btn" aria-label="回到顶部" title="回到顶部">
+    <button type="button" class="post-top-btn" aria-label={t("common.backToTop")} title={t("common.backToTop")}>
       <Icon name="lucide:arrow-big-up" class="post-top-icon" />
     </button>
   </aside>

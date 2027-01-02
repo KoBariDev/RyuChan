@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PublishForm } from '../types'
+import { tc, dateLocale } from '@/i18n/client'
 import Calendar from 'lucide-react/dist/esm/icons/calendar';
 import Bookmark from 'lucide-react/dist/esm/icons/bookmark';
 import BookOpen from 'lucide-react/dist/esm/icons/book-open';
@@ -39,10 +40,10 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
         .replace(/<(Info|Success|Warning|Error|Collapse)(\s[^>]*)?>/g, '\n> **$1** ')
         .replace(/<\/(Info|Success|Warning|Error|Collapse)>/g, '\n')
     const wordCount = cleanMd.replace(/[#>*`\[\]()!|-]/g, '').replace(/\s/g, '').length
-    const readTime = Math.max(1, Math.ceil(wordCount / 400)) + ' 分钟'
+    const readTime = Math.max(1, Math.ceil(wordCount / 400)) + ' ' + tc('label.readTime')
 
     const toc = [...cleanMd.matchAll(/^#{1,3}\s+(.+)$/gm)].map(m => m[1].trim())
-    const dateText = form.date ? new Date(form.date).toLocaleDateString('zh-CN', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : ''
+    const dateText = form.date ? new Date(form.date).toLocaleDateString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : ''
 
     if (!mounted) return null
 
@@ -76,7 +77,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                                     <div className="flex items-center gap-1">
                                         <BookOpen className="w-4 h-4 flex-shrink-0" />
-                                        <span className="truncate">{wordCount} 字 · {readTime}</span>
+                                        <span className="truncate">{wordCount} {tc('label.wordCount')} · {readTime}</span>
                                     </div>
                                 </div>
                             </div>
@@ -115,7 +116,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                                                     <div className="ryuchan-code-block rounded-2xl overflow-hidden my-4 border border-base-content/10">
                                                         <div className="flex items-center justify-between px-4 py-2 bg-base-200/60 text-xs uppercase tracking-wide opacity-80">
                                                             <span>{match[1]}</span>
-                                                            <button type="button" className="btn btn-ghost btn-xs normal-case" onClick={() => navigator.clipboard?.writeText(codeText)}>复制</button>
+                                                            <button type="button" className="btn btn-ghost btn-xs normal-case" onClick={() => navigator.clipboard?.writeText(codeText)}>{tc('write.copy')}</button>
                                                         </div>
                                                         <SyntaxHighlighter
                                                             style={oneDark}
@@ -146,7 +147,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                             {/* License / Footer */}
                             <div className="mt-12 pt-8 border-t border-base-content/10">
                                 <div className="text-center text-sm opacity-60 italic">
-                                    感谢阅读！
+                                    {tc('write.thanksForReading')}
                                 </div>
                             </div>
                         </div>
@@ -159,7 +160,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                         )}
                         {toc.length > 0 && (
                             <div className="bg-base-100 rounded-3xl shadow-lg p-5">
-                                <div className="font-bold mb-3">目录</div>
+                                <div className="font-bold mb-3">{tc('label.tableOfContents')}</div>
                                 <ul className="space-y-2 text-sm opacity-80">
                                     {toc.map((t, i) => <li key={i}>{t}</li>)}
                                 </ul>
