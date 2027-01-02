@@ -786,6 +786,18 @@
       "locateCurrent": "定位当前歌曲",
       "dragToSortTitle": "按住拖拽排序",
       "dragToSort": "拖拽排序"
+    },
+    "search": {
+      "placeholder": "搜索文章…",
+      "recent": "最近文章",
+      "results": "搜索结果",
+      "select": "选择",
+      "open": "打开",
+      "close": "关闭",
+      "noIndex": "搜索索引还没生成<br>本地开发环境请先构建一次再搜",
+      "noResults": "没有找到相关文章<br>换个关键词试试",
+      "count": "共 {count} 条结果",
+      "recentUpdated": "最近更新"
     }
   },
   "en": {
@@ -1575,6 +1587,18 @@
       "locateCurrent": "Locate current track",
       "dragToSortTitle": "Hold and drag to reorder",
       "dragToSort": "Drag to reorder"
+    },
+    "search": {
+      "placeholder": "Search posts…",
+      "recent": "Recent posts",
+      "results": "Search results",
+      "select": "Select",
+      "open": "Open",
+      "close": "Close",
+      "noIndex": "Search index not generated yet<br>Build once in local dev before searching",
+      "noResults": "No matching posts<br>Try another keyword",
+      "count": "{count} results",
+      "recentUpdated": "Recently updated"
     }
   },
   "ja": {
@@ -2364,6 +2388,18 @@
       "locateCurrent": "現在の曲へ移動",
       "dragToSortTitle": "長押しドラッグで並び替え",
       "dragToSort": "ドラッグで並び替え"
+    },
+    "search": {
+      "placeholder": "記事を検索…",
+      "recent": "最近の記事",
+      "results": "検索結果",
+      "select": "選択",
+      "open": "開く",
+      "close": "閉じる",
+      "noIndex": "検索インデックスが未生成です<br>ローカルでは一度ビルドしてから検索してください",
+      "noResults": "該当する記事がありません<br>別のキーワードをお試しください",
+      "count": "{count} 件の結果",
+      "recentUpdated": "最近の更新"
     }
   }
 }

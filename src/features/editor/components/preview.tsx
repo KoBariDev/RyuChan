@@ -2,7 +2,6 @@ import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PublishForm } from '../types'
-import { tc, dateLocale } from '@/i18n/client'
 import Calendar from 'lucide-react/dist/esm/icons/calendar';
 import Bookmark from 'lucide-react/dist/esm/icons/bookmark';
 import BookOpen from 'lucide-react/dist/esm/icons/book-open';
@@ -10,6 +9,8 @@ import Folder from 'lucide-react/dist/esm/icons/folder';
 import Tag from 'lucide-react/dist/esm/icons/tag';
 import Info from 'lucide-react/dist/esm/icons/info';
 import X from 'lucide-react/dist/esm/icons/x';
+import Copy from 'lucide-react/dist/esm/icons/copy';
+import Check from 'lucide-react/dist/esm/icons/check';
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
@@ -27,6 +28,37 @@ type WritePreviewProps = {
 	slug?: string
 }
 
+/* 预览代码块与正文一致：无顶栏无行号，右上角浮动复制图标 */
+function PreviewCodeBlock({ lang, codeText }: { lang: string; codeText: string }) {
+    const [copied, setCopied] = useState(false)
+    return (
+        <div className="ryuchan-code-block relative rounded-2xl overflow-hidden my-5 border border-base-content/10">
+            <button
+                type="button"
+                aria-label="Copy code"
+                className={`ryuchan-code-copy-btn ${copied ? 'copy-success' : ''}`}
+                onClick={async () => {
+                    try {
+                        await navigator.clipboard?.writeText(codeText)
+                        setCopied(true)
+                        setTimeout(() => setCopied(false), 1000)
+                    } catch { /* clipboard unavailable */ }
+                }}
+            >
+                {copied ? <Check className="w-[18px] h-[18px] text-emerald-500" /> : <Copy className="w-[18px] h-[18px]" />}
+            </button>
+            <SyntaxHighlighter
+                style={oneDark}
+                language={{ astro: 'tsx', mdx: 'markdown', yaml: 'yaml', yml: 'yaml' }[lang] || lang}
+                PreTag="div"
+                customStyle={{ margin: 0, borderRadius: 0, background: '#07090f', padding: '1rem', lineHeight: 1.6 }}
+            >
+                {codeText}
+            </SyntaxHighlighter>
+        </div>
+    )
+}
+
 export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewProps) {
     const [mounted, setMounted] = useState(false)
 
@@ -40,10 +72,10 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
         .replace(/<(Info|Success|Warning|Error|Collapse)(\s[^>]*)?>/g, '\n> **$1** ')
         .replace(/<\/(Info|Success|Warning|Error|Collapse)>/g, '\n')
     const wordCount = cleanMd.replace(/[#>*`\[\]()!|-]/g, '').replace(/\s/g, '').length
-    const readTime = Math.max(1, Math.ceil(wordCount / 400)) + ' ' + tc('label.readTime')
+    const readTime = Math.max(1, Math.ceil(wordCount / 400)) + ' 分钟'
 
     const toc = [...cleanMd.matchAll(/^#{1,3}\s+(.+)$/gm)].map(m => m[1].trim())
-    const dateText = form.date ? new Date(form.date).toLocaleDateString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : ''
+    const dateText = form.date ? new Date(form.date).toLocaleDateString('zh-CN', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : ''
 
     if (!mounted) return null
 
@@ -77,7 +109,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                                     <div className="flex items-center gap-1">
                                         <BookOpen className="w-4 h-4 flex-shrink-0" />
-                                        <span className="truncate">{wordCount} {tc('label.wordCount')} · {readTime}</span>
+                                        <span className="truncate">{wordCount} 字 · {readTime}</span>
                                     </div>
                                 </div>
                             </div>
@@ -102,7 +134,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                             <div className="mt-8">
                                 <article 
                                     id="content"
-                                    className="prose prose-sm md:prose-base prose-code:text-base max-w-none text-justify prose-headings:scroll-mt-20 prose-h1:text-2xl md:prose-h1:text-3xl prose-h2:text-xl md:prose-h2:text-2xl prose-h3:text-lg md:prose-h3:text-xl prose-img:rounded-2xl prose-img:mx-auto prose-img:cursor-pointer"
+                                    className="prose prose-sm md:prose-base max-w-none prose-headings:scroll-mt-20 prose-h1:text-2xl md:prose-h1:text-3xl prose-h2:text-xl md:prose-h2:text-2xl prose-h3:text-lg md:prose-h3:text-xl prose-img:rounded-2xl prose-img:mx-auto prose-img:cursor-pointer"
                                 >
                                     <ReactMarkdown
                                         remarkPlugins={[remarkGfm, remarkMath]}
@@ -113,21 +145,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                                                 const match = /language-(\w+)/.exec(className || '')
                                                 const codeText = String(children).replace(/\n$/, '')
                                                 return !inline && match ? (
-                                                    <div className="ryuchan-code-block rounded-2xl overflow-hidden my-4 border border-base-content/10">
-                                                        <div className="flex items-center justify-between px-4 py-2 bg-base-200/60 text-xs uppercase tracking-wide opacity-80">
-                                                            <span>{match[1]}</span>
-                                                            <button type="button" className="btn btn-ghost btn-xs normal-case" onClick={() => navigator.clipboard?.writeText(codeText)}>{tc('write.copy')}</button>
-                                                        </div>
-                                                        <SyntaxHighlighter
-                                                            style={oneDark}
-                                                            language={{ astro: 'tsx', mdx: 'markdown', yaml: 'yaml', yml: 'yaml' }[match[1]] || match[1]}
-                                                            PreTag="div"
-                                                            customStyle={{ margin: 0, borderRadius: 0, fontSize: '0.875rem', background: '#07090f', padding: '1rem' }}
-                                                            {...props}
-                                                        >
-                                                            {codeText}
-                                                        </SyntaxHighlighter>
-                                                    </div>
+                                                    <PreviewCodeBlock lang={match[1]} codeText={codeText} />
                                                 ) : (
                                                     <code className={className} {...props}>
                                                         {children}
@@ -147,7 +165,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                             {/* License / Footer */}
                             <div className="mt-12 pt-8 border-t border-base-content/10">
                                 <div className="text-center text-sm opacity-60 italic">
-                                    {tc('write.thanksForReading')}
+                                    感谢阅读！
                                 </div>
                             </div>
                         </div>
@@ -160,7 +178,7 @@ export function WritePreview({ form, coverPreviewUrl, onClose }: WritePreviewPro
                         )}
                         {toc.length > 0 && (
                             <div className="bg-base-100 rounded-3xl shadow-lg p-5">
-                                <div className="font-bold mb-3">{tc('label.tableOfContents')}</div>
+                                <div className="font-bold mb-3">目录</div>
                                 <ul className="space-y-2 text-sm opacity-80">
                                     {toc.map((t, i) => <li key={i}>{t}</li>)}
                                 </ul>

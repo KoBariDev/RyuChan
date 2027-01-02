@@ -251,7 +251,7 @@ export function TimelineView({ items, resetKey, isEditMode, locate, onOpenIndex,
                           <>
                             {item.title && <p className="text-base font-semibold leading-snug text-base-content">{item.title}</p>}
                             {item.description ? (
-                              <p className="whitespace-pre-wrap text-sm leading-relaxed text-base-content/80 sm:text-[15px]">{item.description}</p>
+                              <p className="whitespace-pre-wrap text-sm leading-relaxed text-base-content/80">{item.description}</p>
                             ) : (
                               !item.title && <p className="text-xs italic text-base-content/40">{tc('album.noText')}</p>
                             )}
