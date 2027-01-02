@@ -206,7 +206,7 @@
   box-shadow: 0 16px 40px rgba(40, 80, 140, 0.22);
   color: oklch(var(--bc));
 }
-[data-navbar="top"] .layout-panel { top: 92px; right: 24px; }
+[data-navbar="top"] .layout-panel { top: 74px; right: 24px; }
 [data-navbar="rail"] .layout-panel { left: calc(var(--rail-w-open) + 26px); bottom: 14px; }
 [data-navbar="dock"] .layout-panel { left: 50%; transform: translateX(-50%); bottom: 104px; }
 @media (max-width: 767px) {
