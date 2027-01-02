@@ -8,6 +8,7 @@ import {
   BANNER_DEFAULT_MODE,
   SITE_LAYOUT,
   umamiConfig,
+  t,
 } from "@config";
 import { ClientRouter } from "astro:transitions";
 import ElementCrossing from "astro-vtbot/components/ElementCrossing.astro";
@@ -79,7 +80,7 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
     {
       umamiConfig.enable && (
         <script is:inline defer src="/js/umami-share.js"></script>
-        <script define:vars={{ umamiConfig }} is:inline>
+        <script define:vars={{ umamiConfig, viewsCountTpl: t("common.viewsCount"), visitorsCountTpl: t("common.visitorsCount") }} is:inline>
           // 文章卡阅读量：全局一份，遍历页面所有卡片
           window.postStatsCache = window.postStatsCache || {};
           async function loadPostStats() {
@@ -105,9 +106,9 @@ const defaultThemeName = defaultIsDark ? SITE_THEME.dark : SITE_THEME.light;
                   };
                   window.postStatsCache[slug] = stats;
                 }
-                el.textContent = stats.pageViews + " 次";
+                el.textContent = viewsCountTpl.replace("{count}", stats.pageViews);
                 const vEl = document.getElementById("page-visitors-" + slug + "-mobile");
-                if (vEl) vEl.textContent = stats.visits + " 人";
+                if (vEl) vEl.textContent = visitorsCountTpl.replace("{count}", stats.visits);
               } catch {}
             }
           }

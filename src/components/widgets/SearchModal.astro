@@ -1,6 +1,14 @@
 ---
 import { Icon } from "astro-icon/components";
 import { getAllPosts, sortPostsByDate } from "@/lib/blogUtils";
+import { t } from "@config";
+
+const smStrings = {
+  noIndex: t("search.noIndex"),
+  noResults: t("search.noResults"),
+  count: t("search.count"),
+  recentUpdated: t("search.recentUpdated"),
+};
 
 // 空输入状态展示的最近文章，构建时序列化注入（客户端脚本不 import config）
 const recentPosts = sortPostsByDate(await getAllPosts())
@@ -18,28 +26,29 @@ const recentPosts = sortPostsByDate(await getAllPosts())
 
 <div id="search-modal" class="sm-overlay" hidden transition:persist="search-modal" data-pagefind-ignore>
   <div class="sm-backdrop" data-sm-close></div>
-  <div class="sm-dialog" role="dialog" aria-modal="true" aria-label="搜索文章">
+  <div class="sm-dialog" role="dialog" aria-modal="true" aria-label={t("search.placeholder").replace("…", "")}>
     <div class="sm-search-row">
       <Icon name="lucide:search" class="sm-search-icon" />
       <input
         id="sm-input"
         type="text"
-        placeholder="搜索文章…"
+        placeholder={t("search.placeholder")}
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
-        aria-label="搜索文章"
+        aria-label={t("search.placeholder").replace("…", "")}
       />
       <span class="sm-kbd">ESC</span>
     </div>
-    <div class="sm-list-head" id="sm-list-head" hidden>最近文章</div>
-    <div class="sm-results" id="sm-results" role="listbox" aria-label="搜索结果"></div>
+    <div class="sm-list-head" id="sm-list-head" hidden>{t("search.recent")}</div>
+    <div class="sm-results" id="sm-results" role="listbox" aria-label={t("search.results")}></div>
     <div class="sm-status">
-      <span class="sm-keys"><b>↑↓</b> 选择 · <b>Enter</b> 打开 · <b>ESC</b> 关闭</span>
+      <span class="sm-keys"><b>↑↓</b> {t("search.select")} · <b>Enter</b> {t("search.open")} · <b>ESC</b> {t("search.close")}</span>
       <span id="sm-count"></span>
     </div>
   </div>
   <script type="application/json" id="sm-recent-data" set:html={JSON.stringify(recentPosts)} />
+  <script type="application/json" id="sm-strings-data" set:html={JSON.stringify(smStrings)} />
 </div>
 
 <style is:global>
@@ -242,6 +251,13 @@ const recentPosts = sortPostsByDate(await getAllPosts())
         count: document.getElementById("sm-count"),
       };
     }
+    function strings() {
+      try {
+        return JSON.parse(document.getElementById("sm-strings-data").textContent || "{}");
+      } catch (e) {
+        return {};
+      }
+    }
     function recent() {
       try {
         return JSON.parse(document.getElementById("sm-recent-data").textContent || "[]");
@@ -280,10 +296,10 @@ const recentPosts = sortPostsByDate(await getAllPosts())
         e.results.innerHTML =
           '<div class="sm-empty">' +
           (mode === "error"
-            ? "搜索索引还没生成<br>本地开发环境请先构建一次再搜"
-            : "没有找到相关文章<br>换个关键词试试") +
+            ? strings().noIndex
+            : strings().noResults) +
           "</div>";
-        e.count.textContent = mode === "error" ? "" : "共 0 条结果";
+        e.count.textContent = mode === "error" ? "" : (strings().count || "{count}").replace("{count}", "0");
         return;
       }
       e.results.innerHTML = items.map(function (it, i) {
@@ -311,7 +327,7 @@ const recentPosts = sortPostsByDate(await getAllPosts())
       }).join("");
       e.results.scrollTop = 0;
       e.count.textContent =
-        mode === "recent" ? "最近更新" : "共 " + (total != null ? total : items.length) + " 条结果";
+        mode === "recent" ? strings().recentUpdated : (strings().count || "{count}").replace("{count}", String(total != null ? total : items.length));
     }
 
     function setActive(i, scroll) {
